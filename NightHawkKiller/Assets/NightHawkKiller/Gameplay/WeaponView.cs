@@ -11,12 +11,16 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private Transform view;
         [SerializeField] private Light flashLight;
         [SerializeField] private Renderer flash;
+        [SerializeField] private GameObject silencer;
+        [SerializeField] private Transform muzzle;
+        [SerializeField] private float silencerLength = 0.14f;
         [SerializeField] private Vector3 hipPosition = new Vector3(0.2f, -0.19f, 0.42f);
         [SerializeField] private Vector3 aimPosition = new Vector3(0f, -0.105f, 0.36f);
         [SerializeField] private float weaponLength = 0.75f;
 
         private const float FlashSeconds = 0.045f;
 
+        private Vector3 _muzzleHome;
         private float _aim;
         private float _kick;
         private float _flashLeft;
@@ -25,18 +29,32 @@ namespace NightHawkKiller.Gameplay
 
         private void OnEnable()
         {
+            _muzzleHome = muzzle.localPosition;
             weapon.Fired += OnFired;
+            weapon.SilencerChanged += ShowSilencer;
+            ShowSilencer();
             SetFlash(false);
         }
 
-        private void OnDisable() => weapon.Fired -= OnFired;
+        private void OnDisable()
+        {
+            weapon.Fired -= OnFired;
+            weapon.SilencerChanged -= ShowSilencer;
+            muzzle.localPosition = _muzzleHome;
+        }
+
+        private void ShowSilencer()
+        {
+            silencer.SetActive(weapon.Silenced);
+            muzzle.localPosition = _muzzleHome + (weapon.Silenced ? Vector3.forward * silencerLength : Vector3.zero);
+        }
 
         private void OnFired()
         {
             _kick = 1f;
             _flashLeft = FlashSeconds;
             flash.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
-            SetFlash(true);
+            SetFlash(!weapon.Silenced); // A silencer hides the flash as well.
         }
 
         private void LateUpdate()

@@ -21,6 +21,9 @@ namespace NightHawkKiller.Gameplay
 
         public Weapon Weapon => _weapon;
         public WeaponDefinition Definition => definition;
+        public bool Silenced { get; private set; }
+        /// <summary>How far a shot is heard, in metres of corridor.</summary>
+        public float ShotNoise => Silenced ? 5f : 30f;
         public int ShotsFired { get; private set; }
         public int ShotsHit { get; private set; }
 
@@ -29,6 +32,8 @@ namespace NightHawkKiller.Gameplay
         public event Action ReloadStarted;
         public event Action ReloadEnded;
         public event Action AmmoChanged;
+        public event Action SilencerChanged;
+        public event Action SilentKill;
         /// <summary>Arguments: killed, headshot.</summary>
         public event Action<bool, bool> HitConfirmed;
 
@@ -50,6 +55,12 @@ namespace NightHawkKiller.Gameplay
                 ReloadEnded?.Invoke();
             }
 
+            if (input.SilencerPressed)
+            {
+                Silenced = !Silenced;
+                SilencerChanged?.Invoke();
+            }
+
             if (_weapon.Stats.Automatic ? input.FireHeld || input.FirePressed : input.FirePressed) PullTrigger();
 
             bool wantsReload = input.ReloadPressed || (autoReload && _weapon.Magazine == 0);
@@ -57,10 +68,20 @@ namespace NightHawkKiller.Gameplay
         }
 
         /// <summary>A full magazine and fresh statistics for a new mission.</summary>
-        public void ResetForMission()
+        public void ResetForMission() =>
+            Restore(new Weapon(definition.CreateStats(), definition.StartingReserve), 0, 0, false);
+
+        /// <summary>The state a mission was left in.</summary>
+        public void ResetForMission(MissionSnapshot saved) =>
+            Restore(new Weapon(definition.CreateStats(), saved.magazine, saved.reserve), saved.shotsFired, saved.shotsHit, saved.silenced);
+
+        private void Restore(Weapon weapon, int fired, int hit, bool silenced)
         {
-            _weapon = new Weapon(definition.CreateStats(), definition.StartingReserve);
-            ShotsFired = ShotsHit = 0;
+            _weapon = weapon;
+            ShotsFired = fired;
+            ShotsHit = hit;
+            Silenced = silenced;
+            SilencerChanged?.Invoke();
             ReloadEnded?.Invoke();
             AmmoChanged?.Invoke();
         }
@@ -95,8 +116,10 @@ namespace NightHawkKiller.Gameplay
                     living = true;
                     ShotsHit++;
                     float distance = Vector3.Distance(view.position, hit.point);
-                    bool killed = box.Owner.ApplyDamage(_weapon.Stats.DamageAt(distance, box.IsHead));
+                    bool silent = Silenced && box.Owner.Unaware;
+                    bool killed = box.Owner.ApplyDamage(silent ? box.Owner.Health : _weapon.Stats.DamageAt(distance, box.IsHead));
                     HitConfirmed?.Invoke(killed, box.IsHead);
+                    if (killed && silent) SilentKill?.Invoke();
                 }
                 if (impacts != null) impacts.Play(hit.point, hit.normal, living || box != null);
             }

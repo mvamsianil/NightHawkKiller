@@ -54,15 +54,15 @@ Each milestone also ends with test results, updated documents and a build you ca
 | # | Status (2026-12-24) | Evidence |
 |---|---|---|
 | 3 | Controls accepted by the project owner on their phone, at about 60 FPS | Wider tester ratings still to come |
-| 5 | Generator, library, validator and 3D building work | [128 distinct layouts](reports/layout-library.md); 10,000 missions valid; 24 built mazes checked physically |
-
+| 5 | Generator, library, validator and 3D building work | [128 distinct layouts](reports/layout-library.md); 10,000 missions valid; 32 built mazes checked physically |
 | 4 | Four archetypes, ten states, squads, attacks and hunt pressure work | 64 simulated hunts across all difficulties; every state reached; no sight or attacks through walls |
-| 7 | Started early: health, three lives, protected respawn, exit rule, result screen | Scene tests for death, respawn, restart and victory |
+| 7 | Started early: health, three lives, protected respawn, exit rule, result screen, 40 levels, saved progress, stop and play later | Scene tests for death, respawn, retry, victory, skipping, resuming after a restart, and a damaged save file |
+| 10 | Started early: main menu, level list, sound, pause, results and leaving the game | Scene tests press every flow through the real screens |
 
 Still open in Milestone 4: the debug view, measuring the 2 ms AI budget on a mid-range phone, and flanking on Expert.
 Still open in Milestone 5: the debug map.
 
-Each mission has exactly ten ninjas, and a defeated ninja is removed for good. Ninja models, animation and sounds are generated stand-ins until licensed assets are chosen.
+Each mission has exactly ten ninjas, and a defeated ninja is removed for good. Ninjas are bearded men in a cap, T-shirt, jeans and boots, with a knife; they never carry guns. Their models, animation and sounds are generated from code until licensed assets are chosen.
 
 ## 4. Who does what
 

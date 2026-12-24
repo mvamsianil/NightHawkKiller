@@ -28,6 +28,7 @@ namespace NightHawkKiller.Editor
             PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)MinApi;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)TargetApi;
 
+            PlayerSettings.runInBackground = false;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;

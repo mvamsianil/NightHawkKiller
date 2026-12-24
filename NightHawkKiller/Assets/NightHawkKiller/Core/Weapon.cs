@@ -27,6 +27,9 @@ namespace NightHawkKiller.Core
             Reserve = reserve;
         }
 
+        public Weapon(WeaponStats stats, int magazine, int reserve) : this(stats, reserve) =>
+            Magazine = Math.Max(0, Math.Min(magazine, stats.MagazineSize));
+
         /// <summary>Advances timers. Returns true on the tick a reload completes.</summary>
         public bool Tick(float deltaTime)
         {

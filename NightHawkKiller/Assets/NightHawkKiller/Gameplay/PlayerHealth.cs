@@ -1,4 +1,5 @@
 using System;
+using NightHawkKiller.Core;
 using UnityEngine;
 
 namespace NightHawkKiller.Gameplay
@@ -35,6 +36,13 @@ namespace NightHawkKiller.Gameplay
         {
             DamageTaken = 0f;
             Revive(0f);
+        }
+
+        public void ResetForMission(MissionSnapshot saved, float protectSeconds)
+        {
+            DamageTaken = Mathf.Max(0f, saved.damageTaken);
+            Revive(protectSeconds);
+            if (saved.health > 0f) Health = Mathf.Min(Max, saved.health);
         }
 
         public void Revive(float protectSeconds)

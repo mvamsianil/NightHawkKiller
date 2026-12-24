@@ -12,7 +12,7 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private WeaponController weapon;
         [SerializeField] private PlayerController player;
 
-        private AudioClip _shot, _click, _step, _hit, _hurt;
+        private AudioClip _shot, _click, _step, _hit, _hurt, _silenced;
         private float _distance;
 
         private void Awake()
@@ -22,6 +22,7 @@ namespace NightHawkKiller.Gameplay
             _hurt = Create("Hurt", 0.25f, t => (Noise() * 0.3f + Mathf.Sin(2f * Mathf.PI * (150f - 220f * t) * t)) * Mathf.Exp(-t * 14f) * 0.8f);
             _shot = Create("Shot", 0.28f, t =>
                 Noise() * Mathf.Exp(-t * 26f) * 0.7f + Mathf.Sin(2f * Mathf.PI * 95f * t) * Mathf.Exp(-t * 18f) * 0.6f);
+            _silenced = Create("Silenced", 0.14f, t => Noise() * Mathf.Exp(-t * 45f) * 0.35f + Mathf.Sin(2f * Mathf.PI * 180f * t) * Mathf.Exp(-t * 60f) * 0.25f);
             _click = Create("Click", 0.05f, t => Noise() * Mathf.Exp(-t * 120f) * 0.6f);
             _step = Create("Step", 0.12f, t =>
                 (Noise() * 0.25f + Mathf.Sin(2f * Mathf.PI * 70f * t)) * Mathf.Exp(-t * 45f) * 0.5f);
@@ -56,7 +57,7 @@ namespace NightHawkKiller.Gameplay
         }
 
         public void PlayHurt() => source.PlayOneShot(_hurt);
-        private void PlayShot() => source.PlayOneShot(_shot, 0.9f);
+        private void PlayShot() => source.PlayOneShot(weapon.Silenced ? _silenced : _shot, weapon.Silenced ? 0.5f : 0.9f);
         private void PlayClick() => source.PlayOneShot(_click, 0.7f);
         private void PlayHit(bool killed, bool head) => source.PlayOneShot(_hit, killed || head ? 1f : 0.6f);
 

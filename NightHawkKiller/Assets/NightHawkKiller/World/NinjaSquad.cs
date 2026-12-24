@@ -56,7 +56,7 @@ namespace NightHawkKiller.World
         private void OnEnable() => weapon.Fired += OnShot;
         private void OnDisable() => weapon.Fired -= OnShot;
 
-        public void Deploy(MissionPlan plan, BuiltMaze maze)
+        public void Deploy(MissionPlan plan, BuiltMaze maze, MissionFlow flow)
         {
             if (ninjas.Length != plan.Spawns.Count) throw new InvalidOperationException("Ninja count does not match the plan.");
             Maze = maze;
@@ -79,6 +79,9 @@ namespace NightHawkKiller.World
                 NinjaStats stats = NinjaStats.For(plan.Kinds[i]);
                 var brain = new NinjaBrain(stats, _board, plan.Spawns[i], plan.PatrolEnds[i], Rng.Stream(plan.Seed, 1000u + (uint)i));
                 ninjas[i].Appear(i, this, brain, Post(plan, i), outfits[(int)stats.Kind]);
+                if (!flow.IsDefeated(i)) continue;
+                brain.Defeat();
+                ninjas[i].Disappear();
             }
         }
 
@@ -114,7 +117,7 @@ namespace NightHawkKiller.World
 
         // Noise travels along the corridors, never straight through walls.
 
-        private void OnShot() => Noise(30f);
+        private void OnShot() => Noise(weapon.ShotNoise);
 
         private void Footsteps(float dt)
         {
@@ -169,6 +172,13 @@ namespace NightHawkKiller.World
         }
 
         private int Steps(Ninja ninja) => StepsFromPlayer(Maze.CellAt(ninja.transform.position));
+
+        public void Withdraw()
+        {
+            Maze = null;
+            shuriken.Clear();
+            foreach (Ninja ninja in ninjas) ninja.Disappear();
+        }
 
         /// <summary>After a respawn nobody knows where the player is.</summary>
         public void LoseTrack()

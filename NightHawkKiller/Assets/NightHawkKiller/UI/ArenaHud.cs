@@ -29,6 +29,11 @@ namespace NightHawkKiller.UI
             weapon.AmmoChanged += ShowAmmo;
             weapon.HitConfirmed += ShowHit;
             weapon.Fired += Bloom;
+            weapon.SilencerChanged += ShowName;
+            if (weapon.Weapon == null) return; // The first time, Start fills everything in.
+            ShowName();
+            ShowAmmo();
+            ShowScore();
         }
 
         private void OnDisable()
@@ -36,13 +41,14 @@ namespace NightHawkKiller.UI
             weapon.AmmoChanged -= ShowAmmo;
             weapon.HitConfirmed -= ShowHit;
             weapon.Fired -= Bloom;
+            weapon.SilencerChanged -= ShowName;
         }
 
         private void Start()
         {
-            weaponName.text = weapon.Definition.DisplayName.ToUpperInvariant();
             fps.gameObject.SetActive(Debug.isDebugBuild);
             hitMarker.alpha = 0f;
+            ShowName();
             ShowAmmo();
             ShowScore();
         }
@@ -66,6 +72,9 @@ namespace NightHawkKiller.UI
                 fps.text = _shownFps.ToString("F0") + " FPS";
             }
         }
+
+        private void ShowName() => weaponName.text =
+            weapon.Definition.DisplayName.ToUpperInvariant() + (weapon.Silenced ? "  SILENCED" : "");
 
         private void Bloom() => _spread += 16f;
 

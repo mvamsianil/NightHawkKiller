@@ -194,6 +194,7 @@ Runtime-built mazes rule out standard baked lightmaps and baked occlusion cullin
 - Atomic writes: write a temporary file, flush, replace, and keep the previous copy as backup.
 - Saved after every purchase, mission end and settings change, and when the app is backgrounded.
 - Mission snapshot: mission ID, defeated enemies, lives, health, inventory, collected pickups, position and whether the continue was used. Written on kills, deaths and pause.
+- Built so far: versioned file, atomic write with backup, range repair, level progress, sound settings and the mission snapshot. The integrity code is still to come, before coins exist.
 - Integrity code using a key held in Android Keystore. It deters casual editing; a rooted device can still cheat, which is acceptable in an offline single-player game.
 - The integrity key is device-bound. If cloud backup restores a save on another phone, validate its ranges and re-sign it instead of rejecting it.
 

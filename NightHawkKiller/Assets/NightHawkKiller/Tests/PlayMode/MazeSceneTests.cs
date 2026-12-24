@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NightHawkKiller.Core;
 using NightHawkKiller.Gameplay;
@@ -6,6 +8,9 @@ using NightHawkKiller.UI;
 using NightHawkKiller.World;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -17,20 +22,70 @@ namespace NightHawkKiller.Tests
         private MazeGame _game;
         private PlayerController _player;
         private PlayerHealth _health;
+        private WeaponController _weapon;
+        private MenuController _menus;
+        private string _folder;
+        private int _round;
 
         [UnitySetUp]
         public IEnumerator SetUp()
+        {
+            _folder = Path.Combine(Application.temporaryCachePath, "progress-test");
+            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+            Directory.CreateDirectory(_folder);
+            SaveStore.Folder = _folder; // Never the player's own progress.
+            _round = 1; // Every test already starts in level 1.
+            yield return Open();
+            _game.PlayLevel(1);
+            yield return null;
+        }
+
+        private IEnumerator Open()
         {
             Time.timeScale = 1f;
             yield return SceneManager.LoadSceneAsync("Maze");
             _game = Object.FindAnyObjectByType<MazeGame>();
             _player = Object.FindAnyObjectByType<PlayerController>();
             _health = _player.GetComponent<PlayerHealth>();
+            _weapon = Object.FindAnyObjectByType<WeaponController>();
+            _menus = Object.FindAnyObjectByType<MenuController>();
             yield return null;
         }
 
         [TearDown]
-        public void TearDown() => Time.timeScale = 1f;
+        public void TearDown()
+        {
+            Time.timeScale = 1f;
+            SaveStore.Folder = null;
+        }
+
+        /// <summary>Another campaign level, going round all four difficulties and never repeating within 40.</summary>
+        private void NextMaze()
+        {
+            int[] first = { 1, 11, 23, 33 }, count = { 10, 12, 10, 8 };
+            int tier = _round % 4;
+            _game.Load(Campaign.Create(first[tier] + _round / 4 % count[tier], _game.Library));
+            _round++;
+        }
+
+        /// <summary>Presses a button the way a finger does: whatever is on top at that point gets the tap.</summary>
+        private IEnumerator Tap(MenuAction action, int level = 0)
+        {
+            yield return null; // A screen can only be touched once it has been drawn.
+            MenuButton button = _menus.GetComponentsInChildren<MenuButton>().Single(b => b.Action == action && b.Level == level);
+            Canvas.ForceUpdateCanvases();
+            var rect = (RectTransform)button.transform;
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            foreach (Vector3 corner in corners)
+                Assert.IsTrue(corner.x >= -1f && corner.y >= -1f && corner.x <= Screen.width + 1f && corner.y <= Screen.height + 1f, action + " is off the screen");
+            var pointer = new PointerEventData(EventSystem.current) { position = rect.TransformPoint(rect.rect.center) };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            Assert.IsNotEmpty(hits, action.ToString());
+            Assert.AreEqual(button, hits[0].gameObject.GetComponentInParent<MenuButton>(), action + " is covered");
+            ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, pointer, ExecuteEvents.pointerClickHandler);
+        }
 
         private static void Kill(Ninja ninja) => ninja.GetComponent<Damageable>().ApplyDamage(1000f);
 
@@ -50,9 +105,9 @@ namespace NightHawkKiller.Tests
         [UnityTest]
         public IEnumerator BuiltWalls_MatchTheGrid_InManyMazes()
         {
-            for (int round = 0; round < 24; round++)
+            for (int round = 0; round < 32; round++)
             {
-                _game.NextMaze();
+                NextMaze();
                 yield return null;
                 BuiltMaze built = _game.Maze;
                 MazeLayout maze = built.Maze;
@@ -110,7 +165,7 @@ namespace NightHawkKiller.Tests
 
             string id = _game.Plan.Id;
             GameObject old = _game.Maze.gameObject;
-            _game.NextMaze();
+            NextMaze();
             yield return null;
             Assert.AreNotEqual(id, _game.Plan.Id);
             Assert.AreEqual(0, _game.Flow.Defeated);
@@ -123,11 +178,11 @@ namespace NightHawkKiller.Tests
         [UnityTest]
         public IEnumerator EveryArchetype_NoticesAndHurtsAPlayerInPlainView()
         {
-            Time.timeScale = 3f;
             foreach (NinjaKind kind in new[] { NinjaKind.Scout, NinjaKind.Ambush, NinjaKind.Hunter, NinjaKind.Elite })
             {
-                while (!_game.Plan.Kinds.Contains(kind)) { _game.NextMaze(); yield return null; }
+                while (!_game.Plan.Kinds.Contains(kind)) { NextMaze(); yield return null; }
                 _game.Load(_game.Plan);
+                Time.timeScale = 3f; // Starting a level sets normal speed.
                 yield return null;
                 Ninja ninja = _game.Squad.Ninjas[_game.Plan.Kinds.IndexOf(kind)];
                 Confront(ninja);
@@ -142,7 +197,7 @@ namespace NightHawkKiller.Tests
         {
             for (int round = 0; round < 12; round++)
             {
-                _game.NextMaze();
+                NextMaze();
                 yield return null;
                 MazeLayout maze = _game.Plan.Maze;
                 Ninja ninja = _game.Squad.Ninjas[0];
@@ -163,10 +218,10 @@ namespace NightHawkKiller.Tests
         [UnityTest]
         public IEnumerator Ninjas_NeverWalkThroughWalls_WhileHunting()
         {
-            Time.timeScale = 4f;
             for (int round = 0; round < 3; round++)
             {
-                _game.NextMaze();
+                NextMaze();
+                Time.timeScale = 4f; // Starting a level sets normal speed.
                 yield return null;
                 foreach (Ninja ninja in _game.Squad.Ninjas) ninja.Brain.Hunt(_game.Plan.Entrance);
                 float until = Time.time + 24f;
@@ -206,30 +261,197 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(MissionState.GameOver, _game.Flow.State);
 
             string id = _game.Plan.Id;
-            var touch = Object.FindAnyObjectByType<TouchControls>();
-            TouchButton restart = touch.GetComponentsInChildren<TouchButton>().Single(b => b.Control == TouchControl.Restart);
-            touch.BeginTouch(1, restart.ScreenCenter);
+            Assert.AreEqual(MenuController.Screens.Result, _menus.Current);
+            yield return Tap(MenuAction.Retry);
             yield return null;
-            touch.EndTouch(1);
-            yield return null;
-            Assert.AreEqual(id, _game.Plan.Id, "restart replays the same mission");
+            Assert.AreEqual(id, _game.Plan.Id, "retry replays the same level");
             Assert.AreEqual(3, _game.Flow.Lives);
             Assert.AreEqual(0, _game.Flow.Defeated);
         }
 
         [UnityTest]
-        public IEnumerator NewMazeButton_Works_AndFitsBesideTheOthers()
+        public IEnumerator Menu_ShowsTheLevelAndTotal_AndPlays()
         {
-            string id = _game.Plan.Id;
+            _game.ShowMenu();
+            yield return null;
+            Assert.AreEqual(MenuController.Screens.Main, _menus.Current);
+            Assert.IsTrue(_menus.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text == "LEVEL 1 OF 40"));
+            Assert.IsFalse(_game.Squad.Ninjas.Any(n => n.IsAlive), "no ninja may hunt behind the menu");
+            yield return Tap(MenuAction.Levels);
+            Assert.IsFalse(_menus.GetComponentsInChildren<MenuButton>().Single(b => b.Level == 2).Button.interactable, "locked");
+            yield return Tap(MenuAction.Back);
+            yield return Tap(MenuAction.Sound);
+            yield return Tap(MenuAction.VolumeDown);
+            Assert.AreEqual(0.9f, AudioListener.volume, 0.001f);
+            yield return Tap(MenuAction.Mute);
+            Assert.AreEqual(0f, AudioListener.volume);
+            yield return Tap(MenuAction.Mute);
+            _menus.GoBack();
+            _menus.GoBack();
+            Assert.AreEqual(MenuController.Screens.Exit, _menus.Current, "back on the main menu offers to leave the game");
+            yield return Tap(MenuAction.Back);
+            yield return Tap(MenuAction.Play);
+            yield return null;
+            Assert.AreEqual(GameMode.Playing, _game.Mode);
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_StopsEverything_ContinueGoesOn_SkipOpensTheNextLevel()
+        {
             var touch = Object.FindAnyObjectByType<TouchControls>();
             TouchButton[] all = touch.GetComponentsInChildren<TouchButton>();
-            TouchButton next = all.Single(b => b.Control == TouchControl.NextMaze);
-            foreach (TouchButton other in all) if (other != next) Assert.IsFalse(other.Contains(next.ScreenCenter));
-            touch.BeginTouch(1, next.ScreenCenter);
+            foreach (TouchControl control in new[] { TouchControl.Pause, TouchControl.Silencer })
+            {
+                TouchButton button = all.Single(b => b.Control == control);
+                foreach (TouchButton other in all) if (other != button) Assert.IsFalse(other.Contains(button.ScreenCenter));
+            }
+            touch.BeginTouch(1, all.Single(b => b.Control == TouchControl.Pause).ScreenCenter);
             yield return null;
-            touch.EndTouch(1);
             yield return null;
-            Assert.AreNotEqual(id, _game.Plan.Id);
+            Assert.AreEqual(GameMode.Paused, _game.Mode);
+            float seconds = _game.Seconds;
+            Vector3[] places = _game.Squad.Ninjas.Select(n => n.transform.position).ToArray();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.AreEqual(seconds, _game.Seconds);
+            CollectionAssert.AreEqual(places, _game.Squad.Ninjas.Select(n => n.transform.position).ToArray());
+
+            yield return Tap(MenuAction.Continue);
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.AreEqual(GameMode.Playing, _game.Mode);
+            Assert.Greater(_game.Seconds, seconds);
+
+            _menus.GoBack(); // Android's back button.
+            Assert.AreEqual(GameMode.Paused, _game.Mode);
+            yield return Tap(MenuAction.Skip);
+            yield return null;
+            Assert.AreEqual(2, _game.Level);
+            Assert.AreEqual(GameMode.Playing, _game.Mode);
+            Assert.IsFalse(_game.Progress.IsCompleted(1), "a skipped level is not a completed one");
+        }
+
+        [UnityTest]
+        public IEnumerator BackGesture_IsNeverMissed_EvenWithinOneFrame()
+        {
+            InputSettings settings = InputSystem.settings;
+            var background = settings.backgroundBehavior;
+            var editor = settings.editorInputBehaviorInPlayMode;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; // Tests run without a focused window.
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keys = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                for (int press = 1; press <= 6; press++)
+                {
+                    InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
+                    InputSystem.QueueStateEvent(keys, new KeyboardState());
+                    yield return null;
+                    yield return null;
+                    Assert.AreEqual(press % 2 == 1 ? GameMode.Paused : GameMode.Playing, _game.Mode, "press " + press);
+                }
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keys);
+                settings.backgroundBehavior = background;
+                settings.editorInputBehaviorInPlayMode = editor;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator StopAndPlayLater_SurvivesRestartingTheGame()
+        {
+            Kill(_game.Squad.Ninjas[2]);
+            Kill(_game.Squad.Ninjas[7]);
+            _health.Damage(500f, Vector3.zero);
+            yield return new WaitForSeconds(2.1f);
+            _health.Revive(0f);
+            _health.Damage(40f, Vector3.zero);
+            _weapon.ResetForMission(new MissionSnapshot { magazine = 5, reserve = 17, shotsFired = 9, shotsHit = 4, silenced = true });
+            int cell = Enumerable.Range(0, _game.Plan.Maze.Count).Last(c => !_game.Plan.Maze.IsSolid(c) && c != _game.Plan.Exit);
+            _player.Teleport(_game.Maze.Center(cell) + Vector3.up * 0.05f, 90f);
+            string id = _game.Plan.Id;
+            _game.Pause();
+            yield return Tap(MenuAction.SaveAndQuit);
+            yield return null;
+            Assert.AreEqual(GameMode.Menu, _game.Mode);
+
+            yield return Open(); // As if the app had been closed.
+            Assert.AreEqual(GameMode.Menu, _game.Mode);
+            yield return Tap(MenuAction.Play);
+            Assert.AreEqual(id, _game.Plan.Id);
+            Assert.AreEqual(2, _game.Flow.Lives);
+            Assert.AreEqual(2, _game.Flow.Defeated);
+            Assert.IsFalse(_game.Squad.Ninjas[2].IsAlive || _game.Squad.Ninjas[7].IsAlive, "the defeated stay defeated");
+            Assert.AreEqual(8, _game.Squad.Ninjas.Count(n => n.IsAlive));
+            Assert.AreEqual(60f, _health.Health, 0.5f);
+            Assert.AreEqual(5, _weapon.Weapon.Magazine);
+            string[] shown = Object.FindAnyObjectByType<ArenaHud>().GetComponentsInChildren<UnityEngine.UI.Text>().Select(t => t.text).ToArray();
+            CollectionAssert.Contains(shown, "5", "the screen must show the saved ammunition");
+            CollectionAssert.Contains(shown, "PISTOL  SILENCED");
+            Assert.AreEqual(17, _weapon.Weapon.Reserve);
+            Assert.AreEqual(9, _weapon.ShotsFired);
+            Assert.IsTrue(_weapon.Silenced);
+            Assert.AreEqual(cell, _game.Maze.CellAt(_player.transform.position));
+
+            foreach (Ninja ninja in _game.Squad.Ninjas) if (ninja.IsAlive) Kill(ninja);
+            Assert.IsTrue(_game.Exit.IsOpen);
+            _player.Teleport(_game.Maze.Center(_game.Plan.Exit) + Vector3.up * 0.05f, 0f);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(MissionState.Victory, _game.Flow.State);
+            Assert.IsTrue(_game.Progress.IsCompleted(1));
+            Assert.IsFalse(_game.Progress.hasMission);
+            yield return Tap(MenuAction.Next);
+            Assert.AreEqual(2, _game.Level);
+        }
+
+        [UnityTest]
+        public IEnumerator DamagedSave_FallsBackToTheBackup()
+        {
+            _game.SkipLevel();
+            _game.Pause(); // A second save, so the backup holds level 2 as well.
+            File.WriteAllText(Path.Combine(_folder, "progress.json"), "{ broken");
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Unreadable"));
+            GameProgress progress = SaveStore.Load();
+            Assert.AreEqual(2, progress.currentLevel);
+            Assert.AreEqual(2, progress.unlocked);
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator SilencedShot_KillsTheUnaware_AndOnlyNearbyNinjasHearIt()
+        {
+            var input = _player.GetComponent<PlayerInputState>();
+            var touch = Object.FindAnyObjectByType<TouchControls>();
+            foreach (bool silenced in new[] { true, false })
+            {
+                _game.PlayLevel(1);
+                touch.enabled = false; // The test drives the input itself.
+                _weapon.ResetForMission(new MissionSnapshot { magazine = 12, reserve = 48, silenced = silenced });
+                Ninja target = _game.Squad.Ninjas.First(n => n.Brain.Stats.Kind == NinjaKind.Hunter || n.Brain.Stats.Kind == NinjaKind.Scout);
+                Confront(target);
+                target.transform.rotation *= Quaternion.Euler(0f, 180f, 0f); // Its back is turned.
+                _health.Revive(100f); // Protected: nobody can notice the player.
+                target.GetComponent<Damageable>().Restore(500f); // Far more than a normal shot does.
+                Physics.SyncTransforms();
+                yield return null;
+                input.AimPressed = !_player.IsAiming;
+                yield return null;
+                input.AimPressed = false;
+                yield return new WaitForSeconds(0.3f);
+                Vector3 to = target.transform.position - _player.transform.position; // It may have walked on meanwhile.
+                _player.Teleport(_player.transform.position, Quaternion.LookRotation(to).eulerAngles.y);
+                yield return null;
+                input.FirePressed = true;
+                yield return null;
+                input.FirePressed = false;
+                yield return null;
+                Assert.AreEqual(1, _weapon.ShotsHit, "the shot must land");
+                Assert.AreEqual(!silenced, target.IsAlive, silenced ? "one silenced hit is enough" : "an ordinary hit is not");
+            }
+            Assert.AreEqual(30f, _weapon.ShotNoise);
+            _weapon.ResetForMission(new MissionSnapshot { magazine = 1, silenced = true });
+            Assert.Less(_weapon.ShotNoise, 2f * BuiltMaze.CellSize);
         }
     }
 }

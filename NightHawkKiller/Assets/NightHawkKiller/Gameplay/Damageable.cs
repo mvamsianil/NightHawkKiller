@@ -9,6 +9,9 @@ namespace NightHawkKiller.Gameplay
 
         public float Health { get; private set; }
         public bool IsAlive => Health > 0f;
+        /// <summary>True while it does not know it is in danger: a silenced hit then kills outright.</summary>
+        public bool Unaware { get; set; }
+        /// <summary>Raised by a hit that does not kill.</summary>
         public event Action Damaged;
         public event Action Died;
 
@@ -29,8 +32,11 @@ namespace NightHawkKiller.Gameplay
         {
             if (!IsAlive || amount <= 0f) return false;
             Health = Mathf.Max(0f, Health - amount);
-            Damaged?.Invoke();
-            if (IsAlive) return false;
+            if (IsAlive)
+            {
+                Damaged?.Invoke();
+                return false;
+            }
             Died?.Invoke();
             return true;
         }

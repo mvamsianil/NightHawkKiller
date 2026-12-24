@@ -18,6 +18,7 @@ namespace NightHawkKiller.UI
 
         [SerializeField] private PlayerInputState input;
         [SerializeField] private PlayerController player;
+        [SerializeField] private WeaponController weapon;
         [SerializeField] private RectTransform stickBase;
         [SerializeField] private RectTransform stickKnob;
         [SerializeField] private TouchButton[] buttons;
@@ -33,7 +34,7 @@ namespace NightHawkKiller.UI
         private Vector2 _stickOrigin;
         private Vector2 _stickHome;
         private Vector2 _pendingLook;
-        private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch, _pendingNextMaze, _pendingRestart;
+        private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch, _pendingSilencer, _pendingPause;
 
         public TouchRouter Router => _router;
         private float StickRadius => stickBase.rect.width * 0.5f * stickBase.lossyScale.x;
@@ -75,8 +76,8 @@ namespace NightHawkKiller.UI
                 case TouchControl.Aim: _pendingAim = true; break;
                 case TouchControl.Reload: _pendingReload = true; break;
                 case TouchControl.Crouch: _pendingCrouch = true; break;
-                case TouchControl.NextMaze: _pendingNextMaze = true; break;
-                case TouchControl.Restart: _pendingRestart = true; break;
+                case TouchControl.Silencer: _pendingSilencer = true; break;
+                case TouchControl.Pause: _pendingPause = true; break;
             }
         }
 
@@ -101,7 +102,7 @@ namespace NightHawkKiller.UI
             _router.ReleaseAll();
             _positions.Clear();
             _pendingLook = Vector2.zero;
-            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingNextMaze = _pendingRestart = false;
+            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingSilencer = _pendingPause = false;
         }
 
         private void ReadTouches()
@@ -172,11 +173,11 @@ namespace NightHawkKiller.UI
             input.AimPressed = _pendingAim;
             input.ReloadPressed = _pendingReload;
             input.CrouchPressed = _pendingCrouch;
-            input.NextMazePressed = _pendingNextMaze;
-            input.RestartPressed = _pendingRestart;
+            input.SilencerPressed = _pendingSilencer;
+            input.PausePressed = _pendingPause;
 
             _pendingLook = Vector2.zero;
-            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingNextMaze = _pendingRestart = false;
+            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingSilencer = _pendingPause = false;
 
 #if UNITY_EDITOR
             ReadKeyboardAndMouse();
@@ -197,7 +198,8 @@ namespace NightHawkKiller.UI
             {
                 TouchButton button = buttons[i];
                 bool active = (button.Control == TouchControl.Aim && player.IsAiming)
-                    || (button.Control == TouchControl.Crouch && player.IsCrouching);
+                    || (button.Control == TouchControl.Crouch && player.IsCrouching)
+                    || (button.Control == TouchControl.Silencer && weapon.Silenced);
                 button.Show(_router.IsHeld(button.Control), active);
             }
         }
@@ -215,7 +217,7 @@ namespace NightHawkKiller.UI
                 input.Sprint |= keys.leftShiftKey.isPressed;
                 input.ReloadPressed |= keys.rKey.wasPressedThisFrame;
                 input.CrouchPressed |= keys.cKey.wasPressedThisFrame;
-                input.NextMazePressed |= keys.nKey.wasPressedThisFrame;
+                input.SilencerPressed |= keys.nKey.wasPressedThisFrame;
             }
 
             Mouse mouse = Mouse.current;

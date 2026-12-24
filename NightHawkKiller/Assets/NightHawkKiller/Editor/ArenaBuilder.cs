@@ -23,7 +23,7 @@ namespace NightHawkKiller.Editor
         private const int PlayerLayer = 2; // Ignore Raycast, so the player never blocks their own shots.
 
         private static readonly Color Paper = new Color(0.96f, 0.93f, 0.86f);
-        private static Material _stone, _wood, _floor, _target, _targetHead, _metal, _grip, _lamp, _flash, _spark, _mark;
+        private static Material _stone, _wood, _floor, _target, _targetHead, _metal, _grip, _lamp, _flash, _spark, _mark, _steel;
         private static Sprite _disc, _ring, _arc, _vignette, _white;
         private static Font _font;
 
@@ -58,6 +58,7 @@ namespace NightHawkKiller.Editor
             _targetHead = Lit("TargetHead", new Color(0.92f, 0.78f, 0.5f), 0.2f);
             _metal = Lit("Gunmetal", new Color(0.13f, 0.14f, 0.16f), 0.6f, 0.7f);
             _grip = Lit("Grip", new Color(0.22f, 0.09f, 0.07f), 0.3f);
+            _steel = Lit("Steel", new Color(0.72f, 0.75f, 0.8f), 0.55f, 0.3f);
             _lamp = Unlit("Lamp", new Color(1f, 0.72f, 0.36f), null);
             Texture2D discTexture = Circle("Disc", false);
             _flash = Unlit("MuzzleFlash", new Color(1f, 0.82f, 0.45f), discTexture);
@@ -386,6 +387,18 @@ namespace NightHawkKiller.Editor
             Set(weaponView, "view", camera.transform);
             Set(weaponView, "flashLight", flashLight);
             Set(weaponView, "flash", flashRenderer);
+            Set(weaponView, "muzzle", muzzle);
+            GameObject silencer = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            silencer.name = "Silencer";
+            silencer.layer = PlayerLayer;
+            UnityEngine.Object.DestroyImmediate(silencer.GetComponent<Collider>());
+            silencer.transform.SetParent(gun, false);
+            silencer.transform.localPosition = new Vector3(0f, 0.045f, 0.205f);
+            silencer.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            silencer.transform.localScale = new Vector3(0.042f, 0.07f, 0.042f);
+            silencer.GetComponent<Renderer>().sharedMaterial = _metal;
+            silencer.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Set(weaponView, "silencer", silencer);
 
             var source = root.AddComponent<AudioSource>();
             source.playOnAwake = false;
@@ -402,6 +415,7 @@ namespace NightHawkKiller.Editor
             if (maze != null)
             {
                 Set(maze, "player", player);
+                Set(maze, "view", camera);
                 Set(maze, "input", input);
                 Set(maze, "weapon", weapon);
                 Set(maze, "sounds", audio);
@@ -539,9 +553,12 @@ namespace NightHawkKiller.Editor
             var controls = canvasObject.AddComponent<TouchControls>();
             Set(controls, "input", input);
             Set(controls, "player", player);
+            Set(controls, "weapon", weapon);
             Set(controls, "stickBase", stick.rectTransform);
             Set(controls, "stickKnob", knob.rectTransform);
             SetArray(controls, "buttons", buttons.ToArray());
+
+            if (maze != null) BuildMenus(maze, weapon, player.GetComponent<PlayerHealth>(), canvasObject, controls);
 
             var hud = canvasObject.AddComponent<ArenaHud>();
             Set(hud, "weapon", weapon);
@@ -623,6 +640,7 @@ namespace NightHawkKiller.Editor
             {
                 case bool flag: property.boolValue = flag; break;
                 case float number: property.floatValue = number; break;
+                case int whole: property.intValue = whole; break;
                 case Enum choice: property.intValue = Convert.ToInt32(choice); break;
                 case UnityEngine.Object reference when reference != null:
                     property.objectReferenceValue = reference;

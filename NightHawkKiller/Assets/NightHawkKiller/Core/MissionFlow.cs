@@ -23,6 +23,16 @@ namespace NightHawkKiller.Core
 
         public MissionFlow(int enemies) => _enemies = enemies;
 
+        /// <summary>Picks up a mission that was left in the middle.</summary>
+        public MissionFlow(int enemies, int lives, IEnumerable<int> defeated) : this(enemies)
+        {
+            Lives = Math.Max(1, Math.Min(StartingLives, lives));
+            foreach (int enemy in defeated) if (enemy >= 0 && enemy < enemies) _defeated.Add(enemy);
+            if (Remaining == 0) State = MissionState.ExitActive;
+        }
+
+        public bool IsDefeated(int enemy) => _defeated.Contains(enemy);
+
         /// <summary>Counts even while the player is down, for a ninja felled by the player's last shot.</summary>
         public bool Defeat(int enemy)
         {

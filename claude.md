@@ -109,7 +109,9 @@ Ninjas eliminated: 0/10.
 
 Update the counter immediately after every successful elimination.
 
-After eliminating all ten ninjas, activate the exit and allow the player to complete the mission.
+After eliminating all ten ninjas, activate the exit and allow the player to complete the mission. Once mission is completed and player exits the maze, it should show a successful task completion message and take to home page.
+
+Hope page should contain settings, Play Missions, developer info, privacy policy details.
 
 Display a mission completion screen containing:
 - Ninjas eliminated.
@@ -135,11 +137,16 @@ Left side:
 
 Right side:
 - Camera rotation.
-- Aim.
+- Aim + Zoom.
 - Fire.
-- Reload.
+- Weapon Reload.
 - Weapon switching.
-- Optional jump or crouch controls.
+- Double click for Jump and single click for Crouch controls.
+
+Right Top:
+- Pause.
+- Restart game.
+- Exit.
 
 Requirements:
 
@@ -154,7 +161,7 @@ Requirements:
 
 The player should experience natural first-person movement.
 
-Implement a proper weapon view model, muzzle flash, recoil, firing animation, impact effects and sound.
+Implement a proper weapon view model, muzzle flash, recoil, firing animation, impact effects and sound. Walking should sound more like walking rather than some random noise. Fire sound should be natural one.
 
 ---
 

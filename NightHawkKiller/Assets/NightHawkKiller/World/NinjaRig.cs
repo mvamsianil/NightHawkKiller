@@ -10,7 +10,7 @@ namespace NightHawkKiller.World
         [SerializeField] private Transform hips, spine, head;
         [SerializeField] private Transform armL, foreL, armR, foreR;
         [SerializeField] private Transform legL, shinL, legR, shinR;
-        [SerializeField] private GameObject sword;
+        [SerializeField] private GameObject knife;
         [SerializeField] private Renderer skin;
 
         private float _hipHeight;
@@ -24,14 +24,30 @@ namespace NightHawkKiller.World
 
         private void Awake() => _hipHeight = hips.localPosition.y;
 
-        public void Dress(Material material, bool hasSword, float offset)
+        public void Dress(Material material, NinjaKind kind, float offset)
         {
             skin.sharedMaterial = material;
-            sword.SetActive(hasSword);
+            knife.SetActive(kind != NinjaKind.Scout); // Scouts keep their hands free for throwing.
+            knife.transform.localScale = Vector3.one * (kind == NinjaKind.Elite ? 1.5f : 1f);
             _down = _flinch = _speed = _guard = _crouch = 0f;
             _clock = offset;
             pivot.localScale = Vector3.one;
             pivot.localRotation = Quaternion.identity;
+        }
+
+        /// <summary>Stands at ease, for the menu.</summary>
+        public void Stand(float dt)
+        {
+            _clock += dt;
+            float breathe = Mathf.Sin(_clock * 1.6f), shift = Mathf.Sin(_clock * 0.5f);
+            hips.localPosition = new Vector3(0.015f * shift, _hipHeight - 0.012f, 0f);
+            hips.localRotation = Quaternion.Euler(0f, 4f * shift, 0f);
+            spine.localRotation = Quaternion.Euler(1.5f * breathe, 0f, 0f);
+            head.localRotation = Quaternion.Euler(-1.5f * breathe, 14f * Mathf.Sin(_clock * 0.37f), 0f);
+            Bend(armL, 6f + 2f * breathe, 9f); Bend(armR, -14f + 2f * breathe, -9f);
+            Bend(foreL, -14f); Bend(foreR, -38f);
+            Bend(legL, -5f, 4f); Bend(legR, 3f, -4f);
+            Bend(shinL, 7f); Bend(shinR, 2f);
         }
 
         public void Flinch() => _flinch = 1f;

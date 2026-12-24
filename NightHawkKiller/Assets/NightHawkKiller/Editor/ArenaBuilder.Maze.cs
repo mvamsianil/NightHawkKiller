@@ -59,6 +59,7 @@ namespace NightHawkKiller.Editor
             AssetDatabase.Refresh();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CreateAssets();
+            _figure = null;
             NameNinjaLayer();
             BuildLighting();
 
@@ -71,6 +72,7 @@ namespace NightHawkKiller.Editor
             Set(game, "materials.lamp", _lamp);
             Set(game, "exit", ExitGate());
             Set(game, "lanterns", Lights(root));
+            Set(game, "stage", BuildStage());
             BuildPlayerAndHud(game);
 
             if (!EditorSceneManager.SaveScene(scene, MazeScenePath)) throw new Exception("Could not save " + MazeScenePath);
@@ -172,7 +174,7 @@ namespace NightHawkKiller.Editor
         {
             Text objective = Label("Objective", safe, "", 40, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(800f, 56f));
             Text message = Label("Message", safe, "", 34, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(1000f, 50f));
-            Text id = Label("MazeId", safe, "", 22, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -190f), new Vector2(520f, 60f));
+            Text id = Label("MazeId", safe, "", 28, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(88f, -176f), new Vector2(520f, 60f));
 
             // Health bar and lives, top left.
             Image back = Picture("HealthBack", safe, null, new Color(0.05f, 0.06f, 0.09f, 0.7f), new Vector2(0f, 1f), new Vector2(250f, -98f), new Vector2(330f, 26f));
@@ -196,15 +198,8 @@ namespace NightHawkKiller.Editor
             vignette.color = Color.clear;
             edgeRect.SetAsFirstSibling();
 
-            RectTransform results = Rect("Results", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            Image shade = results.gameObject.AddComponent<Image>();
-            shade.color = new Color(0.03f, 0.04f, 0.07f, 0.82f);
-            shade.raycastTarget = false;
-            results.SetSiblingIndex(safe.GetSiblingIndex()); // Under the buttons, which stay usable.
-            Text title = Label("Title", results, "", 84, TextAnchor.MiddleCenter, Half, new Vector2(0f, 300f), new Vector2(1200f, 110f));
-            Text stats = Label("Stats", results, "", 40, TextAnchor.MiddleCenter, Half, new Vector2(0f, 60f), new Vector2(1000f, 340f));
-            TouchButton restart = Button("RESTART", results, TouchControl.Restart, Half, new Vector2(0f, -250f), 190f, false);
-            Label("Or", results, "OR TAP NEW MAZE", 28, TextAnchor.MiddleCenter, Half, new Vector2(0f, -385f), new Vector2(600f, 40f));
+            Text silent = Label("SilentKill", canvas.transform, "SILENT KILL", 44, TextAnchor.MiddleCenter, Half, new Vector2(0f, -190f), new Vector2(600f, 60f));
+            silent.color = Color.clear;
 
             var hud = canvas.AddComponent<MazeHud>();
             Set(hud, "game", game);
@@ -219,11 +214,9 @@ namespace NightHawkKiller.Editor
             SetArray(hud, "lives", lives);
             Set(hud, "vignette", vignette);
             SetArray(hud, "arcs", arcs);
-            Set(hud, "results", results.gameObject);
-            Set(hud, "resultTitle", title);
-            Set(hud, "resultText", stats);
-            buttons.Add(restart);
-            buttons.Add(Button("NEW\nMAZE", safe, TouchControl.NextMaze, Vector2.one, new Vector2(-110f, -110f), 130f, false));
+            Set(hud, "silentKill", silent);
+            buttons.Add(Button("SILENCER", safe, TouchControl.Silencer, new Vector2(1f, 0f), new Vector2(-480f, 356f), 160f, false));
+            buttons.Add(Button("II", safe, TouchControl.Pause, Vector2.one, new Vector2(-110f, -110f), 120f, false));
         }
 
         // Block and plank textures: height first, then colour and surface detail from it.

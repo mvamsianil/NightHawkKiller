@@ -80,7 +80,7 @@ namespace NightHawkKiller.World
             Vector3 facing = squad.Maze.Center(brain.Home) - post;
             if (facing.sqrMagnitude < 0.01f) facing = BuiltMaze.Direction(id & 3);
             transform.SetPositionAndRotation(post, Quaternion.LookRotation(facing));
-            rig.Dress(material, brain.Stats.Kind != NinjaKind.Scout, id * 1.7f);
+            rig.Dress(material, brain.Stats.Kind, id * 1.7f);
         }
 
         public void Disappear() => gameObject.SetActive(false);
@@ -142,6 +142,8 @@ namespace NightHawkKiller.World
                 Visibility = _squad.PlayerVisibility,
                 HealthFraction = _health.Fraction
             });
+            // Elites are never caught completely off guard.
+            _health.Unaware = !Brain.Engaged && Brain.Stats.Kind != NinjaKind.Elite;
             if (Brain.TakeStrike()) BeginStrike();
 
             Vector3 before = transform.position;

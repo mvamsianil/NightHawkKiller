@@ -57,6 +57,9 @@ A landscape, offline-capable 3D first-person shooter for Android. The player ent
 | Walk | 4.0 m/s | 7 m |
 | Sprint | 5.5 m/s | 14 m |
 | Unsuppressed shot | n/a | 30 m |
+| Silenced shot | n/a | 5 m |
+
+**Silencer:** fitted or removed at any time with one button. Shots are quieter and show no muzzle flash. One silenced hit defeats a Scout, Ambusher or Hunter that has not noticed the player; Elites are never caught off guard. It has no cost or drawback yet, so its balance needs a decision at the weapons milestone.
 
 ## 4. Mission rules
 
@@ -223,7 +226,8 @@ The assault rifle also requires 10 completed missions and the sniper 20. Purchas
 
 Enemy health and speed are the same at every difficulty. Hard unlocks after 5 Normal clears, Expert after 10 Hard clears.
 
-**Campaign:** 40 missions at launch, ten per theme, introducing one new idea at a time.
+**Campaign:** 40 fixed levels at launch, ten per theme, introducing one new idea at a time. Level 7 is the same maze and the same ninjas every time, so retrying is fair. Levels 1–10 are Easy, 11–22 Normal, 23–32 Hard and 33–40 Expert, and no maze layout repeats. In the campaign the level sets the difficulty; choosing it freely belongs to Endless Hunt.
+**Skipping:** a skipped level opens the next one but does not count as completed.
 **Endless Hunt:** freshly generated missions, unlocked after mission 5.
 **Mission modifiers:** fog, night, thunder that masks noise, paired patrols, low-ammo with bonus coins.
 **Tutorial:** mission 1 teaches move, look, stealth, fire, reload and exit in context, on a fixed maze with ten Scouts. It is skippable and is the only mission that bypasses the roster table.
@@ -252,6 +256,7 @@ These four contrast strongly in light, colour and sound. Each theme has its own 
 **Flow:** Splash → Main Menu → Mission Selection → Difficulty → Loadout → Gameplay → Victory or Game Over.
 **From the menu:** Profile, Weapon Shop, Upgrades, Statistics and Achievements, Settings.
 **Overlays:** Pause, Rewarded Continue.
+**Pause:** Continue, Retry, Skip, Sound, and Stop and Play Later. Android's back button always goes one step back: from the game to Pause, and from the main menu to a question before leaving.
 
 **HUD:** health and lives (top left), ninjas remaining and score (top centre), compass, weapon with magazine/reserve (bottom right), reload ring at the crosshair, detection arcs, pause.
 
