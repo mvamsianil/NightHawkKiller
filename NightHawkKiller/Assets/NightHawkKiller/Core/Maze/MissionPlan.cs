@@ -46,6 +46,8 @@ namespace NightHawkKiller.Core
         public int EntranceDir { get; internal set; }
         public int Exit { get; internal set; }
         public List<int> Spawns { get; } = new List<int>();
+        /// <summary>The archetype of each enemy, in spawn order.</summary>
+        public List<NinjaKind> Kinds { get; } = new List<NinjaKind>();
         /// <summary>Where each enemy walks to and back from, in a straight line from its spawn.</summary>
         public List<int> PatrolEnds { get; } = new List<int>();
         public List<int> WeaponPickups { get; } = new List<int>();

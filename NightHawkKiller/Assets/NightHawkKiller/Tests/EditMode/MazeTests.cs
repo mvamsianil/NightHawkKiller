@@ -93,28 +93,11 @@ namespace NightHawkKiller.Tests
                 Assert.AreEqual(a.Entrance, b.Entrance);
                 Assert.AreEqual(a.Exit, b.Exit);
                 CollectionAssert.AreEqual(a.Spawns, b.Spawns);
+                CollectionAssert.AreEqual(a.Kinds, b.Kinds);
                 CollectionAssert.AreEqual(a.PatrolEnds, b.PatrolEnds);
                 CollectionAssert.AreEqual(a.AmmoPickups, b.AmmoPickups);
                 CollectionAssert.AreEqual(a.Obstacles, b.Obstacles);
                 CollectionAssert.AreEqual(a.Lanterns, b.Lanterns);
-            }
-        }
-
-        [Test]
-        public void Replacements_AppearFarAway_OutOfSight_AndNotWhereTheLastOneFell()
-        {
-            for (uint i = 0; i < 2000; i++)
-            {
-                LayoutEntry entry = Library.Entries[(int)(i % Library.Entries.Count)];
-                MissionPlan plan = MissionPlanner.Create(entry, DifficultyOf(entry), i);
-                int fell = plan.Spawns[0], player = plan.PatrolEnds[0];
-                List<int> others = plan.Spawns.GetRange(1, 9);
-                int cell = MissionPlanner.PickReplacement(plan, player, fell, others, new Rng(i));
-                Assert.GreaterOrEqual(cell, 0, plan.Id);
-                Assert.AreNotEqual(fell, cell);
-                CollectionAssert.DoesNotContain(others, cell);
-                Assert.IsFalse(plan.Maze.InSight(player, cell), plan.Id);
-                Assert.GreaterOrEqual(plan.Maze.Distances(player)[cell], 2);
             }
         }
 

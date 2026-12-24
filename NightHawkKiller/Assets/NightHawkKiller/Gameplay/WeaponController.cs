@@ -36,7 +36,7 @@ namespace NightHawkKiller.Gameplay
 
         private void Update()
         {
-            if (Time.deltaTime <= 0f) return;
+            if (Time.deltaTime <= 0f || player.Frozen) return;
 
             if (_weapon.Tick(Time.deltaTime))
             {
@@ -54,6 +54,15 @@ namespace NightHawkKiller.Gameplay
 
             bool wantsReload = input.ReloadPressed || (autoReload && _weapon.Magazine == 0);
             if (wantsReload && !player.IsSprinting && _weapon.TryStartReload()) ReloadStarted?.Invoke();
+        }
+
+        /// <summary>A full magazine and fresh statistics for a new mission.</summary>
+        public void ResetForMission()
+        {
+            _weapon = new Weapon(definition.CreateStats(), definition.StartingReserve);
+            ShotsFired = ShotsHit = 0;
+            ReloadEnded?.Invoke();
+            AmmoChanged?.Invoke();
         }
 
         public void AddReserve(int rounds)

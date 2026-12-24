@@ -39,6 +39,7 @@ namespace NightHawkKiller.Core
             reserved.Add(plan.Exit);
             if (!PlaceEnemies(plan, Rng.Stream(seed, 2), reserved)) return null;
             if (!PlacePickups(plan, Rng.Stream(seed, 3), reserved)) return null;
+            AssignKinds(plan, Rng.Stream(seed, 5));
             Decorate(plan, Rng.Stream(seed, 4), reserved);
             return plan;
         }
@@ -82,6 +83,40 @@ namespace NightHawkKiller.Core
                 plan.PatrolEnds.Add(PatrolEnd(maze, spawn, rng));
             }
             return true;
+        }
+
+        /// <summary>Elites guard the exit, ambushers wait at bends, and the rest are dealt out at random.</summary>
+        private static void AssignKinds(MissionPlan plan, Rng rng)
+        {
+            MazeLayout maze = plan.Maze;
+            int[] roster = DifficultyRules.For(plan.Difficulty).Roster;
+            int[] toExit = maze.Distances(plan.Exit);
+            var kinds = new NinjaKind?[plan.Spawns.Count];
+            var free = new List<int>();
+            for (int i = 0; i < kinds.Length; i++) free.Add(i);
+
+            free.Sort((a, b) => toExit[plan.Spawns[a]] != toExit[plan.Spawns[b]]
+                ? toExit[plan.Spawns[a]].CompareTo(toExit[plan.Spawns[b]]) : a.CompareTo(b));
+            for (int i = 0; i < roster[(int)NinjaKind.Elite]; i++) kinds[free[i]] = NinjaKind.Elite;
+            free.RemoveRange(0, roster[(int)NinjaKind.Elite]);
+
+            rng.Shuffle(free);
+            var bends = free.FindAll(i => IsHidingPlace(maze, plan.Spawns[i]));
+            bends.AddRange(free.FindAll(i => !IsHidingPlace(maze, plan.Spawns[i])));
+            for (int i = 0; i < roster[(int)NinjaKind.Ambush]; i++) kinds[bends[i]] = NinjaKind.Ambush;
+            bends.RemoveRange(0, roster[(int)NinjaKind.Ambush]);
+
+            rng.Shuffle(bends);
+            for (int i = 0; i < bends.Count; i++)
+                kinds[bends[i]] = i < roster[(int)NinjaKind.Hunter] ? NinjaKind.Hunter : NinjaKind.Scout;
+            foreach (NinjaKind? kind in kinds) plan.Kinds.Add(kind.Value);
+        }
+
+        /// <summary>A bend or side wall to stand behind, unlike a straight corridor or the middle of a room.</summary>
+        private static bool IsHidingPlace(MazeLayout maze, int cell)
+        {
+            int mask = maze.LinkMask(cell);
+            return mask != 15 && mask != 5 && mask != 10;
         }
 
         private static bool PlacePickups(MissionPlan plan, Rng rng, HashSet<int> reserved)
@@ -132,31 +167,8 @@ namespace NightHawkKiller.Core
             }
         }
 
-        /// <summary>
-        /// Where a replacement appears: far from the player, out of sight, and away from both the place
-        /// the last one fell and everyone still standing. Rules relax in that order only if nothing fits.
-        /// </summary>
-        public static int PickReplacement(MissionPlan plan, int playerCell, int fellAt, IReadOnlyList<int> occupied, Rng rng)
-        {
-            MazeLayout maze = plan.Maze;
-            int[] steps = maze.Distances(playerCell);
-            for (int relax = 0; relax < 4; relax++)
-            {
-                int far = MissionPlan.SafeSteps - Math.Max(0, relax - 1), gap = relax == 0 ? 3 : 1;
-                List<int> cells = Cells(maze, c =>
-                {
-                    if (c == plan.Exit || c == fellAt || maze.Degree(c) < 2 || steps[c] < far) return false;
-                    if (Apart(maze, c, fellAt) < gap || maze.InSight(playerCell, c)) return false;
-                    for (int i = 0; i < occupied.Count; i++) if (Apart(maze, c, occupied[i]) < gap) return false;
-                    return true;
-                });
-                if (cells.Count > 0) return rng.Pick(cells);
-            }
-            return -1;
-        }
-
         /// <summary>A walk of one to three cells in a straight line.</summary>
-        public static int PatrolEnd(MazeLayout maze, int from, Rng rng)
+        private static int PatrolEnd(MazeLayout maze, int from, Rng rng)
         {
             var dirs = new List<int>(4);
             for (int dir = 0; dir < 4; dir++) if (maze.Linked(from, dir)) dirs.Add(dir);

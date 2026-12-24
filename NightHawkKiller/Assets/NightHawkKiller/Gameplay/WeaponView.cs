@@ -58,9 +58,10 @@ namespace NightHawkKiller.Gameplay
             // Dips and tilts out of sight halfway through a reload, then returns.
             float reload = Mathf.Sin(weapon.Weapon.ReloadProgress * Mathf.PI);
             float sprint = player.IsSprinting ? 1f : 0f;
+            float lowered = player.IsDown ? 0.5f : 0f;
 
             Vector3 target = Vector3.Lerp(hipPosition, aimPosition, Mathf.SmoothStep(0f, 1f, _aim)) + sway;
-            target += new Vector3(0f, -0.16f * reload - 0.04f * sprint, -0.05f * _kick - _retreat);
+            target += new Vector3(0f, -0.16f * reload - 0.04f * sprint - lowered, -0.05f * _kick - _retreat);
             transform.localPosition = target;
             transform.localRotation = Quaternion.Slerp(transform.localRotation,
                 Quaternion.Euler(-7f * _kick + 38f * reload + 14f * sprint, -10f * sprint, 28f * reload),

@@ -145,6 +145,8 @@ A **hierarchical state machine** decides what a ninja is doing; **utility scorin
 
 **Perception:** awareness fills according to distance, angle, player stance, movement and light level. Light comes from per-cell values set at generation. Line of sight uses three rays: head, chest and hip. Sound travels by path distance through the maze, not straight through walls.
 
+**Navigation:** ninjas follow the maze grid itself instead of a NavMesh. The scene tests prove that every centre lane is physically clear, so grid paths are always walkable, cost almost nothing to compute, and need no NavMesh build while loading. This replaces the NavMesh steps mentioned elsewhere in this document.
+
 **Squads:** a shared blackboard stores the last known position and divides search areas. Attack tokens cap simultaneous attackers.
 
 **Variety:** archetype data plus small per-ninja variations in patience, preferred range and patrol habits.

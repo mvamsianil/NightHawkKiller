@@ -14,7 +14,15 @@ namespace NightHawkKiller.Gameplay
 
         private void Awake() => Restore();
 
+        public float Fraction => Health / maxHealth;
+
         public void Restore() => Health = maxHealth;
+
+        public void Restore(float newMaximum)
+        {
+            maxHealth = newMaximum;
+            Restore();
+        }
 
         /// <summary>Applies damage. Returns true only for the hit that kills.</summary>
         public bool ApplyDamage(float amount)

@@ -6,61 +6,56 @@ using UnityEngine;
 
 namespace NightHawkKiller.World
 {
-    /// <summary>
-    /// Maze practice: explore a generated maze, defeat ten targets to open the exit, and leave to get a new maze.
-    /// Defeated targets are replaced elsewhere so there is always something to hunt.
-    /// </summary>
+    /// <summary>Runs a mission: ten ninjas, three lives, and an exit that opens only when all ten are down.</summary>
     public sealed class MazeGame : MonoBehaviour
     {
         private const string RecentKey = "maze.recent";
         private const int RecentCount = 30;
+        private const float DownSeconds = 1.8f;
+        private const float ProtectSeconds = 3f;
 
         [SerializeField] private TextAsset library;
         [SerializeField] private MazeMaterials materials;
         [SerializeField] private PlayerController player;
+        [SerializeField] private PlayerHealth health;
+        [SerializeField] private PlayerAudio sounds;
+        [SerializeField] private WeaponController weapon;
         [SerializeField] private PlayerInputState input;
-        [SerializeField] private Transform view;
-        [SerializeField] private MazeTarget[] targets;
+        [SerializeField] private NinjaSquad squad;
         [SerializeField] private MazeExit exit;
         [SerializeField] private LanternLights lanterns;
-        [SerializeField] private ParticleSystem ash;
         [SerializeField] private ImpactEffects impacts;
-        [SerializeField] private float replaceAfter = 2f;
 
         private LayoutLibrary _library;
         private readonly List<int> _recent = new List<int>();
-        private readonly List<int> _occupied = new List<int>();
-        private float[] _replaceIn;
-        private int[] _fellAt;
+        private readonly HashSet<int> _visited = new HashSet<int>();
         private Rng _rng;
+        private float _downFor;
 
         public MissionPlan Plan { get; private set; }
+        public MissionFlow Flow { get; private set; }
         public BuiltMaze Maze { get; private set; }
         public MazeExit Exit => exit;
-        public IReadOnlyList<MazeTarget> Targets => targets;
-        public int Eliminated { get; private set; }
+        public NinjaSquad Squad => squad;
+        public float Seconds { get; private set; }
         public bool NearExit => exit.DistanceTo(player.transform.position) < 6f;
-        /// <summary>Raised when the maze, the count or the exit changes.</summary>
+        /// <summary>Raised when the maze or anything about the mission changes.</summary>
         public event Action Changed;
 
         private void Awake()
         {
             _library = LayoutLibrary.Parse(library.text);
             _rng = new Rng((ulong)DateTime.UtcNow.Ticks);
-            _replaceIn = new float[targets.Length];
-            _fellAt = new int[targets.Length];
             foreach (string number in PlayerPrefs.GetString(RecentKey, "").Split(','))
                 if (int.TryParse(number, out int value)) _recent.Add(value);
-            foreach (MazeTarget target in targets)
-            {
-                target.Defeated += OnDefeated;
-                target.Removed += OnRemoved;
-            }
+            squad.Defeated += ninja => Flow.Defeat(ninja.Id);
+            health.Died += OnDied;
+            health.Hurt += _ => sounds.PlayHurt();
         }
 
         private void Start() => NextMaze();
 
-        /// <summary>Opens a random maze of a random size, avoiding layouts played recently.</summary>
+        /// <summary>Opens a random maze and difficulty, avoiding layouts played recently.</summary>
         public void NextMaze()
         {
             var difficulty = (Difficulty)_rng.Range(1, 4);
@@ -75,7 +70,6 @@ namespace NightHawkKiller.World
 
         public void Load(MissionPlan plan)
         {
-            if (targets.Length != plan.Spawns.Count) throw new InvalidOperationException("Target count does not match the plan.");
             if (Maze != null)
             {
                 Maze.gameObject.SetActive(false); // Its colliders must be gone before the new maze appears.
@@ -83,69 +77,89 @@ namespace NightHawkKiller.World
             }
 
             Plan = plan;
+            Flow = new MissionFlow(plan.Spawns.Count);
+            Flow.Changed += OnFlowChanged;
+            Seconds = 0f;
+            _visited.Clear();
             Maze = BuiltMaze.Build(plan, materials);
             impacts.Clear();
             lanterns.Use(Maze.Lanterns);
             exit.Place(Maze.Center(plan.Exit));
-            Eliminated = 0;
-            for (int i = 0; i < targets.Length; i++)
-            {
-                _replaceIn[i] = 0f;
-                targets[i].Appear(Maze.Center(plan.Spawns[i]), Maze.Center(plan.PatrolEnds[i]));
-            }
-            player.Teleport(Maze.Center(plan.Entrance) + Vector3.up * 0.05f, plan.EntranceDir * 90f);
+            weapon.ResetForMission();
+            health.ResetForMission();
+            PlacePlayer(plan.Entrance, plan.EntranceDir);
+            squad.Deploy(plan, Maze);
             Physics.SyncTransforms();
             Debug.Log("[Maze] " + plan.Id + " " + plan.Entry.Family);
             Changed?.Invoke();
         }
 
+        private void PlacePlayer(int cell, int dir)
+        {
+            player.Frozen = player.IsDown = false;
+            player.Teleport(Maze.Center(cell) + Vector3.up * 0.05f, dir * 90f);
+        }
+
         private void Update()
         {
-            Vector3 position = player.transform.position;
-            if (input.NextMazePressed || (exit.IsOpen && exit.Contains(position)))
+            if (input.NextMazePressed)
             {
                 NextMaze();
                 return;
             }
-            lanterns.Follow(position);
-            for (int i = 0; i < targets.Length; i++)
-                if (_replaceIn[i] > 0f && (_replaceIn[i] -= Time.deltaTime) <= 0f) Replace(i);
+            if (input.RestartPressed && Flow.IsOver)
+            {
+                Load(Plan);
+                return;
+            }
+
+            lanterns.Follow(player.transform.position);
+            if (Flow.State == MissionState.Respawning && (_downFor += Time.deltaTime) >= DownSeconds) Respawn();
+            if (!Flow.IsPlaying) return;
+            Seconds += Time.deltaTime;
+            _visited.Add(Maze.CellAt(player.transform.position));
+            if (exit.IsOpen && exit.Contains(player.transform.position)) Flow.ReachExit();
         }
 
-        private void OnDefeated(MazeTarget target)
+        private void OnFlowChanged()
         {
-            _fellAt[Array.IndexOf(targets, target)] = Maze.CellAt(target.transform.position);
-            Eliminated++;
-            if (Eliminated == MissionPlan.EnemyCount) exit.SetOpen(true);
+            if (Flow.State == MissionState.ExitActive && !exit.IsOpen) exit.SetOpen(true);
+            if (Flow.State == MissionState.Victory) player.Frozen = true;
             Changed?.Invoke();
         }
 
-        private void OnRemoved(MazeTarget target)
+        private void OnDied()
         {
-            ash.transform.position = target.transform.position + Vector3.up * 0.3f;
-            ash.Emit(24);
-            _replaceIn[Array.IndexOf(targets, target)] = replaceAfter;
+            player.Frozen = player.IsDown = true;
+            _downFor = 0f;
+            Flow.PlayerDied();
         }
 
-        private void Replace(int index)
+        private void Respawn()
         {
-            _occupied.Clear();
-            foreach (MazeTarget target in targets)
-                if (target.IsAlive) _occupied.Add(Maze.CellAt(target.transform.position));
+            int cell = SafestVisitedCell(), dir = 0;
+            while (!Plan.Maze.Linked(cell, dir)) dir++;
+            health.Revive(ProtectSeconds);
+            PlacePlayer(cell, dir);
+            if (weapon.Weapon.Reserve + weapon.Weapon.Magazine < 24) weapon.AddReserve(24 - weapon.Weapon.Reserve - weapon.Weapon.Magazine);
+            squad.LoseTrack();
+            Flow.Respawned();
+        }
 
-            int here = Maze.CellAt(player.transform.position);
-            for (int attempt = 0; attempt < 8; attempt++)
+        /// <summary>Of the places already explored, the one with the longest walk from every living ninja.</summary>
+        private int SafestVisitedCell()
+        {
+            var nearest = new int[Plan.Maze.Count];
+            for (int i = 0; i < nearest.Length; i++) nearest[i] = int.MaxValue;
+            foreach (Ninja ninja in squad.Ninjas)
             {
-                int cell = MissionPlanner.PickReplacement(Plan, here, _fellAt[index], _occupied, _rng);
-                if (cell < 0) break;
-                Vector3 at = Maze.Center(cell);
-                // The grid only checks cell centres. Confirm with the real walls before anything appears.
-                if (!Physics.Linecast(view.position, at + Vector3.up * 1.6f, Physics.DefaultRaycastLayers,
-                        QueryTriggerInteraction.Ignore)) continue;
-                targets[index].Appear(at, Maze.Center(MissionPlanner.PatrolEnd(Plan.Maze, cell, _rng)));
-                return;
+                if (!ninja.IsAlive) continue;
+                int[] steps = Plan.Maze.Distances(Maze.CellAt(ninja.transform.position));
+                for (int i = 0; i < steps.Length; i++) if (steps[i] >= 0) nearest[i] = Mathf.Min(nearest[i], steps[i]);
             }
-            _replaceIn[index] = 1f; // Nowhere hidden from here. Try again once the player has moved.
+            int best = Plan.Entrance;
+            foreach (int cell in _visited) if (cell != Plan.Exit && nearest[cell] > nearest[best]) best = cell;
+            return best;
         }
     }
 }

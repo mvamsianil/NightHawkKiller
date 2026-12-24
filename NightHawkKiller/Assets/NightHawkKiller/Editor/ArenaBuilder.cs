@@ -24,7 +24,7 @@ namespace NightHawkKiller.Editor
 
         private static readonly Color Paper = new Color(0.96f, 0.93f, 0.86f);
         private static Material _stone, _wood, _floor, _target, _targetHead, _metal, _grip, _lamp, _flash, _spark, _mark;
-        private static Sprite _disc, _ring;
+        private static Sprite _disc, _ring, _arc, _vignette, _white;
         private static Font _font;
 
         [MenuItem("NightHawkKiller/Build Test Arena")]
@@ -66,6 +66,14 @@ namespace NightHawkKiller.Editor
             _disc = SpriteOf("Disc");
             Circle("Ring", true);
             _ring = SpriteOf("Ring");
+            _arc = Shape("Arc", (x, y) =>
+            {
+                float d = Mathf.Sqrt(x * x + y * y), angle = Mathf.Abs(Mathf.Atan2(x, y) * Mathf.Rad2Deg);
+                float thickness = Mathf.Lerp(0.07f, 0.015f, angle / 16f);
+                return Mathf.Clamp01((thickness - Mathf.Abs(d - 0.9f)) * 60f) * Mathf.Clamp01((16f - angle) * 0.6f);
+            });
+            _vignette = Shape("Vignette", (x, y) => Mathf.SmoothStep(0f, 1f, (Mathf.Sqrt(x * x + y * y) - 0.55f) / 0.8f));
+            _white = Shape("White", (x, y) => 1f);
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
@@ -133,6 +141,26 @@ namespace NightHawkKiller.Editor
             importer.mipmapEnabled = true;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>A white sprite whose opacity is a function of position, from -1 to 1 on both axes.</summary>
+        private static Sprite Shape(string name, Func<float, float, float> opacity)
+        {
+            const int size = 256;
+            string path = $"{Generated}/{name}.png";
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, opacity((x + 0.5f) / size * 2f - 1f, (y + 0.5f) / size * 2f - 1f)));
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+            return SpriteOf(name);
         }
 
         private static Sprite SpriteOf(string name) =>
@@ -375,8 +403,13 @@ namespace NightHawkKiller.Editor
             {
                 Set(maze, "player", player);
                 Set(maze, "input", input);
-                Set(maze, "view", camera.transform);
+                Set(maze, "weapon", weapon);
+                Set(maze, "sounds", audio);
                 Set(maze, "impacts", impacts);
+                var health = root.AddComponent<PlayerHealth>();
+                Set(health, "weapon", weapon);
+                Set(maze, "health", health);
+                Set(maze, "squad", BuildSquad(player, health, weapon, camera.transform, body, impacts));
             }
             BuildHud(input, player, weapon, performance, maze);
         }
@@ -500,7 +533,8 @@ namespace NightHawkKiller.Editor
                 Button("CROUCH", safe, TouchControl.Crouch, corner, new Vector2(-110f, 110f), 140f, false)
             };
 
-            if (maze != null) buttons.Add(BuildMazeHud(maze, canvasObject, safe));
+            if (maze != null) BuildMazeHud(maze, canvasObject, safe, player.GetComponent<PlayerHealth>(), weapon,
+                player.GetComponentInChildren<Camera>().transform, buttons);
 
             var controls = canvasObject.AddComponent<TouchControls>();
             Set(controls, "input", input);

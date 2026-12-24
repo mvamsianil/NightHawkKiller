@@ -33,6 +33,12 @@ namespace NightHawkKiller.Gameplay
         private float _pitch;
         private Vector2 _recoil;
 
+        private float _fall;
+
+        /// <summary>While set, the player cannot move, look or shoot.</summary>
+        public bool Frozen { get; set; }
+        /// <summary>While set, the view sinks and tips over.</summary>
+        public bool IsDown { get; set; }
         public bool IsAiming { get; private set; }
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
@@ -55,6 +61,14 @@ namespace NightHawkKiller.Gameplay
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
+            _fall = Mathf.MoveTowards(_fall, IsDown ? 1f : 0f, dt * (IsDown ? 1.6f : 10f));
+            if (Frozen)
+            {
+                // Only movement: menu buttons travel through the same input and must keep working.
+                _input.Move = _input.Look = Vector2.zero;
+                _input.Sprint = _input.AimPressed = _input.CrouchPressed = false;
+                IsAiming = false;
+            }
             if (_input.AimPressed) IsAiming = !IsAiming;
             if (_input.CrouchPressed) ToggleCrouch();
 
@@ -120,7 +134,7 @@ namespace NightHawkKiller.Gameplay
         {
             transform.rotation = Quaternion.Euler(0f, _yaw + _recoil.x, 0f);
             view.transform.localRotation =
-                Quaternion.Euler(Mathf.Clamp(_pitch - _recoil.y, -maxPitch, maxPitch), 0f, 0f);
+                Quaternion.Euler(Mathf.Clamp(_pitch - _recoil.y, -maxPitch, maxPitch) - 18f * _fall, 0f, 50f * _fall * _fall);
         }
 
         private void ToggleCrouch()
@@ -141,7 +155,7 @@ namespace NightHawkKiller.Gameplay
         {
             _body.height = height;
             _body.center = Vector3.up * (height * 0.5f);
-            view.transform.localPosition = Vector3.up * (height - eyeInset);
+            view.transform.localPosition = Vector3.up * Mathf.Lerp(height - eyeInset, 0.3f, _fall * _fall);
         }
     }
 }

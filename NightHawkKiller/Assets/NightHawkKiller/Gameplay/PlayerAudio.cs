@@ -12,13 +12,14 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private WeaponController weapon;
         [SerializeField] private PlayerController player;
 
-        private AudioClip _shot, _click, _step, _hit;
+        private AudioClip _shot, _click, _step, _hit, _hurt;
         private float _distance;
 
         private void Awake()
         {
             var noise = new System.Random(7);
             float Noise() => (float)(noise.NextDouble() * 2.0 - 1.0);
+            _hurt = Create("Hurt", 0.25f, t => (Noise() * 0.3f + Mathf.Sin(2f * Mathf.PI * (150f - 220f * t) * t)) * Mathf.Exp(-t * 14f) * 0.8f);
             _shot = Create("Shot", 0.28f, t =>
                 Noise() * Mathf.Exp(-t * 26f) * 0.7f + Mathf.Sin(2f * Mathf.PI * 95f * t) * Mathf.Exp(-t * 18f) * 0.6f);
             _click = Create("Click", 0.05f, t => Noise() * Mathf.Exp(-t * 120f) * 0.6f);
@@ -54,11 +55,12 @@ namespace NightHawkKiller.Gameplay
             source.PlayOneShot(_step, player.IsCrouching ? 0.12f : player.IsSprinting ? 0.8f : 0.45f);
         }
 
+        public void PlayHurt() => source.PlayOneShot(_hurt);
         private void PlayShot() => source.PlayOneShot(_shot, 0.9f);
         private void PlayClick() => source.PlayOneShot(_click, 0.7f);
         private void PlayHit(bool killed, bool head) => source.PlayOneShot(_hit, killed || head ? 1f : 0.6f);
 
-        private static AudioClip Create(string clipName, float seconds, Func<float, float> wave)
+        public static AudioClip Create(string clipName, float seconds, Func<float, float> wave)
         {
             var data = new float[Mathf.CeilToInt(seconds * Rate)];
             for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(wave(i / (float)Rate), -1f, 1f);

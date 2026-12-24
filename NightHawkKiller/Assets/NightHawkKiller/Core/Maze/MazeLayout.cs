@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace NightHawkKiller.Core
 {
     /// <summary>A grid of cells and the openings between them. Directions: 0 north (+y), 1 east (+x), 2 south, 3 west.</summary>
@@ -90,24 +88,30 @@ namespace NightHawkKiller.Core
         public int[] Distances(int from)
         {
             var result = new int[Count];
-            for (int i = 0; i < result.Length; i++) result[i] = -1;
-            if (from < 0 || _solid[from]) return result;
-            var queue = new Queue<int>();
+            Distances(from, result, new int[Count]);
+            return result;
+        }
+
+        /// <summary>The same into arrays the caller keeps, for use during play without creating garbage.</summary>
+        public void Distances(int from, int[] result, int[] queue)
+        {
+            for (int i = 0; i < Count; i++) result[i] = -1;
+            if (from < 0 || _solid[from]) return;
+            int head = 0, tail = 0;
             result[from] = 0;
-            queue.Enqueue(from);
-            while (queue.Count > 0)
+            queue[tail++] = from;
+            while (head < tail)
             {
-                int cell = queue.Dequeue();
+                int cell = queue[head++];
                 for (int dir = 0; dir < 4; dir++)
                 {
                     if (!Linked(cell, dir)) continue;
                     int next = Neighbor(cell, dir);
                     if (result[next] >= 0) continue;
                     result[next] = result[cell] + 1;
-                    queue.Enqueue(next);
+                    queue[tail++] = next;
                 }
             }
-            return result;
         }
 
         /// <summary>

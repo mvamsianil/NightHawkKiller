@@ -33,7 +33,7 @@ namespace NightHawkKiller.UI
         private Vector2 _stickOrigin;
         private Vector2 _stickHome;
         private Vector2 _pendingLook;
-        private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch, _pendingNextMaze;
+        private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch, _pendingNextMaze, _pendingRestart;
 
         public TouchRouter Router => _router;
         private float StickRadius => stickBase.rect.width * 0.5f * stickBase.lossyScale.x;
@@ -76,6 +76,7 @@ namespace NightHawkKiller.UI
                 case TouchControl.Reload: _pendingReload = true; break;
                 case TouchControl.Crouch: _pendingCrouch = true; break;
                 case TouchControl.NextMaze: _pendingNextMaze = true; break;
+                case TouchControl.Restart: _pendingRestart = true; break;
             }
         }
 
@@ -100,7 +101,7 @@ namespace NightHawkKiller.UI
             _router.ReleaseAll();
             _positions.Clear();
             _pendingLook = Vector2.zero;
-            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingNextMaze = false;
+            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingNextMaze = _pendingRestart = false;
         }
 
         private void ReadTouches()
@@ -140,7 +141,7 @@ namespace NightHawkKiller.UI
         private TouchControl ControlAt(Vector2 position)
         {
             for (int i = 0; i < buttons.Length; i++)
-                if (buttons[i].Contains(position)) return buttons[i].Control;
+                if (buttons[i].isActiveAndEnabled && buttons[i].Contains(position)) return buttons[i].Control;
             return position.x < Screen.width * StickZone ? TouchControl.Move : TouchControl.Look;
         }
 
@@ -172,9 +173,10 @@ namespace NightHawkKiller.UI
             input.ReloadPressed = _pendingReload;
             input.CrouchPressed = _pendingCrouch;
             input.NextMazePressed = _pendingNextMaze;
+            input.RestartPressed = _pendingRestart;
 
             _pendingLook = Vector2.zero;
-            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingNextMaze = false;
+            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingNextMaze = _pendingRestart = false;
 
 #if UNITY_EDITOR
             ReadKeyboardAndMouse();

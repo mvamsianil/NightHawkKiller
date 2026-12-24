@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using NightHawkKiller.Core;
+using NightHawkKiller.Gameplay;
 using NightHawkKiller.UI;
 using NightHawkKiller.World;
 using UnityEditor;
@@ -57,6 +59,7 @@ namespace NightHawkKiller.Editor
             AssetDatabase.Refresh();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CreateAssets();
+            NameNinjaLayer();
             BuildLighting();
 
             var root = new GameObject("MazeGame");
@@ -66,10 +69,8 @@ namespace NightHawkKiller.Editor
             Set(game, "materials.floor", Textured("MazeFloor", new Color(0.3f, 0.31f, 0.34f), 0.3f, 0.5f, 2, 2, 23));
             Set(game, "materials.trim", Textured("MazeWood", new Color(0.42f, 0.25f, 0.15f), 0.22f, 0.8f, 8, 1, 37));
             Set(game, "materials.lamp", _lamp);
-            SetArray(game, "targets", MazeTargets());
             Set(game, "exit", ExitGate());
             Set(game, "lanterns", Lights(root));
-            Set(game, "ash", Ash());
             BuildPlayerAndHud(game);
 
             if (!EditorSceneManager.SaveScene(scene, MazeScenePath)) throw new Exception("Could not save " + MazeScenePath);
@@ -84,20 +85,6 @@ namespace NightHawkKiller.Editor
             new EditorBuildSettingsScene(MazeScenePath, true),
             new EditorBuildSettingsScene(ScenePath, true)
         };
-
-        private static UnityEngine.Object[] MazeTargets()
-        {
-            var targets = new UnityEngine.Object[MissionPlan.EnemyCount];
-            for (int i = 0; i < targets.Length; i++)
-            {
-                (GameObject root, Transform pivot) = TargetBody(Vector3.zero, 0f);
-                var target = root.AddComponent<MazeTarget>();
-                Set(target, "pivot", pivot);
-                root.SetActive(false);
-                targets[i] = target;
-            }
-            return targets;
-        }
 
         private static MazeExit ExitGate()
         {
@@ -180,17 +167,63 @@ namespace NightHawkKiller.Editor
             return ash;
         }
 
-        private static TouchButton BuildMazeHud(MazeGame game, GameObject canvas, Transform safe)
+        private static void BuildMazeHud(MazeGame game, GameObject canvas, Transform safe, PlayerHealth health,
+            WeaponController weapon, Transform view, List<UnityEngine.Object> buttons)
         {
             Text objective = Label("Objective", safe, "", 40, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(800f, 56f));
             Text message = Label("Message", safe, "", 34, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(1000f, 50f));
-            Text id = Label("MazeId", safe, "", 22, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -70f), new Vector2(520f, 60f));
+            Text id = Label("MazeId", safe, "", 22, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -190f), new Vector2(520f, 60f));
+
+            // Health bar and lives, top left.
+            Image back = Picture("HealthBack", safe, null, new Color(0.05f, 0.06f, 0.09f, 0.7f), new Vector2(0f, 1f), new Vector2(250f, -98f), new Vector2(330f, 26f));
+            Image fill = Picture("HealthFill", back.transform, _white, Paper, Half, Vector2.zero, new Vector2(322f, 18f));
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            Text healthText = Label("Health", safe, "100", 44, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(430f, -72f), new Vector2(120f, 52f));
+            var lives = new UnityEngine.Object[MissionFlow.StartingLives];
+            for (int i = 0; i < lives.Length; i++)
+                lives[i] = Picture("Life", safe, _disc, Color.white, new Vector2(0f, 1f), new Vector2(102f + i * 44f, -146f), Vector2.one * 30f);
+
+            // Direction arcs around the crosshair.
+            RectTransform compass = Rect("Arcs", canvas.transform, Half, Half, Vector2.zero, Vector2.zero);
+            var arcs = new UnityEngine.Object[MissionPlan.EnemyCount + 2];
+            for (int i = 0; i < arcs.Length; i++) arcs[i] = Picture("Arc", compass, _arc, Paper, Half, Vector2.zero, Vector2.one * 460f);
+
+            RectTransform edgeRect = Rect("Vignette", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            Image vignette = edgeRect.gameObject.AddComponent<Image>();
+            vignette.sprite = _vignette;
+            vignette.raycastTarget = false;
+            vignette.color = Color.clear;
+            edgeRect.SetAsFirstSibling();
+
+            RectTransform results = Rect("Results", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            Image shade = results.gameObject.AddComponent<Image>();
+            shade.color = new Color(0.03f, 0.04f, 0.07f, 0.82f);
+            shade.raycastTarget = false;
+            results.SetSiblingIndex(safe.GetSiblingIndex()); // Under the buttons, which stay usable.
+            Text title = Label("Title", results, "", 84, TextAnchor.MiddleCenter, Half, new Vector2(0f, 300f), new Vector2(1200f, 110f));
+            Text stats = Label("Stats", results, "", 40, TextAnchor.MiddleCenter, Half, new Vector2(0f, 60f), new Vector2(1000f, 340f));
+            TouchButton restart = Button("RESTART", results, TouchControl.Restart, Half, new Vector2(0f, -250f), 190f, false);
+            Label("Or", results, "OR TAP NEW MAZE", 28, TextAnchor.MiddleCenter, Half, new Vector2(0f, -385f), new Vector2(600f, 40f));
+
             var hud = canvas.AddComponent<MazeHud>();
             Set(hud, "game", game);
             Set(hud, "objective", objective);
             Set(hud, "message", message);
             Set(hud, "mazeId", id);
-            return Button("NEW\nMAZE", safe, TouchControl.NextMaze, Vector2.one, new Vector2(-110f, -110f), 130f, false);
+            Set(hud, "health", health);
+            Set(hud, "weapon", weapon);
+            Set(hud, "view", view);
+            Set(hud, "healthText", healthText);
+            Set(hud, "healthFill", fill);
+            SetArray(hud, "lives", lives);
+            Set(hud, "vignette", vignette);
+            SetArray(hud, "arcs", arcs);
+            Set(hud, "results", results.gameObject);
+            Set(hud, "resultTitle", title);
+            Set(hud, "resultText", stats);
+            buttons.Add(restart);
+            buttons.Add(Button("NEW\nMAZE", safe, TouchControl.NextMaze, Vector2.one, new Vector2(-110f, -110f), 130f, false));
         }
 
         // Block and plank textures: height first, then colour and surface detail from it.

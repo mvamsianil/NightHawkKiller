@@ -51,6 +51,10 @@ namespace NightHawkKiller.Core
             var used = new HashSet<int> { plan.Entrance, plan.Exit };
             if (plan.Spawns.Count != MissionPlan.EnemyCount) return "wrong number of enemies";
             if (plan.PatrolEnds.Count != plan.Spawns.Count) return "missing patrol";
+            int[] roster = DifficultyRules.For(plan.Difficulty).Roster;
+            if (plan.Kinds.Count != plan.Spawns.Count) return "missing archetype";
+            for (int kind = 0; kind < roster.Length; kind++)
+                if (plan.Kinds.FindAll(k => (int)k == kind).Count != roster[kind]) return "wrong mix of enemies";
             for (int i = 0; i < plan.Spawns.Count; i++)
             {
                 int spawn = plan.Spawns[i], end = plan.PatrolEnds[i];
