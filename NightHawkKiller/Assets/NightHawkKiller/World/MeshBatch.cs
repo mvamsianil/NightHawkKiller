@@ -1,0 +1,62 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace NightHawkKiller.World
+{
+    /// <summary>Collects boxes into one mesh. Texture coordinates follow world metres, so surfaces line up across boxes.</summary>
+    internal sealed class MeshBatch
+    {
+        private readonly List<Vector3> _vertices = new List<Vector3>();
+        private readonly List<Vector3> _normals = new List<Vector3>();
+        private readonly List<Vector4> _tangents = new List<Vector4>();
+        private readonly List<Vector2> _uvs = new List<Vector2>();
+        private readonly List<int> _triangles = new List<int>();
+
+        public bool IsEmpty => _vertices.Count == 0;
+
+        /// <summary>Adds a box without its underside, which is never seen.</summary>
+        public void Box(Vector3 center, Vector3 size)
+        {
+            Vector3 h = size * 0.5f;
+            Face(center + Vector3.up * h.y, Vector3.right * h.x, Vector3.forward * h.z);
+            Face(center + Vector3.back * h.z, Vector3.right * h.x, Vector3.up * h.y);
+            Face(center + Vector3.forward * h.z, Vector3.left * h.x, Vector3.up * h.y);
+            Face(center + Vector3.right * h.x, Vector3.forward * h.z, Vector3.up * h.y);
+            Face(center + Vector3.left * h.x, Vector3.back * h.z, Vector3.up * h.y);
+        }
+
+        public void Floor(Vector3 center, float size) =>
+            Face(center, Vector3.right * size * 0.5f, Vector3.forward * size * 0.5f);
+
+        private void Face(Vector3 center, Vector3 right, Vector3 up)
+        {
+            int first = _vertices.Count;
+            Vector3 across = right.normalized, along = up.normalized;
+            Vector3 normal = Vector3.Cross(along, across);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 point = center + right * (i == 1 || i == 2 ? 1f : -1f) + up * (i >= 2 ? 1f : -1f);
+                _vertices.Add(point);
+                _normals.Add(normal);
+                _tangents.Add(new Vector4(across.x, across.y, across.z, -1f));
+                _uvs.Add(new Vector2(Vector3.Dot(point, across), Vector3.Dot(point, along)));
+            }
+            _triangles.Add(first); _triangles.Add(first + 3); _triangles.Add(first + 2);
+            _triangles.Add(first); _triangles.Add(first + 2); _triangles.Add(first + 1);
+        }
+
+        public Mesh ToMesh(string name)
+        {
+            var mesh = new Mesh { name = name };
+            if (_vertices.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
+            mesh.SetVertices(_vertices);
+            mesh.SetNormals(_normals);
+            mesh.SetTangents(_tangents);
+            mesh.SetUVs(0, _uvs);
+            mesh.SetTriangles(_triangles, 0);
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+    }
+}

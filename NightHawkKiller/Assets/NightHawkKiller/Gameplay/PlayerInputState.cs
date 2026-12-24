@@ -14,11 +14,12 @@ namespace NightHawkKiller.Gameplay
         public bool AimPressed { get; set; }
         public bool ReloadPressed { get; set; }
         public bool CrouchPressed { get; set; }
+        public bool NextMazePressed { get; set; }
 
         public void Clear()
         {
             Move = Look = Vector2.zero;
-            Sprint = FireHeld = FirePressed = AimPressed = ReloadPressed = CrouchPressed = false;
+            Sprint = FireHeld = FirePressed = AimPressed = ReloadPressed = CrouchPressed = NextMazePressed = false;
         }
     }
 }

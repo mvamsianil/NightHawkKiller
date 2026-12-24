@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace NightHawkKiller.UI
 {
-    /// <summary>Ammunition, crosshair, reload ring, hit marker and practice counters.</summary>
+    /// <summary>Ammunition, crosshair, reload ring, hit marker and accuracy.</summary>
     [DefaultExecutionOrder(30)]
     public sealed class ArenaHud : MonoBehaviour
     {
@@ -21,7 +21,6 @@ namespace NightHawkKiller.UI
         [SerializeField] private Graphic[] hitMarkerParts;
         [SerializeField] private RectTransform[] crosshair;
 
-        private int _defeated;
         private float _shownFps = -1f;
         private float _spread;
 
@@ -83,13 +82,12 @@ namespace NightHawkKiller.UI
             hitMarker.alpha = 1f;
             Color color = killed ? new Color(0.95f, 0.3f, 0.2f) : head ? new Color(1f, 0.8f, 0.3f) : Color.white;
             foreach (Graphic part in hitMarkerParts) part.color = color;
-            if (killed) _defeated++;
         }
 
         private void ShowScore()
         {
             int accuracy = weapon.ShotsFired == 0 ? 0 : Mathf.RoundToInt(100f * weapon.ShotsHit / weapon.ShotsFired);
-            score.text = "TARGETS " + _defeated + "    ACCURACY " + accuracy + "%";
+            score.text = "ACCURACY " + accuracy + "%";
         }
     }
 }

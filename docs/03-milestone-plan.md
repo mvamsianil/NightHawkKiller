@@ -49,6 +49,17 @@ Each milestone also ends with test results, updated documents and a build you ca
 
 **Critical path:** 3 → 4 and 5 → 6 → vertical slice → 9 → 12. Milestones 4 and 5 can overlap.
 
+### Progress
+
+| # | Status (2026-12-24) | Evidence |
+|---|---|---|
+| 3 | Controls accepted by the project owner on their phone, at about 60 FPS | Wider tester ratings still to come |
+| 5 | Generator, library, validator and 3D building work | [128 distinct layouts](reports/layout-library.md); 10,000 missions valid; 24 built mazes checked physically |
+
+Still open in Milestone 5: the NavMesh reachability check, which arrives with ninja navigation in Milestone 4, and the debug map.
+
+The maze build is a practice mode, so defeated targets are replaced elsewhere without limit. Real missions keep the approved rule of exactly ten ninjas.
+
 ## 4. Who does what
 
 | I can produce | Needs you or a specialist |

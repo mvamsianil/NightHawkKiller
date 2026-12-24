@@ -1,6 +1,6 @@
 {
     "name": "NightHawkKiller.UI",
     "rootNamespace": "NightHawkKiller.UI",
-    "references": ["NightHawkKiller.Core", "NightHawkKiller.Gameplay", "Unity.InputSystem", "UnityEngine.UI"],
+    "references": ["NightHawkKiller.Core", "NightHawkKiller.Gameplay", "NightHawkKiller.World", "Unity.InputSystem", "UnityEngine.UI"],
     "autoReferenced": true
 }

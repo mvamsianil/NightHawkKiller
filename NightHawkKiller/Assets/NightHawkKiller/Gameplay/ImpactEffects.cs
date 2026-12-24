@@ -10,7 +10,10 @@ namespace NightHawkKiller.Gameplay
 
         private int _next;
 
-        private void Awake()
+        private void Awake() => Clear();
+
+        /// <summary>Removes every bullet mark, for when the walls they were on are gone.</summary>
+        public void Clear()
         {
             foreach (Transform mark in marks) mark.gameObject.SetActive(false);
         }

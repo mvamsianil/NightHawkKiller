@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/NightHawkKiller/Scenes/Maze.unity
+    guid: 00000000000000000000000000000000
+  - enabled: 1
     path: Assets/NightHawkKiller/Scenes/TestArena.unity
     guid: cd4323363ecb7464cb6f334b3ab7c7ed
   m_configObjects:

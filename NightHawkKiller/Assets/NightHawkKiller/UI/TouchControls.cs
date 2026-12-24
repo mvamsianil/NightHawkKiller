@@ -33,7 +33,7 @@ namespace NightHawkKiller.UI
         private Vector2 _stickOrigin;
         private Vector2 _stickHome;
         private Vector2 _pendingLook;
-        private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch;
+        private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch, _pendingNextMaze;
 
         public TouchRouter Router => _router;
         private float StickRadius => stickBase.rect.width * 0.5f * stickBase.lossyScale.x;
@@ -75,6 +75,7 @@ namespace NightHawkKiller.UI
                 case TouchControl.Aim: _pendingAim = true; break;
                 case TouchControl.Reload: _pendingReload = true; break;
                 case TouchControl.Crouch: _pendingCrouch = true; break;
+                case TouchControl.NextMaze: _pendingNextMaze = true; break;
             }
         }
 
@@ -99,7 +100,7 @@ namespace NightHawkKiller.UI
             _router.ReleaseAll();
             _positions.Clear();
             _pendingLook = Vector2.zero;
-            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = false;
+            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingNextMaze = false;
         }
 
         private void ReadTouches()
@@ -170,9 +171,10 @@ namespace NightHawkKiller.UI
             input.AimPressed = _pendingAim;
             input.ReloadPressed = _pendingReload;
             input.CrouchPressed = _pendingCrouch;
+            input.NextMazePressed = _pendingNextMaze;
 
             _pendingLook = Vector2.zero;
-            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = false;
+            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingNextMaze = false;
 
 #if UNITY_EDITOR
             ReadKeyboardAndMouse();
@@ -211,6 +213,7 @@ namespace NightHawkKiller.UI
                 input.Sprint |= keys.leftShiftKey.isPressed;
                 input.ReloadPressed |= keys.rKey.wasPressedThisFrame;
                 input.CrouchPressed |= keys.cKey.wasPressedThisFrame;
+                input.NextMazePressed |= keys.nKey.wasPressedThisFrame;
             }
 
             Mouse mouse = Mouse.current;

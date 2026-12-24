@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using NightHawkKiller.Core;
 using NightHawkKiller.Gameplay;
 using NightHawkKiller.UI;
+using NightHawkKiller.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -12,7 +14,7 @@ using UnityEngine.UI;
 namespace NightHawkKiller.Editor
 {
     /// <summary>Generates the Milestone 3 test arena, so the scene is always reproducible from code.</summary>
-    public static class ArenaBuilder
+    public static partial class ArenaBuilder
     {
         public const string ScenePath = Root + "/Scenes/TestArena.unity";
         private const string Root = "Assets/NightHawkKiller";
@@ -37,10 +39,10 @@ namespace NightHawkKiller.Editor
             BuildLighting();
             BuildWorld();
             BuildTargets();
-            BuildPlayerAndHud();
+            BuildPlayerAndHud(null);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("Could not save " + ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            ListScenes();
             AssetDatabase.SaveAssets();
             Debug.Log("[ArenaBuilder] Saved " + ScenePath);
         }
@@ -244,6 +246,14 @@ namespace NightHawkKiller.Editor
 
         private static void Target(Vector3 position, float yaw, float slide)
         {
+            (GameObject root, Transform pivot) = TargetBody(position, yaw);
+            var dummy = root.AddComponent<TargetDummy>();
+            Set(dummy, "pivot", pivot);
+            Set(dummy, "slideDistance", slide);
+        }
+
+        private static (GameObject root, Transform pivot) TargetBody(Vector3 position, float yaw)
+        {
             var root = new GameObject("Target");
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             var health = root.AddComponent<Damageable>();
@@ -272,15 +282,12 @@ namespace NightHawkKiller.Editor
             aim.SetParent(pivot, false);
             aim.localPosition = new Vector3(0f, 1.2f, 0f);
             Set(root.AddComponent<AimTarget>(), "aimPoint", aim);
-
-            var dummy = root.AddComponent<TargetDummy>();
-            Set(dummy, "pivot", pivot);
-            Set(dummy, "slideDistance", slide);
+            return (root, pivot);
         }
 
         // Player
 
-        private static void BuildPlayerAndHud()
+        private static void BuildPlayerAndHud(MazeGame maze)
         {
             var root = new GameObject("Player") { layer = PlayerLayer, tag = "Player" };
             root.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -10f), Quaternion.identity);
@@ -342,7 +349,8 @@ namespace NightHawkKiller.Editor
             Set(weapon, "player", player);
             Set(weapon, "view", camera.transform);
             Set(weapon, "muzzle", muzzle);
-            Set(weapon, "impacts", BuildImpacts());
+            ImpactEffects impacts = BuildImpacts();
+            Set(weapon, "impacts", impacts);
 
             var weaponView = gun.gameObject.AddComponent<WeaponView>();
             Set(weaponView, "weapon", weapon);
@@ -363,7 +371,14 @@ namespace NightHawkKiller.Editor
             Set(arena.AddComponent<TestArena>(), "weapon", weapon);
             var performance = arena.AddComponent<PerformanceLog>();
 
-            BuildHud(input, player, weapon, performance);
+            if (maze != null)
+            {
+                Set(maze, "player", player);
+                Set(maze, "input", input);
+                Set(maze, "view", camera.transform);
+                Set(maze, "impacts", impacts);
+            }
+            BuildHud(input, player, weapon, performance, maze);
         }
 
         private static Transform GunPart(string name, Transform parent, Vector3 position, Vector3 size, Material material)
@@ -429,7 +444,7 @@ namespace NightHawkKiller.Editor
         // HUD
 
         private static void BuildHud(PlayerInputState input, PlayerController player, WeaponController weapon,
-            PerformanceLog performance)
+            PerformanceLog performance, MazeGame maze)
         {
             var canvasObject = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler));
             var canvas = canvasObject.GetComponent<Canvas>();
@@ -477,7 +492,7 @@ namespace NightHawkKiller.Editor
             Image knob = Picture("Knob", stick.transform, _disc, new Color(1f, 1f, 1f, 0.4f), Half, Vector2.zero, Vector2.one * 110f);
 
             var corner = new Vector2(1f, 0f);
-            var buttons = new UnityEngine.Object[]
+            var buttons = new List<UnityEngine.Object>
             {
                 Button("FIRE", safe, TouchControl.Fire, corner, new Vector2(-270f, 280f), 210f, true),
                 Button("AIM", safe, TouchControl.Aim, corner, new Vector2(-120f, 470f), 150f, true),
@@ -485,12 +500,14 @@ namespace NightHawkKiller.Editor
                 Button("CROUCH", safe, TouchControl.Crouch, corner, new Vector2(-110f, 110f), 140f, false)
             };
 
+            if (maze != null) buttons.Add(BuildMazeHud(maze, canvasObject, safe));
+
             var controls = canvasObject.AddComponent<TouchControls>();
             Set(controls, "input", input);
             Set(controls, "player", player);
             Set(controls, "stickBase", stick.rectTransform);
             Set(controls, "stickKnob", knob.rectTransform);
-            SetArray(controls, "buttons", buttons);
+            SetArray(controls, "buttons", buttons.ToArray());
 
             var hud = canvasObject.AddComponent<ArenaHud>();
             Set(hud, "weapon", weapon);
