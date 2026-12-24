@@ -1,0 +1,6 @@
+{
+    "name": "NightHawkKiller.Gameplay",
+    "rootNamespace": "NightHawkKiller.Gameplay",
+    "references": ["NightHawkKiller.Core"],
+    "autoReferenced": true
+}

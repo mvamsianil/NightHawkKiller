@@ -1,0 +1,603 @@
+using System;
+using System.IO;
+using NightHawkKiller.Core;
+using NightHawkKiller.Gameplay;
+using NightHawkKiller.UI;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+
+namespace NightHawkKiller.Editor
+{
+    /// <summary>Generates the Milestone 3 test arena, so the scene is always reproducible from code.</summary>
+    public static class ArenaBuilder
+    {
+        public const string ScenePath = Root + "/Scenes/TestArena.unity";
+        private const string Root = "Assets/NightHawkKiller";
+        private const string Generated = Root + "/Generated";
+        private const float WallHeight = 3.2f;
+        private const int PlayerLayer = 2; // Ignore Raycast, so the player never blocks their own shots.
+
+        private static readonly Color Paper = new Color(0.96f, 0.93f, 0.86f);
+        private static Material _stone, _wood, _floor, _target, _targetHead, _metal, _grip, _lamp, _flash, _spark, _mark;
+        private static Sprite _disc, _ring;
+        private static Font _font;
+
+        [MenuItem("NightHawkKiller/Build Test Arena")]
+        public static void Build()
+        {
+            Directory.CreateDirectory(Root + "/Scenes");
+            Directory.CreateDirectory(Generated);
+            AssetDatabase.Refresh();
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            CreateAssets();
+            BuildLighting();
+            BuildWorld();
+            BuildTargets();
+            BuildPlayerAndHud();
+
+            if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("Could not save " + ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
+            Debug.Log("[ArenaBuilder] Saved " + ScenePath);
+        }
+
+        // Assets
+
+        private static void CreateAssets()
+        {
+            _stone = Lit("Stone", new Color(0.36f, 0.38f, 0.43f), 0.15f);
+            _wood = Lit("Wood", new Color(0.36f, 0.2f, 0.12f), 0.25f);
+            _floor = Lit("Floor", new Color(0.2f, 0.21f, 0.23f), 0.35f);
+            _target = Lit("Target", new Color(0.62f, 0.12f, 0.1f), 0.2f);
+            _targetHead = Lit("TargetHead", new Color(0.92f, 0.78f, 0.5f), 0.2f);
+            _metal = Lit("Gunmetal", new Color(0.13f, 0.14f, 0.16f), 0.6f, 0.7f);
+            _grip = Lit("Grip", new Color(0.22f, 0.09f, 0.07f), 0.3f);
+            _lamp = Unlit("Lamp", new Color(1f, 0.72f, 0.36f), null);
+            Texture2D discTexture = Circle("Disc", false);
+            _flash = Unlit("MuzzleFlash", new Color(1f, 0.82f, 0.45f), discTexture);
+            _mark = Unlit("BulletMark", new Color(0.05f, 0.05f, 0.05f), discTexture);
+            _spark = SaveMaterial("Spark", "Universal Render Pipeline/Particles/Unlit", m => m.SetColor("_BaseColor", Color.white));
+            _disc = SpriteOf("Disc");
+            Circle("Ring", true);
+            _ring = SpriteOf("Ring");
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+
+        private static Material Lit(string name, Color color, float smoothness, float metallic = 0f) =>
+            SaveMaterial(name, "Universal Render Pipeline/Lit", m =>
+            {
+                m.SetColor("_BaseColor", color);
+                m.SetFloat("_Smoothness", smoothness);
+                m.SetFloat("_Metallic", metallic);
+            });
+
+        private static Material Unlit(string name, Color color, Texture2D cutout) =>
+            SaveMaterial(name, "Universal Render Pipeline/Unlit", m =>
+            {
+                m.SetColor("_BaseColor", color);
+                if (cutout == null) return;
+                m.SetTexture("_BaseMap", cutout);
+                m.SetFloat("_AlphaClip", 1f);
+                m.SetFloat("_Cutoff", 0.5f);
+                m.EnableKeyword("_ALPHATEST_ON");
+                m.renderQueue = (int)RenderQueue.AlphaTest;
+            });
+
+        private static Material SaveMaterial(string name, string shaderName, Action<Material> setup)
+        {
+            Shader shader = Shader.Find(shaderName);
+            if (shader == null) throw new Exception("Missing shader " + shaderName);
+            string path = $"{Generated}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            setup(material);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static Texture2D Circle(string name, bool ring)
+        {
+            const int size = 256;
+            string path = $"{Generated}/{name}.png";
+            if (!File.Exists(path))
+            {
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                float outer = size * 0.5f - 2f, inner = ring ? outer - 12f : -10f;
+                for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), Vector2.one * size * 0.5f);
+                    float a = Mathf.Clamp01(outer - d) * Mathf.Clamp01(d - inner);
+                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(texture);
+                AssetDatabase.ImportAsset(path);
+            }
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = true;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static Sprite SpriteOf(string name) =>
+            AssetDatabase.LoadAssetAtPath<Sprite>($"{Generated}/{name}.png")
+            ?? throw new Exception("Missing sprite " + name);
+
+        // World
+
+        private static void BuildLighting()
+        {
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.25f, 0.31f, 0.43f);
+            RenderSettings.ambientEquatorColor = new Color(0.19f, 0.21f, 0.27f);
+            RenderSettings.ambientGroundColor = new Color(0.1f, 0.09f, 0.09f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.022f;
+            RenderSettings.fogColor = new Color(0.07f, 0.1f, 0.16f);
+
+            var moon = new GameObject("Moonlight").AddComponent<Light>();
+            moon.type = LightType.Directional;
+            moon.color = new Color(0.62f, 0.74f, 1f);
+            moon.intensity = 1.1f;
+            moon.shadows = LightShadows.Hard;
+            moon.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
+        }
+
+        private static void BuildWorld()
+        {
+            Transform world = new GameObject("World").transform;
+            Box("Floor", world, new Vector3(0f, -0.25f, 0f), new Vector3(40f, 0.5f, 30f), _floor);
+
+            Wall(world, 0f, 15f, 40.4f, 0.4f);
+            Wall(world, 0f, -15f, 40.4f, 0.4f);
+            Wall(world, 20f, 0f, 0.4f, 30f);
+            Wall(world, -20f, 0f, 0.4f, 30f);
+
+            // Maze section on the west side: corridors with 3.6 m of clear width.
+            Wall(world, -4f, 7f, 0.4f, 16f);
+            Wall(world, -4f, -11f, 0.4f, 8f);
+            Wall(world, -8f, -3f, 0.4f, 16f);
+            Wall(world, -12f, 5f, 0.4f, 12f);
+            Wall(world, -12f, -11f, 0.4f, 8f);
+            Wall(world, -16f, -1f, 0.4f, 20f);
+            Wall(world, -10f, 11f, 4f, 0.4f);
+
+            // Cover in the open yard on the east side.
+            Crate(world, 3f, 2f, 1.2f, 1.2f);
+            Crate(world, 7f, -4f, 2f, 1.1f);
+            Crate(world, 11f, 4f, 1.4f, 1.8f);
+            Crate(world, 14f, -7f, 2.4f, 1.1f);
+            Crate(world, 2f, 9f, 1.6f, 1.1f);
+            Box("LowBeam", world, new Vector3(12f, 1.5f, 11f), new Vector3(5f, 0.3f, 2f), _wood);
+            Box("BeamPostA", world, new Vector3(9.6f, 0.7f, 11f), new Vector3(0.2f, 1.4f, 2f), _wood);
+            Box("BeamPostB", world, new Vector3(14.4f, 0.7f, 11f), new Vector3(0.2f, 1.4f, 2f), _wood);
+
+            Lantern(world, new Vector3(-6f, 2.4f, -10f));
+            Lantern(world, new Vector3(-14f, 2.4f, 8f));
+            Lantern(world, new Vector3(8f, 2.4f, 9f));
+            Lantern(world, new Vector3(15f, 2.4f, -10f));
+        }
+
+        private static void Wall(Transform parent, float x, float z, float width, float depth)
+        {
+            Box("Wall", parent, new Vector3(x, WallHeight * 0.5f, z), new Vector3(width, WallHeight, depth), _stone);
+            GameObject cap = Box("WallCap", parent, new Vector3(x, WallHeight + 0.06f, z),
+                new Vector3(width + 0.16f, 0.12f, depth + 0.16f), _wood);
+            UnityEngine.Object.DestroyImmediate(cap.GetComponent<Collider>());
+        }
+
+        private static void Crate(Transform parent, float x, float z, float size, float height) =>
+            Box("Crate", parent, new Vector3(x, height * 0.5f, z), new Vector3(size, height, size), _wood);
+
+        private static void Lantern(Transform parent, Vector3 position)
+        {
+            GameObject lamp = Box("Lantern", parent, position, new Vector3(0.28f, 0.4f, 0.28f), _lamp);
+            UnityEngine.Object.DestroyImmediate(lamp.GetComponent<Collider>());
+            var light = new GameObject("Light").AddComponent<Light>();
+            light.transform.SetParent(parent);
+            light.transform.position = position;
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.62f, 0.3f);
+            light.range = 9f;
+            light.intensity = 7f;
+        }
+
+        private static GameObject Box(string name, Transform parent, Vector3 position, Vector3 size, Material material,
+            bool isStatic = true)
+        {
+            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = name;
+            box.transform.SetParent(parent, false);
+            box.transform.localPosition = position;
+            box.transform.localScale = size;
+            box.GetComponent<Renderer>().sharedMaterial = material;
+            if (isStatic) GameObjectUtility.SetStaticEditorFlags(box, StaticEditorFlags.BatchingStatic);
+            return box;
+        }
+
+        private static void BuildTargets()
+        {
+            Target(new Vector3(6f, 0f, 6f), 180f, 0f);
+            Target(new Vector3(16f, 0f, 2f), 250f, 0f);
+            Target(new Vector3(10f, 0f, -11f), 0f, 3f);
+            Target(new Vector3(4f, 0f, 13f), 180f, 2f);
+            Target(new Vector3(17f, 0f, 10f), 220f, 0f);
+            Target(new Vector3(-6f, 0f, 12f), 180f, 0f);
+            Target(new Vector3(-14f, 0f, -8f), 0f, 0f);
+            Target(new Vector3(-18f, 0f, 12f), 180f, 0f);
+        }
+
+        private static void Target(Vector3 position, float yaw, float slide)
+        {
+            var root = new GameObject("Target");
+            root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            var health = root.AddComponent<Damageable>();
+            Transform pivot = new GameObject("Pivot").transform;
+            pivot.SetParent(root.transform, false);
+
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Body";
+            body.transform.SetParent(pivot, false);
+            body.transform.localPosition = new Vector3(0f, 0.75f, 0f);
+            body.transform.localScale = new Vector3(0.6f, 0.75f, 0.4f);
+            body.GetComponent<Renderer>().sharedMaterial = _target;
+            Set(body.AddComponent<Hitbox>(), "owner", health);
+
+            GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name = "Head";
+            head.transform.SetParent(pivot, false);
+            head.transform.localPosition = new Vector3(0f, 1.63f, 0f);
+            head.transform.localScale = Vector3.one * 0.34f;
+            head.GetComponent<Renderer>().sharedMaterial = _targetHead;
+            var headBox = head.AddComponent<Hitbox>();
+            Set(headBox, "owner", health);
+            Set(headBox, "isHead", true);
+
+            Transform aim = new GameObject("AimPoint").transform;
+            aim.SetParent(pivot, false);
+            aim.localPosition = new Vector3(0f, 1.2f, 0f);
+            Set(root.AddComponent<AimTarget>(), "aimPoint", aim);
+
+            var dummy = root.AddComponent<TargetDummy>();
+            Set(dummy, "pivot", pivot);
+            Set(dummy, "slideDistance", slide);
+        }
+
+        // Player
+
+        private static void BuildPlayerAndHud()
+        {
+            var root = new GameObject("Player") { layer = PlayerLayer, tag = "Player" };
+            root.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -10f), Quaternion.identity);
+            var body = root.AddComponent<CharacterController>();
+            body.radius = 0.35f;
+            body.height = 1.8f;
+            body.center = Vector3.up * 0.9f;
+            body.stepOffset = 0.3f;
+            var input = root.AddComponent<PlayerInputState>();
+            var assist = root.AddComponent<AimAssist>();
+            var player = root.AddComponent<PlayerController>();
+
+            var camera = new GameObject("View") { tag = "MainCamera", layer = PlayerLayer }.AddComponent<Camera>();
+            camera.transform.SetParent(root.transform, false);
+            camera.transform.localPosition = Vector3.up * 1.65f;
+            camera.nearClipPlane = 0.03f;
+            camera.farClipPlane = 90f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = RenderSettings.fogColor;
+            camera.gameObject.AddComponent<AudioListener>();
+            Set(player, "view", camera);
+            Set(player, "aimAssist", assist);
+
+            Transform gun = new GameObject("Weapon") { layer = PlayerLayer }.transform;
+            gun.SetParent(camera.transform, false);
+            GunPart("Slide", gun, new Vector3(0f, 0.045f, 0.03f), new Vector3(0.034f, 0.036f, 0.21f), _metal);
+            GunPart("Frame", gun, new Vector3(0f, 0.015f, 0.02f), new Vector3(0.03f, 0.028f, 0.18f), _metal);
+            GunPart("Grip", gun, new Vector3(0f, -0.05f, -0.05f), new Vector3(0.032f, 0.12f, 0.05f), _grip)
+                .localRotation = Quaternion.Euler(14f, 0f, 0f);
+            GunPart("Guard", gun, new Vector3(0f, -0.018f, 0.012f), new Vector3(0.012f, 0.01f, 0.06f), _metal);
+            GunPart("FrontSight", gun, new Vector3(0f, 0.069f, 0.125f), new Vector3(0.005f, 0.014f, 0.008f), _lamp);
+            GunPart("RearSightL", gun, new Vector3(-0.01f, 0.069f, -0.065f), new Vector3(0.006f, 0.014f, 0.01f), _metal);
+            GunPart("RearSightR", gun, new Vector3(0.01f, 0.069f, -0.065f), new Vector3(0.006f, 0.014f, 0.01f), _metal);
+
+            Transform muzzle = new GameObject("Muzzle") { layer = PlayerLayer }.transform;
+            muzzle.SetParent(gun, false);
+            muzzle.localPosition = new Vector3(0f, 0.045f, 0.15f);
+
+            GameObject flash = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            flash.name = "Flash";
+            flash.layer = PlayerLayer;
+            UnityEngine.Object.DestroyImmediate(flash.GetComponent<Collider>());
+            flash.transform.SetParent(muzzle, false);
+            flash.transform.localPosition = new Vector3(0f, 0f, 0.03f);
+            flash.transform.localScale = new Vector3(0.13f, 0.08f, 1f);
+            var flashRenderer = flash.GetComponent<Renderer>();
+            flashRenderer.sharedMaterial = _flash;
+            flashRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            var flashLight = new GameObject("FlashLight").AddComponent<Light>();
+            flashLight.transform.SetParent(muzzle, false);
+            flashLight.type = LightType.Point;
+            flashLight.color = new Color(1f, 0.75f, 0.4f);
+            flashLight.range = 7f;
+            flashLight.intensity = 5f;
+
+            var weapon = root.AddComponent<WeaponController>();
+            Set(weapon, "definition", PistolAsset());
+            Set(weapon, "input", input);
+            Set(weapon, "player", player);
+            Set(weapon, "view", camera.transform);
+            Set(weapon, "muzzle", muzzle);
+            Set(weapon, "impacts", BuildImpacts());
+
+            var weaponView = gun.gameObject.AddComponent<WeaponView>();
+            Set(weaponView, "weapon", weapon);
+            Set(weaponView, "player", player);
+            Set(weaponView, "view", camera.transform);
+            Set(weaponView, "flashLight", flashLight);
+            Set(weaponView, "flash", flashRenderer);
+
+            var source = root.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            var audio = root.AddComponent<PlayerAudio>();
+            Set(audio, "source", source);
+            Set(audio, "weapon", weapon);
+            Set(audio, "player", player);
+
+            var arena = new GameObject("Arena");
+            Set(arena.AddComponent<TestArena>(), "weapon", weapon);
+            var performance = arena.AddComponent<PerformanceLog>();
+
+            BuildHud(input, player, weapon, performance);
+        }
+
+        private static Transform GunPart(string name, Transform parent, Vector3 position, Vector3 size, Material material)
+        {
+            GameObject part = Box(name, parent, position, size, material, false);
+            part.layer = PlayerLayer;
+            part.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            UnityEngine.Object.DestroyImmediate(part.GetComponent<Collider>());
+            return part.transform;
+        }
+
+        private static WeaponDefinition PistolAsset()
+        {
+            const string path = Root + "/Data/Pistol.asset";
+            var pistol = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(path);
+            if (pistol != null) return pistol;
+            Directory.CreateDirectory(Root + "/Data");
+            AssetDatabase.Refresh();
+            pistol = ScriptableObject.CreateInstance<WeaponDefinition>();
+            AssetDatabase.CreateAsset(pistol, path);
+            return pistol;
+        }
+
+        private static ImpactEffects BuildImpacts()
+        {
+            var root = new GameObject("Impacts");
+            var particles = new GameObject("Sparks").AddComponent<ParticleSystem>();
+            particles.transform.SetParent(root.transform);
+            ParticleSystem.MainModule main = particles.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.startLifetime = 0.28f;
+            main.startSize = 0.035f;
+            main.gravityModifier = 0.8f;
+            main.maxParticles = 128;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            ParticleSystem.EmissionModule emission = particles.emission;
+            emission.enabled = false;
+            ParticleSystem.ShapeModule shape = particles.shape;
+            shape.enabled = false;
+            particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = _spark;
+
+            var marks = new UnityEngine.Object[24];
+            for (int i = 0; i < marks.Length; i++)
+            {
+                GameObject mark = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                mark.name = "Mark";
+                UnityEngine.Object.DestroyImmediate(mark.GetComponent<Collider>());
+                mark.transform.SetParent(root.transform);
+                mark.transform.localScale = Vector3.one * 0.07f;
+                var renderer = mark.GetComponent<Renderer>();
+                renderer.sharedMaterial = _mark;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                marks[i] = mark.transform;
+            }
+
+            var impacts = root.AddComponent<ImpactEffects>();
+            Set(impacts, "sparks", particles);
+            SetArray(impacts, "marks", marks);
+            return impacts;
+        }
+
+        // HUD
+
+        private static void BuildHud(PlayerInputState input, PlayerController player, WeaponController weapon,
+            PerformanceLog performance)
+        {
+            var canvasObject = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler));
+            var canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 1f;
+
+            // The crosshair stays at the true screen centre, outside the safe area.
+            RectTransform center = Rect("Crosshair", canvas.transform, Half, Half, Vector2.zero, Vector2.zero);
+            var lines = new UnityEngine.Object[4];
+            for (int i = 0; i < 4; i++)
+                lines[i] = Picture("Line", center, null, Paper, Half, Vector2.zero,
+                    i < 2 ? new Vector2(3f, 14f) : new Vector2(14f, 3f)).rectTransform;
+
+            RectTransform marker = Rect("HitMarker", center, Half, Half, Vector2.zero, Vector2.zero);
+            var markerGroup = marker.gameObject.AddComponent<CanvasGroup>();
+            var parts = new UnityEngine.Object[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = 45f + i * 90f;
+                Image part = Picture("Tick", marker, null, Color.white, Half,
+                    Quaternion.Euler(0f, 0f, angle) * Vector3.right * 26f, new Vector2(16f, 3f));
+                part.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
+                parts[i] = part;
+            }
+
+            Image ring = Picture("ReloadRing", center, _ring, Paper, Half, Vector2.zero, Vector2.one * 96f);
+            ring.type = Image.Type.Filled;
+            ring.fillMethod = Image.FillMethod.Radial360;
+            ring.fillOrigin = (int)Image.Origin360.Top;
+            ring.fillAmount = 0f;
+
+            RectTransform safe = Rect("SafeArea", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            safe.gameObject.AddComponent<ScreenSafeArea>();
+
+            Text score = Label("Score", safe, "", 32, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(800f, 50f));
+            Text fps = Label("Fps", safe, "", 26, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -28f), new Vector2(200f, 40f));
+            Text weaponName = Label("WeaponName", safe, "", 28, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(200f, 96f), new Vector2(300f, 40f));
+            Text magazine = Label("Magazine", safe, "", 72, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(120f, 20f), new Vector2(160f, 84f));
+            Text reserve = Label("Reserve", safe, "", 36, TextAnchor.LowerLeft, new Vector2(0.5f, 0f), new Vector2(290f, 26f), new Vector2(150f, 48f));
+
+            Image stick = Picture("Stick", safe, _ring, new Color(1f, 1f, 1f, 0.35f), Vector2.zero, new Vector2(300f, 270f), Vector2.one * 270f);
+            Image knob = Picture("Knob", stick.transform, _disc, new Color(1f, 1f, 1f, 0.4f), Half, Vector2.zero, Vector2.one * 110f);
+
+            var corner = new Vector2(1f, 0f);
+            var buttons = new UnityEngine.Object[]
+            {
+                Button("FIRE", safe, TouchControl.Fire, corner, new Vector2(-270f, 280f), 210f, true),
+                Button("AIM", safe, TouchControl.Aim, corner, new Vector2(-120f, 470f), 150f, true),
+                Button("RELOAD", safe, TouchControl.Reload, corner, new Vector2(-480f, 180f), 140f, false),
+                Button("CROUCH", safe, TouchControl.Crouch, corner, new Vector2(-110f, 110f), 140f, false)
+            };
+
+            var controls = canvasObject.AddComponent<TouchControls>();
+            Set(controls, "input", input);
+            Set(controls, "player", player);
+            Set(controls, "stickBase", stick.rectTransform);
+            Set(controls, "stickKnob", knob.rectTransform);
+            SetArray(controls, "buttons", buttons);
+
+            var hud = canvasObject.AddComponent<ArenaHud>();
+            Set(hud, "weapon", weapon);
+            Set(hud, "player", player);
+            Set(hud, "performance", performance);
+            Set(hud, "weaponName", weaponName);
+            Set(hud, "magazine", magazine);
+            Set(hud, "reserve", reserve);
+            Set(hud, "score", score);
+            Set(hud, "fps", fps);
+            Set(hud, "reloadRing", ring);
+            Set(hud, "hitMarker", markerGroup);
+            SetArray(hud, "hitMarkerParts", parts);
+            SetArray(hud, "crosshair", lines);
+        }
+
+        private static readonly Vector2 Half = new Vector2(0.5f, 0.5f);
+
+        private static TouchButton Button(string label, Transform parent, TouchControl control, Vector2 anchor,
+            Vector2 position, float size, bool turnsCamera)
+        {
+            Image image = Picture(label, parent, _disc, new Color(0.08f, 0.09f, 0.12f, 0.5f), anchor, position, Vector2.one * size);
+            Picture("Edge", image.transform, _ring, new Color(Paper.r, Paper.g, Paper.b, 0.6f), Half, Vector2.zero, Vector2.one * size);
+            Label("Label", image.transform, label, size > 200f ? 40 : 26, TextAnchor.MiddleCenter, Half, Vector2.zero, Vector2.one * size);
+            var button = image.gameObject.AddComponent<TouchButton>();
+            Set(button, "control", control);
+            Set(button, "image", image);
+            Set(button, "turnsCamera", turnsCamera);
+            return button;
+        }
+
+        private static RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max, Vector2 position, Vector2 size)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = min;
+            rect.anchorMax = max;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            return rect;
+        }
+
+        private static Image Picture(string name, Transform parent, Sprite sprite, Color color, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            Image image = Rect(name, parent, anchor, anchor, position, size).gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Text Label(string name, Transform parent, string content, int size, TextAnchor align,
+            Vector2 anchor, Vector2 position, Vector2 box)
+        {
+            RectTransform rect = Rect(name, parent, anchor, anchor, Vector2.zero, box);
+            // Corner text grows inwards from its anchor; centred text stays centred.
+            rect.pivot = new Vector2(anchor.x, anchor.y);
+            rect.anchoredPosition = position;
+            var text = rect.gameObject.AddComponent<Text>();
+            text.font = _font;
+            text.text = content;
+            text.fontSize = size;
+            text.fontStyle = FontStyle.Bold;
+            text.alignment = align;
+            text.color = Paper;
+            text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            return text;
+        }
+
+        // Private field wiring. Throws on a typo instead of silently leaving a reference empty.
+
+        private static void Set(UnityEngine.Object target, string field, object value)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = Find(serialized, field);
+            switch (value)
+            {
+                case bool flag: property.boolValue = flag; break;
+                case float number: property.floatValue = number; break;
+                case Enum choice: property.intValue = Convert.ToInt32(choice); break;
+                case UnityEngine.Object reference when reference != null:
+                    property.objectReferenceValue = reference;
+                    if (property.objectReferenceValue == null) throw new Exception($"{target.GetType().Name}.{field}: wrong type");
+                    break;
+                default: throw new Exception($"{target.GetType().Name}.{field}: missing or unsupported value");
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetArray(UnityEngine.Object target, string field, UnityEngine.Object[] values)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = Find(serialized, field);
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                SerializedProperty element = property.GetArrayElementAtIndex(i);
+                element.objectReferenceValue = values[i];
+                if (element.objectReferenceValue == null) throw new Exception($"{target.GetType().Name}.{field}[{i}]: wrong type");
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static SerializedProperty Find(SerializedObject serialized, string field) =>
+            serialized.FindProperty(field)
+            ?? throw new Exception($"{serialized.targetObject.GetType().Name} has no field '{field}'");
+    }
+}
