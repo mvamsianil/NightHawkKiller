@@ -1,10 +1,10 @@
 # NightHawkKiller
 
-**Version 3.0.0** · Android · Unity 6.7 (6000.7.1f1) · Developer: Vamsi Anil Modali
+**Version 3.1.0** · Android · Unity 6.7 (6000.7.1f1) · Developer: Vamsi Anil Modali
 
 A first-person shooter set in mazes. Find and defeat ten ninjas, then escape through the exit. Forty levels, three lives, no internet needed.
 
-## New in 3.0.0
+## New in version 3
 
 - Five places: hedge garden in the sun, villa in daylight, steel factory under flood lights, shopping mall under LED panels, and the night fortress.
 - Weapons: Beretta M9 to start with, and Uzi, AK-47, shotgun and scoped sniper rifle to find.

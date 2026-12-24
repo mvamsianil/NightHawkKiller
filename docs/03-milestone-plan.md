@@ -1,6 +1,6 @@
 # NightHawkKiller: Milestone Plan and Assets
 
-Version 3.0.0 · Approved 2026-12-24, updated 2026-12-25
+Version 3.1.0 · Approved 2026-12-24, updated 2026-12-25
 
 ## 1. Decisions needed
 

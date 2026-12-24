@@ -11,9 +11,9 @@ namespace NightHawkKiller.Editor
     /// <summary>Applies the project's Android settings and produces repeatable builds.</summary>
     public static class AndroidBuild
     {
-        public const string Version = "3.0.0";
+        public const string Version = "3.1.0";
         public const string Developer = "Vamsi Anil Modali";
-        private const int VersionCode = 30000;
+        private const int VersionCode = 30100;
         private const string PackageId = "com.nighthawkkiller.game";
         private const string DefaultOutput = "Builds/NightHawkKiller-dev.apk";
         private const int MinApi = 26;

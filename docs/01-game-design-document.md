@@ -1,6 +1,6 @@
 # NightHawkKiller: Game Design Document
 
-Version 3.0.0 · Approved 2026-12-24, updated 2026-12-25 · Developer: Vamsi Anil Modali
+Version 3.1.0 · Approved 2026-12-24, updated 2026-12-25 · Developer: Vamsi Anil Modali
 
 All numbers are starting values to be tuned in playtests. They live in data assets, not code.
 

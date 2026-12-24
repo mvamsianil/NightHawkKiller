@@ -304,7 +304,7 @@ namespace NightHawkKiller.Tests
             Assert.IsFalse(_menus.GetComponentsInChildren<MenuButton>().Single(b => b.Level == 2).Button.interactable, "locked");
             yield return Tap(MenuAction.Back);
             yield return Tap(MenuAction.Developer);
-            Assert.IsTrue(Texts().Any(t => t.Contains("VAMSI ANIL MODALI") && t.Contains("3.0.0")));
+            Assert.IsTrue(Texts().Any(t => t.Contains("VAMSI ANIL MODALI") && t.Contains("3.1.0")));
             yield return Tap(MenuAction.Back);
             yield return Tap(MenuAction.Privacy);
             Assert.IsTrue(Texts().Any(t => t.Contains("collects")));

@@ -1,0 +1,11 @@
+﻿<Solution>
+  <Project Path="NightHawkKiller.Gameplay.csproj" />
+  <Project Path="NightHawkKiller.Core.csproj" />
+  <Project Path="NightHawkKiller.Editor.csproj" />
+  <Project Path="NightHawkKiller.World.csproj" />
+  <Project Path="NightHawkKiller.UI.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="NightHawkKiller.Tests.EditMode.csproj" />
+  <Project Path="NightHawkKiller.Tests.PlayMode.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+</Solution>

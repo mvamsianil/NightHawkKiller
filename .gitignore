@@ -3,10 +3,7 @@
 /NightHawkKiller/[Tt]emp/
 /NightHawkKiller/.utmp/
 /NightHawkKiller/[Oo]bj/
-/NightHawkKiller/[Bb]uild/
-/NightHawkKiller/[Bb]uilds/
 /NightHawkKiller/[Ll]ogs/
-/NightHawkKiller/[Uu]ser[Ss]ettings/
 /NightHawkKiller/[Mm]emoryCaptures/
 /NightHawkKiller/[Rr]ecordings/
 
@@ -21,9 +18,6 @@
 .vs/
 .idea/
 .vscode/
-*.csproj
-*.sln
-*.slnx
 *.user
 *.pidb
 *.pdb
