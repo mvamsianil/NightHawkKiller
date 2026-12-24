@@ -11,6 +11,11 @@ namespace NightHawkKiller.Core
         // Last level of each difficulty.
         private static readonly int[] Ends = { 10, 22, 32, Levels };
 
+        // Neighbouring levels never look alike.
+        private static readonly Theme[] Tour = { Theme.Garden, Theme.Villa, Theme.Factory, Theme.Mall, Theme.Fortress };
+
+        public static Theme ThemeOf(int level) => Tour[(level - 1) % Tour.Length];
+
         public static Difficulty DifficultyOf(int level)
         {
             if (level < 1 || level > Levels) throw new ArgumentOutOfRangeException(nameof(level));
@@ -28,7 +33,7 @@ namespace NightHawkKiller.Core
             // One shuffle per difficulty, so no layout appears twice in the campaign.
             Rng.Stream(Seed, (uint)difficulty).Shuffle(layouts);
             int first = difficulty == Difficulty.Easy ? 1 : Ends[(int)difficulty - 2] + 1;
-            return MissionPlanner.Create(layouts[(level - first) % layouts.Count], difficulty, (uint)Rng.Mix(Seed + (ulong)level));
+            return MissionPlanner.Create(layouts[(level - first) % layouts.Count], difficulty, (uint)Rng.Mix(Seed + (ulong)level), ThemeOf(level));
         }
     }
 }

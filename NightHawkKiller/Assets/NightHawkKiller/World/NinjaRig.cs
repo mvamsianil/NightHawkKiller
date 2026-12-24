@@ -7,11 +7,11 @@ namespace NightHawkKiller.World
     public sealed class NinjaRig : MonoBehaviour
     {
         [SerializeField] private Transform pivot;
-        [SerializeField] private Transform hips, spine, head;
+        [SerializeField] private Transform hips, spine, chest, neck, head;
         [SerializeField] private Transform armL, foreL, armR, foreR;
-        [SerializeField] private Transform legL, shinL, legR, shinR;
+        [SerializeField] private Transform legL, shinL, footL, legR, shinR, footR;
         [SerializeField] private GameObject knife;
-        [SerializeField] private Renderer skin;
+        [SerializeField] private SkinnedMeshRenderer skin;
 
         private float _hipHeight;
         private float _stride;
@@ -24,8 +24,9 @@ namespace NightHawkKiller.World
 
         private void Awake() => _hipHeight = hips.localPosition.y;
 
-        public void Dress(Material material, NinjaKind kind, float offset)
+        public void Dress(Mesh body, Material material, NinjaKind kind, float offset)
         {
+            skin.sharedMesh = body;
             skin.sharedMaterial = material;
             knife.SetActive(kind != NinjaKind.Scout); // Scouts keep their hands free for throwing.
             knife.transform.localScale = Vector3.one * (kind == NinjaKind.Elite ? 1.5f : 1f);
@@ -42,12 +43,12 @@ namespace NightHawkKiller.World
             float breathe = Mathf.Sin(_clock * 1.6f), shift = Mathf.Sin(_clock * 0.5f);
             hips.localPosition = new Vector3(0.015f * shift, _hipHeight - 0.012f, 0f);
             hips.localRotation = Quaternion.Euler(0f, 4f * shift, 0f);
-            spine.localRotation = Quaternion.Euler(1.5f * breathe, 0f, 0f);
-            head.localRotation = Quaternion.Euler(-1.5f * breathe, 14f * Mathf.Sin(_clock * 0.37f), 0f);
-            Bend(armL, 6f + 2f * breathe, 9f); Bend(armR, -14f + 2f * breathe, -9f);
+            Lean(1.5f * breathe, 0f, 14f * Mathf.Sin(_clock * 0.37f));
+            Bend(armL, 4f + breathe, 3f); Bend(armR, -10f + breathe, -3f);
             Bend(foreL, -14f); Bend(foreR, -38f);
             Bend(legL, -5f, 4f); Bend(legR, 3f, -4f);
             Bend(shinL, 7f); Bend(shinR, 2f);
+            Bend(footL, -2f, -4f); Bend(footR, -5f, 4f);
         }
 
         public void Flinch() => _flinch = 1f;
@@ -103,13 +104,28 @@ namespace NightHawkKiller.World
                 lean += (low ? 30f : -8f) * raised + 28f * struck;
             }
 
-            spine.localRotation = Quaternion.Euler(lean, twist, 0f);
-            head.localRotation = Quaternion.Euler(-lean * 0.7f, -twist * 0.8f, 0f);
-            Bend(armL, leftArm, 8f);
-            Bend(armR, rightArm, -8f);
+            // The soles stay level while standing, and roll a little in a run.
+            float flat = Mathf.Lerp(1f, 0.45f, run);
+            Bend(footL, -flat * (Pitch(legL) + Pitch(shinL)));
+            Bend(footR, -flat * (Pitch(legR) + Pitch(shinR)));
+
+            Lean(lean, twist, 0f);
+            Bend(armL, leftArm, 4f);
+            Bend(armR, rightArm, -4f);
             Bend(foreL, leftElbow);
             Bend(foreR, rightElbow);
         }
+
+        /// <summary>Spreads the bend over the back and neck. The face stays towards the target.</summary>
+        private void Lean(float forward, float twist, float look)
+        {
+            spine.localRotation = Quaternion.Euler(forward * 0.5f, twist * 0.45f, 0f);
+            chest.localRotation = Quaternion.Euler(forward * 0.5f, twist * 0.55f, 0f);
+            neck.localRotation = Quaternion.Euler(-forward * 0.35f, -twist * 0.4f + look * 0.4f, 0f);
+            head.localRotation = Quaternion.Euler(-forward * 0.4f, -twist * 0.4f + look * 0.6f, 0f);
+        }
+
+        private static float Pitch(Transform joint) => Mathf.DeltaAngle(0f, joint.localEulerAngles.x);
 
         private static void Bend(Transform joint, float degrees, float spread = 0f) =>
             joint.localRotation = Quaternion.Euler(degrees, 0f, -spread);

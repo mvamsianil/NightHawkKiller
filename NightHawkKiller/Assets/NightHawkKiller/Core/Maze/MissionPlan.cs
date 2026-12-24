@@ -4,6 +4,12 @@ namespace NightHawkKiller.Core
 {
     public enum Difficulty { Easy = 1, Normal, Hard, Expert }
 
+    /// <summary>Where a mission takes place. The numbers are part of mission IDs, so they never change.</summary>
+    public enum Theme { Fortress = 3, Garden = 11, Villa = 12, Factory = 13, Mall = 14 }
+
+    /// <summary>In the order they are switched through.</summary>
+    public enum WeaponKind { Pistol, Uzi, AssaultRifle, Shotgun, Sniper }
+
     public enum ObstacleKind { AgainstWall, OpenCorner }
 
     /// <summary>A crate flush against one wall of a cell, or a block on the open corner north-east of it.</summary>
@@ -32,10 +38,14 @@ namespace NightHawkKiller.Core
     public sealed class MissionPlan
     {
         public const int EnemyCount = 10;
+        public const int WeaponCount = 3;
+        public const int AmmoCount = 8;
+        public const int MedkitCount = 2;
         /// <summary>Four steps of 4 m: enemies start at least 15 m of walking away.</summary>
         public const int SafeSteps = 4;
 
         public string Id { get; internal set; }
+        public Theme Theme { get; internal set; }
         public LayoutEntry Entry { get; internal set; }
         public MazeLayout Maze { get; internal set; }
         public Difficulty Difficulty { get; internal set; }
@@ -51,6 +61,9 @@ namespace NightHawkKiller.Core
         /// <summary>Where each enemy walks to and back from, in a straight line from its spawn.</summary>
         public List<int> PatrolEnds { get; } = new List<int>();
         public List<int> WeaponPickups { get; } = new List<int>();
+        /// <summary>Which weapon lies at each weapon pickup. All different.</summary>
+        public List<WeaponKind> WeaponKinds { get; } = new List<WeaponKind>();
+        public List<int> Medkits { get; } = new List<int>();
         public List<int> AmmoPickups { get; } = new List<int>();
         public List<Obstacle> Obstacles { get; } = new List<Obstacle>();
         public List<WallSpot> Lanterns { get; } = new List<WallSpot>();

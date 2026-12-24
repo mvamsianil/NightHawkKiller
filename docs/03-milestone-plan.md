@@ -1,15 +1,15 @@
 # NightHawkKiller: Milestone Plan and Assets
 
-Approved · 2026-12-24
+Version 3.0.0 · Approved 2026-12-24, updated 2026-12-25
 
 ## 1. Decisions needed
 
 | # | Decision | Recommendation |
 |---|---|---|
 | 1 | Engine | Unity 6.7 LTS, with 6.3 LTS as fallback |
-| 2 | Launch themes | Four: Temple, Bamboo Forest, Stone Maze, Snow Fortress |
+| 2 | Launch themes | **Decided 2026-12-25:** hedge garden, villa, steel factory, shopping mall, night fortress |
 | 3 | In-app purchases at launch | No; rewarded ads only |
-| 4 | Jump | No; crouch instead |
+| 4 | Jump | **Decided 2026-12-25:** yes, a low jump on a double tap of Crouch |
 | 5 | Violence level | No blood or gore; 13+ audience |
 | 6 | Asset source | Licensed packs, plus custom work for ninjas and key art |
 | 7 | Asset budget | **Your input needed** |
@@ -51,18 +51,21 @@ Each milestone also ends with test results, updated documents and a build you ca
 
 ### Progress
 
-| # | Status (2026-12-24) | Evidence |
+| # | Status (2026-12-25) | Evidence |
 |---|---|---|
 | 3 | Controls accepted by the project owner on their phone, at about 60 FPS | Wider tester ratings still to come |
 | 5 | Generator, library, validator and 3D building work | [128 distinct layouts](reports/layout-library.md); 10,000 missions valid; 32 built mazes checked physically |
 | 4 | Four archetypes, ten states, squads, attacks and hunt pressure work | 64 simulated hunts across all difficulties; every state reached; no sight or attacks through walls |
+| 6 | Five weapons, pickups, switching, silencer, scope, medical kits | Scene tests fire every weapon, collect, switch, heal and resume after a restart |
+| 9 | Five themes with their own light and sound | Scene tests build every theme; hazards and quality tiers still to come |
 | 7 | Started early: health, three lives, protected respawn, exit rule, result screen, 40 levels, saved progress, stop and play later | Scene tests for death, respawn, retry, victory, skipping, resuming after a restart, and a damaged save file |
-| 10 | Started early: main menu, level list, sound, pause, results and leaving the game | Scene tests press every flow through the real screens |
+| 10 | Started early: home page, level list, settings, developer and privacy pages, map, pause, results and leaving the game | Scene tests press every flow through the real screens |
 
 Still open in Milestone 4: the debug view, measuring the 2 ms AI budget on a mid-range phone, and flanking on Expert.
 Still open in Milestone 5: the debug map.
+Still open in Milestone 6: melee, and bots that check the ammunition budget.
 
-Each mission has exactly ten ninjas, and a defeated ninja is removed for good. Ninjas are bearded men in a cap, T-shirt, jeans and boots, with a knife; they never carry guns. Their models, animation and sounds are generated from code until licensed assets are chosen.
+Each mission has exactly ten ninjas, and a defeated ninja is removed for good. Ninjas are bearded men in a cap, T-shirt, jeans and boots, with a knife; they never carry guns. Their bodies come from MakeHuman's public-domain model; see [third-party assets](third-party-assets.md). Animation is generated from code.
 
 ## 4. Who does what
 

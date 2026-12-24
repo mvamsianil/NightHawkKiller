@@ -59,7 +59,7 @@ namespace NightHawkKiller.World
             _health.Died += OnDied;
         }
 
-        public void Appear(int id, NinjaSquad squad, NinjaBrain brain, Vector3 post, Material material)
+        public void Appear(int id, NinjaSquad squad, NinjaBrain brain, Vector3 post, Material material, Mesh body)
         {
             gameObject.SetActive(true); // Runs Awake the first time.
             Id = id;
@@ -80,7 +80,7 @@ namespace NightHawkKiller.World
             Vector3 facing = squad.Maze.Center(brain.Home) - post;
             if (facing.sqrMagnitude < 0.01f) facing = BuiltMaze.Direction(id & 3);
             transform.SetPositionAndRotation(post, Quaternion.LookRotation(facing));
-            rig.Dress(material, brain.Stats.Kind, id * 1.7f);
+            rig.Dress(body, material, brain.Stats.Kind, id * 1.7f);
         }
 
         public void Disappear() => gameObject.SetActive(false);
@@ -317,7 +317,7 @@ namespace NightHawkKiller.World
             if (_stepDistance > (Brain.Running ? 1.5f : 1.2f))
             {
                 _stepDistance = 0f;
-                Say(NinjaSounds.Step, Brain.Running ? 0.9f : 0.5f);
+                Say(NinjaSounds.NextStep(), Brain.Running ? 0.8f : 0.4f);
             }
             if (!hiding || (_breathIn -= dt) > 0f) return;
             _breathIn = 3.5f;

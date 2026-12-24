@@ -23,7 +23,7 @@ namespace NightHawkKiller.Editor
         private const int PlayerLayer = 2; // Ignore Raycast, so the player never blocks their own shots.
 
         private static readonly Color Paper = new Color(0.96f, 0.93f, 0.86f);
-        private static Material _stone, _wood, _floor, _target, _targetHead, _metal, _grip, _lamp, _flash, _spark, _mark, _steel;
+        private static Material _stone, _wood, _floor, _target, _targetHead, _metal, _lamp, _flash, _spark, _mark, _steel;
         private static Sprite _disc, _ring, _arc, _vignette, _white;
         private static Font _font;
 
@@ -56,8 +56,8 @@ namespace NightHawkKiller.Editor
             _floor = Lit("Floor", new Color(0.2f, 0.21f, 0.23f), 0.35f);
             _target = Lit("Target", new Color(0.62f, 0.12f, 0.1f), 0.2f);
             _targetHead = Lit("TargetHead", new Color(0.92f, 0.78f, 0.5f), 0.2f);
-            _metal = Lit("Gunmetal", new Color(0.13f, 0.14f, 0.16f), 0.6f, 0.7f);
-            _grip = Lit("Grip", new Color(0.22f, 0.09f, 0.07f), 0.3f);
+            CreateGunSurfaces();
+            _metal = _gunSurfaces[GunMesh.Metal];
             _steel = Lit("Steel", new Color(0.72f, 0.75f, 0.8f), 0.55f, 0.3f);
             _lamp = Unlit("Lamp", new Color(1f, 0.72f, 0.36f), null);
             Texture2D discTexture = Circle("Disc", false);
@@ -170,7 +170,7 @@ namespace NightHawkKiller.Editor
 
         // World
 
-        private static void BuildLighting()
+        private static Light BuildLighting()
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.25f, 0.31f, 0.43f);
@@ -187,6 +187,7 @@ namespace NightHawkKiller.Editor
             moon.intensity = 1.1f;
             moon.shadows = LightShadows.Hard;
             moon.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
+            return moon;
         }
 
         private static void BuildWorld()
@@ -342,14 +343,7 @@ namespace NightHawkKiller.Editor
 
             Transform gun = new GameObject("Weapon") { layer = PlayerLayer }.transform;
             gun.SetParent(camera.transform, false);
-            GunPart("Slide", gun, new Vector3(0f, 0.045f, 0.03f), new Vector3(0.034f, 0.036f, 0.21f), _metal);
-            GunPart("Frame", gun, new Vector3(0f, 0.015f, 0.02f), new Vector3(0.03f, 0.028f, 0.18f), _metal);
-            GunPart("Grip", gun, new Vector3(0f, -0.05f, -0.05f), new Vector3(0.032f, 0.12f, 0.05f), _grip)
-                .localRotation = Quaternion.Euler(14f, 0f, 0f);
-            GunPart("Guard", gun, new Vector3(0f, -0.018f, 0.012f), new Vector3(0.012f, 0.01f, 0.06f), _metal);
-            GunPart("FrontSight", gun, new Vector3(0f, 0.069f, 0.125f), new Vector3(0.005f, 0.014f, 0.008f), _lamp);
-            GunPart("RearSightL", gun, new Vector3(-0.01f, 0.069f, -0.065f), new Vector3(0.006f, 0.014f, 0.01f), _metal);
-            GunPart("RearSightR", gun, new Vector3(0.01f, 0.069f, -0.065f), new Vector3(0.006f, 0.014f, 0.01f), _metal);
+            UnityEngine.Object[] models = HeldGuns(gun);
 
             Transform muzzle = new GameObject("Muzzle") { layer = PlayerLayer }.transform;
             muzzle.SetParent(gun, false);
@@ -373,7 +367,7 @@ namespace NightHawkKiller.Editor
             flashLight.intensity = 5f;
 
             var weapon = root.AddComponent<WeaponController>();
-            Set(weapon, "definition", PistolAsset());
+            SetArray(weapon, "arsenal", Arsenal());
             Set(weapon, "input", input);
             Set(weapon, "player", player);
             Set(weapon, "view", camera.transform);
@@ -388,6 +382,7 @@ namespace NightHawkKiller.Editor
             Set(weaponView, "flashLight", flashLight);
             Set(weaponView, "flash", flashRenderer);
             Set(weaponView, "muzzle", muzzle);
+            SetArray(weaponView, "models", models);
             GameObject silencer = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             silencer.name = "Silencer";
             silencer.layer = PlayerLayer;
@@ -395,16 +390,31 @@ namespace NightHawkKiller.Editor
             silencer.transform.SetParent(gun, false);
             silencer.transform.localPosition = new Vector3(0f, 0.045f, 0.205f);
             silencer.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            silencer.transform.localScale = new Vector3(0.042f, 0.07f, 0.042f);
+            silencer.transform.localScale = new Vector3(0.032f, 0.07f, 0.032f);
             silencer.GetComponent<Renderer>().sharedMaterial = _metal;
             silencer.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             Set(weaponView, "silencer", silencer);
 
-            var source = root.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
+            AudioSource Speaker()
+            {
+                var speaker = root.AddComponent<AudioSource>();
+                speaker.playOnAwake = false;
+                speaker.spatialBlend = 0f;
+                return speaker;
+            }
+            AudioSource ambience = Speaker();
+            ambience.loop = true;
+            ambience.volume = 0.35f;
             var audio = root.AddComponent<PlayerAudio>();
-            Set(audio, "source", source);
+            Set(audio, "source", Speaker());
+            Set(audio, "feet", Speaker());
+            Set(audio, "ambience", ambience);
+            SetArray(audio, "steps", Clips("StepStone", 6));
+            Set(audio, "silenced", Clip("Silenced"));
+            Set(audio, "dry", Clip("Dry"));
+            Set(audio, "change", Clip("Switch"));
+            Set(audio, "pickup", Clip("Pickup"));
+            Set(audio, "heal", Clip("Heal"));
             Set(audio, "weapon", weapon);
             Set(audio, "player", player);
 
@@ -416,6 +426,7 @@ namespace NightHawkKiller.Editor
             {
                 Set(maze, "player", player);
                 Set(maze, "view", camera);
+                Set(maze, "assist", assist);
                 Set(maze, "input", input);
                 Set(maze, "weapon", weapon);
                 Set(maze, "sounds", audio);
@@ -426,27 +437,6 @@ namespace NightHawkKiller.Editor
                 Set(maze, "squad", BuildSquad(player, health, weapon, camera.transform, body, impacts));
             }
             BuildHud(input, player, weapon, performance, maze);
-        }
-
-        private static Transform GunPart(string name, Transform parent, Vector3 position, Vector3 size, Material material)
-        {
-            GameObject part = Box(name, parent, position, size, material, false);
-            part.layer = PlayerLayer;
-            part.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            UnityEngine.Object.DestroyImmediate(part.GetComponent<Collider>());
-            return part.transform;
-        }
-
-        private static WeaponDefinition PistolAsset()
-        {
-            const string path = Root + "/Data/Pistol.asset";
-            var pistol = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(path);
-            if (pistol != null) return pistol;
-            Directory.CreateDirectory(Root + "/Data");
-            AssetDatabase.Refresh();
-            pistol = ScriptableObject.CreateInstance<WeaponDefinition>();
-            AssetDatabase.CreateAsset(pistol, path);
-            return pistol;
         }
 
         private static ImpactEffects BuildImpacts()
@@ -501,6 +491,8 @@ namespace NightHawkKiller.Editor
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 1f;
 
+            GameObject scope = Scope(canvas.transform);
+
             // The crosshair stays at the true screen centre, outside the safe area.
             RectTransform center = Rect("Crosshair", canvas.transform, Half, Half, Vector2.zero, Vector2.zero);
             var lines = new UnityEngine.Object[4];
@@ -529,8 +521,8 @@ namespace NightHawkKiller.Editor
             RectTransform safe = Rect("SafeArea", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             safe.gameObject.AddComponent<ScreenSafeArea>();
 
-            Text score = Label("Score", safe, "", 32, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(800f, 50f));
-            Text fps = Label("Fps", safe, "", 26, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(40f, -28f), new Vector2(200f, 40f));
+            Text score = Label("Score", safe, "", 26, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(800f, 50f));
+            Text fps = Label("Fps", safe, "", 24, TextAnchor.UpperRight, Vector2.one, new Vector2(-405f, -72f), new Vector2(110f, 34f));
             Text weaponName = Label("WeaponName", safe, "", 28, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(200f, 96f), new Vector2(300f, 40f));
             Text magazine = Label("Magazine", safe, "", 72, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(120f, 20f), new Vector2(160f, 84f));
             Text reserve = Label("Reserve", safe, "", 36, TextAnchor.LowerLeft, new Vector2(0.5f, 0f), new Vector2(290f, 26f), new Vector2(150f, 48f));
@@ -542,7 +534,7 @@ namespace NightHawkKiller.Editor
             var buttons = new List<UnityEngine.Object>
             {
                 Button("FIRE", safe, TouchControl.Fire, corner, new Vector2(-270f, 280f), 210f, true),
-                Button("AIM", safe, TouchControl.Aim, corner, new Vector2(-120f, 470f), 150f, true),
+                Button("AIM\nZOOM", safe, TouchControl.Aim, corner, new Vector2(-120f, 470f), 150f, true),
                 Button("RELOAD", safe, TouchControl.Reload, corner, new Vector2(-480f, 180f), 140f, false),
                 Button("CROUCH", safe, TouchControl.Crouch, corner, new Vector2(-110f, 110f), 140f, false)
             };
@@ -562,6 +554,8 @@ namespace NightHawkKiller.Editor
 
             var hud = canvasObject.AddComponent<ArenaHud>();
             Set(hud, "weapon", weapon);
+            Set(hud, "weaponView", player.GetComponentInChildren<WeaponView>());
+            Set(hud, "scope", scope);
             Set(hud, "player", player);
             Set(hud, "performance", performance);
             Set(hud, "weaponName", weaponName);
@@ -573,6 +567,25 @@ namespace NightHawkKiller.Editor
             Set(hud, "hitMarker", markerGroup);
             SetArray(hud, "hitMarkerParts", parts);
             SetArray(hud, "crosshair", lines);
+        }
+
+        /// <summary>What the eye sees through a rifle scope: a round picture with fine lines, and darkness around it.</summary>
+        private static GameObject Scope(Transform canvas)
+        {
+            RectTransform root = Rect("Scope", canvas, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            Sprite tube = Shape("Scope", (x, y) => Mathf.Clamp01((Mathf.Sqrt(x * x + y * y) - 0.9f) * 22f));
+            Picture("Tube", root, tube, Color.black, Half, Vector2.zero, Vector2.one * 1084f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Picture("Dark", root, null, Color.black, Half, new Vector2(side * 1140f, 0f), new Vector2(1200f, 1200f));
+                Picture("Post", root, null, Color.black, Half, new Vector2(side * 310f, 0f), new Vector2(360f, 7f));
+                Picture("Post", root, null, Color.black, Half, new Vector2(0f, side * 310f), new Vector2(7f, 360f));
+            }
+            Picture("Line", root, null, Color.black, Half, Vector2.zero, new Vector2(300f, 2f));
+            Picture("Line", root, null, Color.black, Half, Vector2.zero, new Vector2(2f, 300f));
+            Picture("Dot", root, _disc, new Color(1f, 0.15f, 0.1f), Half, Vector2.zero, Vector2.one * 8f);
+            root.gameObject.SetActive(false);
+            return root.gameObject;
         }
 
         private static readonly Vector2 Half = new Vector2(0.5f, 0.5f);
@@ -641,6 +654,10 @@ namespace NightHawkKiller.Editor
                 case bool flag: property.boolValue = flag; break;
                 case float number: property.floatValue = number; break;
                 case int whole: property.intValue = whole; break;
+                case string text: property.stringValue = text; break;
+                case Color color: property.colorValue = color; break;
+                case Vector2 pair: property.vector2Value = pair; break;
+                case Vector3 triple: property.vector3Value = triple; break;
                 case Enum choice: property.intValue = Convert.ToInt32(choice); break;
                 case UnityEngine.Object reference when reference != null:
                     property.objectReferenceValue = reference;

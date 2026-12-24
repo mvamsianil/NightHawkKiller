@@ -1,6 +1,6 @@
 # NightHawkKiller: Game Design Document
 
-Milestone 1 · Approved · 2026-12-24
+Version 3.0.0 · Approved 2026-12-24, updated 2026-12-25 · Developer: Vamsi Anil Modali
 
 All numbers are starting values to be tuned in playtests. They live in data assets, not code.
 
@@ -29,11 +29,11 @@ A landscape, offline-capable 3D first-person shooter for Android. The player ent
 | Limited ammo and a mandatory kill count | Unwinnable missions | Melee, guaranteed ammo budget, emergency cache (section 7) |
 | Always ten ninjas | Repetition | Fixed count, varied rosters, placement and modifiers (sections 5, 9) |
 | Weapons both found and bought | Unclear ownership | Found weapons last one mission; bought weapons join the permanent loadout |
-| No healing specified | Attrition feels unfair | Medkits and partial regeneration (section 6) |
+| No healing specified | Attrition feels unfair | Two medical kits per maze and partial regeneration (section 6) |
 | "Checkpoint rules" undefined | Inconsistent respawns | Rules defined in section 6 |
 | No tutorial specified | Early player loss | Guided first mission (section 9) |
 | Interrupted sessions not covered | Lost progress on phone calls | Auto-pause and mission resume (section 6) |
-| Ten themes | Largest art cost | Four at launch, six in updates (section 10) |
+| Ten themes | Largest art cost | Five built, more in updates (section 10) |
 | Ad bonus coins | Economy inflation | One per mission, +50% of that mission's coins |
 
 ## 3. Controls
@@ -42,14 +42,15 @@ A landscape, offline-capable 3D first-person shooter for Android. The player ent
 |---|---|---|
 | Left half | Floating joystick | Starts where the thumb lands; full deflection sprints |
 | Right half | Drag to look | Separate hip and aim sensitivity |
-| Right cluster | Fire, aim, reload, crouch, melee | Dragging from Fire also turns the camera |
-| Top right | Weapon switch, pause | Away from the thumb's resting area |
+| Right cluster | Fire, aim and zoom, reload, crouch and jump, silencer, switch gun, heal | Dragging from Fire also turns the camera |
+| Top right | Pause, restart, exit | Restart and Exit ask first. Health, lives, level, difficulty and FPS stand beside them |
 
 - Each finger is tracked independently: a touch belongs to the control it started on until lifted, which prevents accidental presses.
 - Buttons can be moved, resized and faded. A left-handed preset is provided.
 - Aim assist is slowdown plus slight magnetism, never through walls, and can be turned off.
 - Gyroscope aiming is optional, and hidden when the device has no gyroscope.
-- **No jump.** It adds collision and AI edge cases and little to maze play. Crouch gives stealth and cover.
+- **Crouch and jump share a button.** One tap crouches or stands at once; a second tap within 0.32 s jumps. A jump rises 0.6 m, which is too low to climb cover (1.2 m) or see over a wall (3.2 m).
+- Aiming zooms in by an amount that depends on the weapon. The sniper rifle has a full-screen scope.
 
 | Movement | Speed | Noise radius |
 |---|---|---|
@@ -112,7 +113,7 @@ Sprinting (5.5 m/s) outruns every archetype, at the cost of noise.
 ## 6. Health, lives and respawn
 
 - 100 health. After 6 s without damage, health regenerates up to the next multiple of 25.
-- Medkits restore 50.
+- Two medical kits lie in every maze, the second as far from the first as the maze allows. Walking over one puts it in the bag. The Heal button uses one at any time and restores 100%. A kit is never used up at full health.
 - Three lives per mission.
 
 **On death with lives remaining**
@@ -131,19 +132,20 @@ Sprinting (5.5 m/s) outruns every archetype, at the cost of noise.
 
 | Weapon | Damage | Rate (rpm) | Magazine | Reload | Effective range | Ammo | Price |
 |---|---|---|---|---|---|---|---|
-| Pistol | 25 | 300 | 12 | 1.4 s | 25 m | Light | Free |
-| SMG | 17 | 750 | 30 | 2.0 s | 18 m | Light | 1,200 |
-| Shotgun | 9 × 12 pellets | 70 | 6 | 2.8 s | 8 m | Shells | 2,200 |
-| Assault rifle | 28 | 540 | 30 | 2.3 s | 40 m | Heavy | 4,500 |
+| Beretta M9 | 25 | 300 | 15 | 1.4 s | 25 m | Light | Free |
+| Uzi | 17 | 600 | 32 | 2.0 s | 18 m | Light | 1,200 |
+| Pump shotgun | 9 pellets × 12 | 70 | 6 | 2.8 s | 8 m | Shells | 2,200 |
+| AK-47 | 28 | 540 | 30 | 2.3 s | 40 m | Heavy | 4,500 |
 | Sniper rifle | 130 | 45 | 5 | 3.0 s | 100 m | Precision | 6,500 |
 
 - Headshots deal double damage (shotgun: 1.25×).
 - Damage falls to 50% at twice the effective range.
 - Melee deals 40 damage, needs no ammo, and defeats unaware Scouts, Ambushers and Hunters in one hit.
-- Players carry two weapons. Collecting a third swaps the one in hand.
+- Every mission starts with the M9. Three different weapons out of the other four lie in each maze, and the player keeps all they find until the mission ends.
+- An ammunition box gives one magazine for every weapon carried. Only the M9 and the Uzi take the silencer.
 - Reloading is interrupted by switching, sprinting or melee; ammo transfers only when the reload completes.
 - Auto-reload on an empty magazine is a setting, on by default.
-- Weapons in the world show name, ammo type and rounds within 3 m.
+- Weapons in the world show their name and rounds within 6 m, and walking over one takes it.
 
 ### Ammo guarantee
 
@@ -242,23 +244,27 @@ Enemy health and speed are the same at every difficulty. Hard unlocks after 5 No
 
 ## 10. Themes
 
-| Launch | Later updates |
-|---|---|
-| Ancient Japanese Temple | Abandoned Ninja Fortress |
-| Bamboo Forest | Desert Ruins |
-| Underground Stone Maze | Dark Castle |
-| Snow Mountain Fortress | Underground Cave, Ancient Village, Haunted Forest |
+The campaign goes round these five, so neighbouring levels never look alike.
 
-These four contrast strongly in light, colour and sound. Each theme has its own wall, floor and prop modules, materials, lighting profile, ambience and one signature hazard. Every maze includes landmarks, such as a shrine or broken statue, so players can orient themselves.
+| Theme | Built from | Light |
+|---|---|---|
+| Hedge garden | Tall hedges with loose sprigs and flowers, gravel, planters | Sunlight with shadows, blue sky |
+| Grand villa | Plaster, parquet, windows with curtains, paintings, cabinets | Soft daylight through skylights |
+| Steel factory | Corrugated walls, girders, pipes, control panels, steel crates | Hanging flood lights |
+| Shopping mall | Shop fronts with lit windows, marble, plant boxes | LED panels |
+| Night fortress | Brick, cobbles, timber | Moonlight and torches |
+
+Later updates: temple, bamboo forest, snow fortress, desert ruins, cave, village and haunted forest. Hazards and landmarks are still to come.
 
 ## 11. Screens and HUD
 
 **Flow:** Splash → Main Menu → Mission Selection → Difficulty → Loadout → Gameplay → Victory or Game Over.
-**From the menu:** Profile, Weapon Shop, Upgrades, Statistics and Achievements, Settings.
+**Home page (built):** Play Mission, All Missions, Settings, Developer Info, Privacy, Exit. Still to come: Profile, Weapon Shop, Upgrades, Statistics and Achievements.
+**After a win:** "Mission complete" with the results, then the home page opens by itself after 12 seconds or at a tap.
 **Overlays:** Pause, Rewarded Continue.
 **Pause:** Continue, Retry, Skip, Sound, and Stop and Play Later. Android's back button always goes one step back: from the game to Pause, and from the main menu to a question before leaving.
 
-**HUD:** health and lives (top left), ninjas remaining and score (top centre), compass, weapon with magazine/reserve (bottom right), reload ring at the crosshair, detection arcs, pause.
+**HUD:** map with the player, every living ninja, weapons, medical kits and the exit (top left), ninjas remaining (top centre), FPS, level, difficulty, health and lives (top right, beside Pause, Restart and Exit), weapon with magazine/reserve (bottom right), reload ring at the crosshair, detection arcs.
 
 **Style:** ink-black surfaces, warm paper text, a single vermilion accent, brush-stroke dividers. Touch targets are at least 48 dp, and layouts respect display cut-outs from 16:9 to 21:9.
 

@@ -7,16 +7,18 @@ namespace NightHawkKiller.World
     public sealed class LanternLights : MonoBehaviour
     {
         [SerializeField] private Light[] lights;
-        [SerializeField] private float intensity = 7f;
-        [SerializeField] private float fadePerSecond = 14f;
 
         private IReadOnlyList<Vector3> _lanterns;
         private int[] _lit;
         private int[] _wanted;
         private float _flicker;
+        private float _intensity;
+        private float _unsteady;
 
-        public void Use(IReadOnlyList<Vector3> lanterns)
+        public void Use(IReadOnlyList<Vector3> lanterns, SceneryDefinition scenery)
         {
+            _intensity = scenery.LampIntensity;
+            _unsteady = scenery.LampStyle == LampStyle.Torch ? 0.1f : 0f; // Only flames flicker.
             _lanterns = lanterns;
             _lit = new int[lights.Length];
             _wanted = new int[lights.Length];
@@ -24,6 +26,8 @@ namespace NightHawkKiller.World
             {
                 _lit[i] = -1;
                 lights[i].intensity = 0f;
+                lights[i].color = scenery.LampColor;
+                lights[i].range = scenery.LampRange;
                 lights[i].enabled = false;
             }
         }
@@ -36,8 +40,8 @@ namespace NightHawkKiller.World
             for (int i = 0; i < lights.Length; i++)
             {
                 bool keep = _lit[i] >= 0 && Contains(_wanted, _lit[i]);
-                float glow = intensity * (0.9f + 0.1f * Mathf.PerlinNoise(_flicker, i * 7.3f));
-                lights[i].intensity = Mathf.MoveTowards(lights[i].intensity, keep ? glow : 0f, fadePerSecond * Time.deltaTime);
+                float glow = _intensity * (1f - _unsteady + _unsteady * Mathf.PerlinNoise(_flicker, i * 7.3f));
+                lights[i].intensity = Mathf.MoveTowards(lights[i].intensity, keep ? glow : 0f, _intensity * 2f * Time.deltaTime);
                 lights[i].enabled = lights[i].intensity > 0.01f;
                 if (keep || lights[i].enabled) continue;
 

@@ -87,6 +87,29 @@ namespace NightHawkKiller.Tests
             ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, pointer, ExecuteEvents.pointerClickHandler);
         }
 
+        private string[] Texts() => _menus.GetComponentsInChildren<UnityEngine.UI.Text>().Select(t => t.text).ToArray();
+
+        private static float Width(TouchButton button) => ((RectTransform)button.transform).rect.width * button.transform.lossyScale.x;
+
+        private TouchButton Touch(TouchControl control) => Object.FindAnyObjectByType<TouchControls>().GetComponentsInChildren<TouchButton>().Single(b => b.Control == control);
+
+        private IEnumerator Press(TouchControl control)
+        {
+            var touch = Object.FindAnyObjectByType<TouchControls>();
+            touch.BeginTouch(1, Touch(control).ScreenCenter);
+            yield return null;
+            touch.EndTouch(1);
+            yield return null;
+        }
+
+        /// <summary>Walks onto a cell with nobody left to interfere.</summary>
+        private IEnumerator StandOn(int cell)
+        {
+            _player.Teleport(_game.Maze.Center(cell) + Vector3.up * 0.05f, 0f);
+            yield return null;
+            yield return null;
+        }
+
         private static void Kill(Ninja ninja) => ninja.GetComponent<Damageable>().ApplyDamage(1000f);
 
         /// <summary>Stands the player in the open, a few metres along a ninja's line of sight.</summary>
@@ -280,7 +303,17 @@ namespace NightHawkKiller.Tests
             yield return Tap(MenuAction.Levels);
             Assert.IsFalse(_menus.GetComponentsInChildren<MenuButton>().Single(b => b.Level == 2).Button.interactable, "locked");
             yield return Tap(MenuAction.Back);
-            yield return Tap(MenuAction.Sound);
+            yield return Tap(MenuAction.Developer);
+            Assert.IsTrue(Texts().Any(t => t.Contains("VAMSI ANIL MODALI") && t.Contains("3.0.0")));
+            yield return Tap(MenuAction.Back);
+            yield return Tap(MenuAction.Privacy);
+            Assert.IsTrue(Texts().Any(t => t.Contains("collects")));
+            yield return Tap(MenuAction.Back);
+            yield return Tap(MenuAction.Settings);
+            yield return Tap(MenuAction.FasterLook);
+            Assert.AreEqual(6, _game.Progress.sensitivity);
+            yield return Tap(MenuAction.AimAssist);
+            Assert.IsFalse(_player.GetComponent<AimAssist>().enabled);
             yield return Tap(MenuAction.VolumeDown);
             Assert.AreEqual(0.9f, AudioListener.volume, 0.001f);
             yield return Tap(MenuAction.Mute);
@@ -300,10 +333,16 @@ namespace NightHawkKiller.Tests
         {
             var touch = Object.FindAnyObjectByType<TouchControls>();
             TouchButton[] all = touch.GetComponentsInChildren<TouchButton>();
-            foreach (TouchControl control in new[] { TouchControl.Pause, TouchControl.Silencer })
+            var screen = new Rect(0, 0, Screen.width, Screen.height);
+            foreach (TouchButton a in all)
             {
-                TouchButton button = all.Single(b => b.Control == control);
-                foreach (TouchButton other in all) if (other != button) Assert.IsFalse(other.Contains(button.ScreenCenter));
+                Assert.IsTrue(screen.Contains(a.ScreenCenter), a.name);
+                foreach (TouchButton b in all)
+                {
+                    if (a == b) continue;
+                    float reach = (Width(a) + Width(b)) * 0.5f;
+                    Assert.GreaterOrEqual(Vector2.Distance(a.ScreenCenter, b.ScreenCenter), reach, a.name + " / " + b.name);
+                }
             }
             touch.BeginTouch(1, all.Single(b => b.Control == TouchControl.Pause).ScreenCenter);
             yield return null;
@@ -387,7 +426,7 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(5, _weapon.Weapon.Magazine);
             string[] shown = Object.FindAnyObjectByType<ArenaHud>().GetComponentsInChildren<UnityEngine.UI.Text>().Select(t => t.text).ToArray();
             CollectionAssert.Contains(shown, "5", "the screen must show the saved ammunition");
-            CollectionAssert.Contains(shown, "PISTOL  SILENCED");
+            CollectionAssert.Contains(shown, "BERETTA M9  SILENCED");
             Assert.AreEqual(17, _weapon.Weapon.Reserve);
             Assert.AreEqual(9, _weapon.ShotsFired);
             Assert.IsTrue(_weapon.Silenced);
@@ -401,8 +440,11 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(MissionState.Victory, _game.Flow.State);
             Assert.IsTrue(_game.Progress.IsCompleted(1));
             Assert.IsFalse(_game.Progress.hasMission);
-            yield return Tap(MenuAction.Next);
-            Assert.AreEqual(2, _game.Level);
+            Assert.IsTrue(Texts().Contains("MISSION COMPLETE"));
+            yield return Tap(MenuAction.SaveAndQuit);
+            yield return null;
+            Assert.AreEqual(MenuController.Screens.Main, _menus.Current, "home after a win");
+            Assert.AreEqual(2, _game.Progress.currentLevel);
         }
 
         [UnityTest]
@@ -452,6 +494,147 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(30f, _weapon.ShotNoise);
             _weapon.ResetForMission(new MissionSnapshot { magazine = 1, silenced = true });
             Assert.Less(_weapon.ShotNoise, 2f * BuiltMaze.CellSize);
+        }
+
+        [UnityTest]
+        public IEnumerator EveryTheme_BuildsItsOwnPlace()
+        {
+            var walls = new HashSet<Material>();
+            for (int level = 1; level <= 5; level++)
+            {
+                _game.Load(Campaign.Create(level, _game.Library));
+                yield return null;
+                Assert.AreEqual(_game.Plan.Theme, _game.Scenery.Theme);
+                Assert.IsTrue(walls.Add(_game.Scenery.Wall) || _game.Scenery.Panels != null, "looks like another place");
+                Assert.AreEqual(_game.Scenery.LampStyle != LampStyle.None, _game.Maze.Lanterns.Count > 0);
+                Assert.IsFalse(_game.Maze.GetComponentsInChildren<MeshRenderer>().Any(r => r.sharedMaterial == null));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Pickups_GiveWeaponsAndMedkits_AndSurviveARestart()
+        {
+            foreach (Ninja ninja in _game.Squad.Ninjas) ninja.Disappear();
+            WeaponKind found = _game.Plan.WeaponKinds[0];
+            yield return StandOn(_game.Plan.WeaponPickups[0]);
+            Assert.AreEqual(found, _weapon.Kind, "a new weapon goes straight into the hands");
+            Assert.AreEqual(2, _weapon.CarriedCount);
+            int rounds = _weapon.Weapon.Magazine;
+            Assert.AreEqual(_weapon.Definition.MagazineSize, rounds);
+            int reserve = _weapon.Weapon.Reserve;
+            yield return StandOn(_game.Plan.AmmoPickups[0]);
+            Assert.AreEqual(reserve + _weapon.Definition.MagazineSize, _weapon.Weapon.Reserve);
+
+            yield return new WaitForSeconds(0.6f);
+            yield return Press(TouchControl.Switch);
+            Assert.AreEqual(WeaponKind.Pistol, _weapon.Kind);
+            yield return new WaitForSeconds(0.6f);
+            yield return Press(TouchControl.Switch);
+            Assert.AreEqual(found, _weapon.Kind);
+
+            foreach (int cell in _game.Plan.Medkits) yield return StandOn(cell);
+            Assert.AreEqual(2, _game.Medkits);
+            yield return Press(TouchControl.Heal);
+            Assert.AreEqual(2, _game.Medkits, "nothing to heal, so nothing is used");
+            _health.Revive(0f);
+            _health.Damage(70f, Vector3.zero);
+            yield return Press(TouchControl.Heal);
+            Assert.AreEqual(PlayerHealth.Max, _health.Health);
+            Assert.AreEqual(1, _game.Medkits);
+
+            int left = _game.Pickups.Items.Count;
+            _game.Pause();
+            _game.ShowMenu();
+            yield return Open();
+            yield return Tap(MenuAction.Play);
+            yield return null;
+            Assert.AreEqual(1, _game.Medkits);
+            Assert.AreEqual(found, _weapon.Kind);
+            Assert.AreEqual(2, _weapon.CarriedCount);
+            Assert.AreEqual(left, _game.Pickups.Items.Count, "what was taken stays taken");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryWeapon_FiresAndHurts()
+        {
+            var input = _player.GetComponent<PlayerInputState>();
+            var touch = Object.FindAnyObjectByType<TouchControls>();
+            foreach (WeaponKind kind in new[] { WeaponKind.Pistol, WeaponKind.Uzi, WeaponKind.AssaultRifle, WeaponKind.Shotgun, WeaponKind.Sniper })
+            {
+                _game.PlayLevel(1);
+                touch.enabled = false;
+                if (kind != WeaponKind.Pistol) _weapon.Collect(kind);
+                Ninja target = _game.Squad.Ninjas[0];
+                Confront(target);
+                _health.Revive(100f);
+                target.GetComponent<Damageable>().Restore(5000f);
+                yield return new WaitForSeconds(0.6f);
+                input.AimPressed = !_player.IsAiming;
+                yield return null;
+                input.AimPressed = false;
+                yield return new WaitForSeconds(0.3f);
+                Vector3 to = target.transform.position - _player.transform.position;
+                _player.Teleport(_player.transform.position, Quaternion.LookRotation(to).eulerAngles.y);
+                yield return null;
+                input.FirePressed = true;
+                yield return null;
+                input.FirePressed = false;
+                yield return null;
+                Assert.AreEqual(1, _weapon.ShotsHit, kind + " must land one hit");
+                Assert.Less(target.GetComponent<Damageable>().Health, 5000f);
+                Assert.AreEqual(kind == WeaponKind.Sniper, _weapon.GetComponentInChildren<WeaponView>().ThroughScope, "scope");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Map_ShowsPlayerNinjasAndExitWhereTheyAre()
+        {
+            yield return null;
+            var map = Object.FindAnyObjectByType<MiniMap>();
+            RectTransform[] marks = map.GetComponentsInChildren<RectTransform>();
+            Assert.AreEqual(10, marks.Count(m => m.name == "Ninja"));
+            RectTransform player = marks.Single(m => m.name == "Player"), exit = marks.Single(m => m.name == "Exit");
+            Vector3 between = _game.Exit.transform.position - _player.transform.position;
+            Vector2 drawn = exit.anchoredPosition - player.anchoredPosition;
+            Assert.Less(Vector2.Angle(new Vector2(between.x, between.z), drawn), 1f);
+            float half = ((RectTransform)map.transform).rect.width * 0.5f;
+            foreach (RectTransform mark in marks.Where(m => m.name == "Ninja"))
+                Assert.IsTrue(Mathf.Abs(mark.anchoredPosition.x) < half && Mathf.Abs(mark.anchoredPosition.y) < half);
+            Kill(_game.Squad.Ninjas[0]);
+            yield return null;
+            Assert.AreEqual(9, map.GetComponentsInChildren<RectTransform>().Count(m => m.name == "Ninja"));
+        }
+
+        [UnityTest]
+        public IEnumerator RestartAndExitButtons_AskFirst()
+        {
+            Kill(_game.Squad.Ninjas[0]);
+            yield return Press(TouchControl.Restart);
+            Assert.AreEqual(MenuController.Screens.Confirm, _menus.Current);
+            yield return Tap(MenuAction.Continue);
+            Assert.AreEqual(1, _game.Flow.Defeated, "nothing lost by saying no");
+            yield return null;
+            yield return Press(TouchControl.Restart);
+            yield return Tap(MenuAction.Confirm);
+            yield return null;
+            Assert.AreEqual(0, _game.Flow.Defeated);
+            Assert.AreEqual(GameMode.Playing, _game.Mode);
+            yield return Press(TouchControl.Exit);
+            yield return Tap(MenuAction.Confirm);
+            yield return null;
+            Assert.AreEqual(MenuController.Screens.Main, _menus.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator AfterAWin_TheHomePageOpensByItself()
+        {
+            foreach (Ninja ninja in _game.Squad.Ninjas) Kill(ninja);
+            yield return StandOn(_game.Plan.Exit);
+            Assert.AreEqual(MenuController.Screens.Result, _menus.Current);
+            Assert.IsTrue(Texts().Contains("MISSION COMPLETE"));
+            float until = Time.realtimeSinceStartup + 15f;
+            while (_menus.Current == MenuController.Screens.Result && Time.realtimeSinceStartup < until) yield return null;
+            Assert.AreEqual(MenuController.Screens.Main, _menus.Current);
         }
     }
 }

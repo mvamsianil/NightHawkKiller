@@ -20,6 +20,8 @@ namespace NightHawkKiller.UI
         [SerializeField] private CanvasGroup hitMarker;
         [SerializeField] private Graphic[] hitMarkerParts;
         [SerializeField] private RectTransform[] crosshair;
+        [SerializeField] private WeaponView weaponView;
+        [SerializeField] private GameObject scope;
 
         private float _shownFps = -1f;
         private float _spread;
@@ -30,6 +32,7 @@ namespace NightHawkKiller.UI
             weapon.HitConfirmed += ShowHit;
             weapon.Fired += Bloom;
             weapon.SilencerChanged += ShowName;
+            weapon.WeaponChanged += ShowName;
             if (weapon.Weapon == null) return; // The first time, Start fills everything in.
             ShowName();
             ShowAmmo();
@@ -42,6 +45,8 @@ namespace NightHawkKiller.UI
             weapon.HitConfirmed -= ShowHit;
             weapon.Fired -= Bloom;
             weapon.SilencerChanged -= ShowName;
+            weapon.WeaponChanged -= ShowName;
+            scope.SetActive(false);
         }
 
         private void Start()
@@ -59,6 +64,12 @@ namespace NightHawkKiller.UI
             reloadRing.fillAmount = weapon.Weapon.ReloadProgress;
             hitMarker.alpha = Mathf.MoveTowards(hitMarker.alpha, 0f, dt * 5f);
 
+            bool scoped = weaponView.ThroughScope;
+            if (scope.activeSelf != scoped)
+            {
+                scope.SetActive(scoped);
+                foreach (RectTransform line in crosshair) line.gameObject.SetActive(!scoped);
+            }
             float rest = player.IsAiming ? 6f : 14f + player.PlanarSpeed * 2.5f;
             _spread = Mathf.Lerp(_spread, rest, 1f - Mathf.Exp(-14f * dt));
             crosshair[0].anchoredPosition = new Vector2(0f, _spread);

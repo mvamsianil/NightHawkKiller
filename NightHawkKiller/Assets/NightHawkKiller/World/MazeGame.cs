@@ -8,6 +8,9 @@ namespace NightHawkKiller.World
 {
     public enum GameMode { Menu, Playing, Paused }
 
+    /// <summary>Which button stopped the game, so the right question can be asked.</summary>
+    public enum PauseReason { Pause, Restart, Exit }
+
     /// <summary>
     /// Runs the levels: ten ninjas, three lives, and an exit that opens only when all ten are down.
     /// Progress is saved at every step, so a level can be left at any moment and finished later.
@@ -18,7 +21,11 @@ namespace NightHawkKiller.World
         private const float ProtectSeconds = 3f;
 
         [SerializeField] private TextAsset library;
-        [SerializeField] private MazeMaterials materials;
+        [Tooltip("One for each theme")]
+        [SerializeField] private SceneryDefinition[] scenery;
+        [SerializeField] private Light sun;
+        [SerializeField] private PickupField pickups;
+        [SerializeField] private AimAssist assist;
         [SerializeField] private PlayerController player;
         [SerializeField] private Camera view;
         [SerializeField] private PlayerHealth health;
@@ -32,6 +39,7 @@ namespace NightHawkKiller.World
         [SerializeField] private MenuStage stage;
 
         private readonly HashSet<int> _visited = new HashSet<int>();
+        private readonly HashSet<int> _collected = new HashSet<int>();
         private float _downFor;
 
         public LayoutLibrary Library { get; private set; }
@@ -41,6 +49,12 @@ namespace NightHawkKiller.World
         public MissionPlan Plan { get; private set; }
         public MissionFlow Flow { get; private set; }
         public BuiltMaze Maze { get; private set; }
+        public SceneryDefinition Scenery { get; private set; }
+        public PauseReason Reason { get; private set; }
+        /// <summary>Medical kits in the bag, ready to use.</summary>
+        public int Medkits { get; private set; }
+        public PickupField Pickups => pickups;
+        public PlayerController Player => player;
         public MazeExit Exit => exit;
         public NinjaSquad Squad => squad;
         public float Seconds { get; private set; }
@@ -48,12 +62,15 @@ namespace NightHawkKiller.World
         /// <summary>Raised when the level or anything about the mission changes.</summary>
         public event Action Changed;
         public event Action ModeChanged;
+        public event Action<PickupField.Item> PickedUp;
+        public event Action Healed;
 
         private void Awake()
         {
             Library = LayoutLibrary.Parse(library.text);
             Progress = SaveStore.Load();
-            ApplySound();
+            ApplySettings();
+            pickups.Taken += OnTaken;
             squad.Defeated += OnNinjaDefeated;
             health.Died += OnDied;
             health.Hurt += _ => sounds.PlayHurt();
@@ -84,9 +101,10 @@ namespace NightHawkKiller.World
             Load(Campaign.Create(Level, Library), Progress.mission);
         }
 
-        public void Pause()
+        public void Pause(PauseReason reason = PauseReason.Pause)
         {
             if (Mode != GameMode.Playing || Flow.IsOver) return;
+            Reason = reason;
             SaveMission();
             SetMode(GameMode.Paused);
         }
@@ -104,8 +122,6 @@ namespace NightHawkKiller.World
             GoTo(Level + 1);
         }
 
-        public void NextLevel() => GoTo(Level + 1);
-
         private void GoTo(int level)
         {
             Progress.hasMission = false;
@@ -120,6 +136,9 @@ namespace NightHawkKiller.World
             else SaveStore.Save(Progress);
             RemoveMaze();
             squad.Withdraw();
+            pickups.Clear();
+            sounds.Leave();
+            Look(Theme.Fortress);
             player.Frozen = true;
             SetMode(GameMode.Menu);
         }
@@ -128,11 +147,29 @@ namespace NightHawkKiller.World
         {
             Progress.volume = Mathf.Clamp(volume, 0, 10);
             Progress.muted = muted;
-            ApplySound();
+            ApplySettings();
             SaveStore.Save(Progress);
         }
 
-        private void ApplySound() => AudioListener.volume = Progress.muted ? 0f : Progress.volume / 10f;
+        public void SetControls(int sensitivity, bool aimAssist)
+        {
+            Progress.sensitivity = Mathf.Clamp(sensitivity, 1, 10);
+            Progress.aimAssist = aimAssist;
+            ApplySettings();
+            SaveStore.Save(Progress);
+        }
+
+        private void ApplySettings()
+        {
+            AudioListener.volume = Progress.muted ? 0f : Progress.volume / 10f;
+            assist.enabled = Progress.aimAssist;
+        }
+
+        private void Look(Theme theme)
+        {
+            Scenery = Array.Find(scenery, s => s.Theme == theme);
+            Scenery.Light(sun, view);
+        }
 
         private void SetMode(GameMode mode)
         {
@@ -162,11 +199,10 @@ namespace NightHawkKiller.World
                 bool down = Flow.State == MissionState.Respawning;
                 s.health = down ? PlayerHealth.Max : health.Health;
                 s.damageTaken = health.DamageTaken;
-                s.magazine = weapon.Weapon.Magazine;
-                s.reserve = weapon.Weapon.Reserve;
-                s.shotsFired = weapon.ShotsFired;
-                s.shotsHit = weapon.ShotsHit;
-                s.silenced = weapon.Silenced;
+                weapon.WriteTo(s);
+                s.medkits = Medkits;
+                s.collected.Clear();
+                s.collected.AddRange(_collected);
                 s.seconds = Seconds;
                 s.cell = down ? Plan.Entrance : Maze.CellAt(player.transform.position);
                 s.yaw = player.Yaw;
@@ -185,9 +221,16 @@ namespace NightHawkKiller.World
             Flow.Changed += OnFlowChanged;
             Seconds = saved?.seconds ?? 0f;
             _visited.Clear();
-            Maze = BuiltMaze.Build(plan, materials);
+            Look(plan.Theme);
+            Maze = BuiltMaze.Build(plan, Scenery);
+            NinjaSounds.Walk(Scenery.Footsteps);
+            sounds.Enter(Scenery.Footsteps, Scenery.Ambience);
+            Medkits = saved?.medkits ?? 0;
+            _collected.Clear();
+            if (saved != null) _collected.UnionWith(saved.collected);
+            pickups.Place(plan, Maze, _collected);
             impacts.Clear();
-            lanterns.Use(Maze.Lanterns);
+            lanterns.Use(Maze.Lanterns, Scenery);
             exit.Place(Maze.Center(plan.Exit));
             exit.SetOpen(Flow.State == MissionState.ExitActive);
 
@@ -205,7 +248,7 @@ namespace NightHawkKiller.World
                 if (saved.cell >= 0 && saved.cell < plan.Maze.Count && !plan.Maze.IsSolid(saved.cell)) (cell, yaw) = (saved.cell, saved.yaw);
             }
             PlacePlayer(cell, yaw);
-            squad.Deploy(plan, Maze, Flow);
+            squad.Deploy(plan, Maze, Flow, Scenery.Dark);
             Physics.SyncTransforms();
             Debug.Log("[Maze] Level " + Level + " " + plan.Id + " " + plan.Entry.Family);
             SetMode(GameMode.Playing);
@@ -229,9 +272,9 @@ namespace NightHawkKiller.World
         private void Update()
         {
             if (Mode != GameMode.Playing) return;
-            if (input.PausePressed)
+            if (input.PausePressed || input.RestartPressed || input.ExitPressed)
             {
-                Pause();
+                Pause(input.RestartPressed ? PauseReason.Restart : input.ExitPressed ? PauseReason.Exit : PauseReason.Pause);
                 return;
             }
 
@@ -239,8 +282,34 @@ namespace NightHawkKiller.World
             if (Flow.State == MissionState.Respawning && (_downFor += Time.deltaTime) >= DownSeconds) Respawn();
             if (!Flow.IsPlaying) return;
             Seconds += Time.deltaTime;
+            pickups.Follow(player.transform.position, Time.deltaTime);
+            if (input.HealPressed) UseMedkit();
             _visited.Add(Maze.CellAt(player.transform.position));
             if (exit.IsOpen && exit.Contains(player.transform.position)) Flow.ReachExit();
+        }
+
+        private void OnTaken(PickupField.Item item)
+        {
+            _collected.Add(item.Cell);
+            switch (item.Kind)
+            {
+                case PickupKind.Weapon: weapon.Collect(item.Weapon); break;
+                case PickupKind.Ammo: weapon.CollectAmmo(); break;
+                case PickupKind.Medkit: Medkits++; break;
+            }
+            sounds.PlayPickup();
+            SaveMission();
+            PickedUp?.Invoke(item);
+        }
+
+        /// <summary>Back to full health. A kit is never wasted on a player who is not hurt.</summary>
+        public void UseMedkit()
+        {
+            if (Medkits == 0 || !Flow.IsPlaying || !health.Heal()) return;
+            Medkits--;
+            sounds.PlayHeal();
+            SaveMission();
+            Healed?.Invoke();
         }
 
         private void OnNinjaDefeated(Ninja ninja)
@@ -278,7 +347,7 @@ namespace NightHawkKiller.World
             while (!Plan.Maze.Linked(cell, dir)) dir++;
             health.Revive(ProtectSeconds);
             PlacePlayer(cell, dir * 90f);
-            if (weapon.Weapon.Reserve + weapon.Weapon.Magazine < 24) weapon.AddReserve(24 - weapon.Weapon.Reserve - weapon.Weapon.Magazine);
+            weapon.EnsurePistolRounds(24);
             squad.LoseTrack();
             Flow.Respawned();
         }

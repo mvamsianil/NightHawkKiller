@@ -10,7 +10,7 @@ namespace NightHawkKiller.Gameplay
 
         private void Update()
         {
-            if (weapon.Weapon.IsDry) weapon.AddReserve(resupply);
+            if (weapon.AllDry) weapon.EnsurePistolRounds(resupply);
         }
     }
 }

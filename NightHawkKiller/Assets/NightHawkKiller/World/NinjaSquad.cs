@@ -15,6 +15,8 @@ namespace NightHawkKiller.World
         [SerializeField] private Ninja[] ninjas;
         [Tooltip("Scout, Ambush, Hunter, Elite")]
         [SerializeField] private Material[] outfits;
+        [Tooltip("In the same order")]
+        [SerializeField] private Mesh[] bodies;
         [SerializeField] private PlayerController player;
         [SerializeField] private PlayerHealth health;
         [SerializeField] private WeaponController weapon;
@@ -25,6 +27,7 @@ namespace NightHawkKiller.World
         private SquadBoard _board;
         private int[] _fromPlayer, _queue;
         private bool[] _lit;
+        private bool _shadesHide;
         private float _noiseIn;
         private float _quiet;
         private float _huntIn;
@@ -56,8 +59,9 @@ namespace NightHawkKiller.World
         private void OnEnable() => weapon.Fired += OnShot;
         private void OnDisable() => weapon.Fired -= OnShot;
 
-        public void Deploy(MissionPlan plan, BuiltMaze maze, MissionFlow flow)
+        public void Deploy(MissionPlan plan, BuiltMaze maze, MissionFlow flow, bool shadesHide)
         {
+            _shadesHide = shadesHide;
             if (ninjas.Length != plan.Spawns.Count) throw new InvalidOperationException("Ninja count does not match the plan.");
             Maze = maze;
             _board = new SquadBoard(plan.Maze, DifficultyRules.For(plan.Difficulty));
@@ -78,7 +82,7 @@ namespace NightHawkKiller.World
             {
                 NinjaStats stats = NinjaStats.For(plan.Kinds[i]);
                 var brain = new NinjaBrain(stats, _board, plan.Spawns[i], plan.PatrolEnds[i], Rng.Stream(plan.Seed, 1000u + (uint)i));
-                ninjas[i].Appear(i, this, brain, Post(plan, i), outfits[(int)stats.Kind]);
+                ninjas[i].Appear(i, this, brain, Post(plan, i), outfits[(int)stats.Kind], bodies[(int)stats.Kind]);
                 if (!flow.IsDefeated(i)) continue;
                 brain.Defeat();
                 ninjas[i].Disappear();
@@ -106,7 +110,7 @@ namespace NightHawkKiller.World
                 Maze.Maze.Distances(cell, _fromPlayer, _queue);
             }
             PlayerVisibility = (player.IsCrouching ? 0.6f : player.IsSprinting ? 1.3f : player.PlanarSpeed < 0.3f ? 0.85f : 1f)
-                * (_lit[cell] ? 1.2f : 0.9f);
+                * (!_shadesHide ? 1f : _lit[cell] ? 1.2f : 0.9f);
 
             if (!PlayerCanBeSeen) return;
             Footsteps(dt);

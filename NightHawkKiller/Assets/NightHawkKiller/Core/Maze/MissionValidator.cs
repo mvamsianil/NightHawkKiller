@@ -71,6 +71,11 @@ namespace NightHawkKiller.Core
             foreach (int cell in plan.WeaponPickups) if (!Reachable(cell) || !used.Add(cell)) return "bad weapon position";
             foreach (int cell in plan.AmmoPickups) if (!Reachable(cell) || !used.Add(cell)) return "bad ammo position";
 
+            if (plan.WeaponKinds.Count != plan.WeaponPickups.Count) return "unknown weapon";
+            if (new HashSet<WeaponKind>(plan.WeaponKinds).Count != plan.WeaponKinds.Count) return "same weapon twice";
+            if (plan.Medkits.Count != MissionPlan.MedkitCount) return "wrong number of medkits";
+            foreach (int cell in plan.Medkits) if (!Reachable(cell) || !used.Add(cell)) return "bad medkit position";
+
             // Obstacle sizes leave at least 2.4 m clear, provided these placement rules hold.
             var crates = new HashSet<int>();
             foreach (Obstacle obstacle in plan.Obstacles)

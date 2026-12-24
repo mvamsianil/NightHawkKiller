@@ -152,14 +152,14 @@ namespace NightHawkKiller.Tests
         public IEnumerator Reload_TakesTime_ThenRefills()
         {
             yield return Tap(1, Button(TouchControl.Fire).ScreenCenter);
-            Assert.AreEqual(11, _weapon.Weapon.Magazine);
+            Assert.AreEqual(14, _weapon.Weapon.Magazine);
             yield return Tap(1, Button(TouchControl.Reload).ScreenCenter);
             Assert.IsTrue(_weapon.Weapon.IsReloading);
             yield return new WaitForSeconds(0.8f);
-            Assert.AreEqual(11, _weapon.Weapon.Magazine);
+            Assert.AreEqual(14, _weapon.Weapon.Magazine);
             yield return new WaitForSeconds(0.9f);
-            Assert.AreEqual(12, _weapon.Weapon.Magazine);
-            Assert.AreEqual(47, _weapon.Weapon.Reserve);
+            Assert.AreEqual(15, _weapon.Weapon.Magazine);
+            Assert.AreEqual(44, _weapon.Weapon.Reserve);
         }
 
         [UnityTest]
@@ -174,6 +174,19 @@ namespace NightHawkKiller.Tests
             Physics.SyncTransforms();
             yield return Tap(1, crouch);
             Assert.IsTrue(_player.IsCrouching, "must stay down with no headroom");
+        }
+
+        [UnityTest]
+        public IEnumerator DoubleTap_Jumps_ButNeverOverAWallOrOntoCover()
+        {
+            Vector2 crouch = Button(TouchControl.Crouch).ScreenCenter;
+            yield return Tap(1, crouch);
+            yield return Tap(1, crouch);
+            float top = 0f, until = Time.time + 1.2f;
+            while (Time.time < until) { top = Mathf.Max(top, _player.transform.position.y); yield return null; }
+            Assert.That(top, Is.InRange(0.45f, 0.75f));
+            Assert.IsTrue(_player.IsGrounded);
+            Assert.IsFalse(_player.IsCrouching, "a jump ends standing");
         }
 
         [UnityTest]

@@ -59,17 +59,16 @@ namespace NightHawkKiller.Editor
             AssetDatabase.Refresh();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CreateAssets();
-            _figure = null;
             NameNinjaLayer();
-            BuildLighting();
+            LoadNinjas();
+            Light sun = BuildLighting();
 
             var root = new GameObject("MazeGame");
             var game = root.AddComponent<MazeGame>();
             Set(game, "library", AssetDatabase.LoadAssetAtPath<TextAsset>(LibraryPath));
-            Set(game, "materials.wall", Textured("MazeStone", new Color(0.5f, 0.52f, 0.57f), 0.18f, 0.5f, 4, 2, 11));
-            Set(game, "materials.floor", Textured("MazeFloor", new Color(0.3f, 0.31f, 0.34f), 0.3f, 0.5f, 2, 2, 23));
-            Set(game, "materials.trim", Textured("MazeWood", new Color(0.42f, 0.25f, 0.15f), 0.22f, 0.8f, 8, 1, 37));
-            Set(game, "materials.lamp", _lamp);
+            SetArray(game, "scenery", BuildScenery());
+            Set(game, "sun", sun);
+            Set(game, "pickups", BuildPickups());
             Set(game, "exit", ExitGate());
             Set(game, "lanterns", Lights(root));
             Set(game, "stage", BuildStage());
@@ -172,19 +171,25 @@ namespace NightHawkKiller.Editor
         private static void BuildMazeHud(MazeGame game, GameObject canvas, Transform safe, PlayerHealth health,
             WeaponController weapon, Transform view, List<UnityEngine.Object> buttons)
         {
-            Text objective = Label("Objective", safe, "", 40, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(800f, 56f));
+            Text objective = Label("Objective", safe, "", 34, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(560f, 50f));
             Text message = Label("Message", safe, "", 34, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(1000f, 50f));
-            Text id = Label("MazeId", safe, "", 28, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(88f, -176f), new Vector2(520f, 60f));
+            Text notice = Label("Notice", safe, "", 32, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1100f, 90f));
 
-            // Health bar and lives, top left.
-            Image back = Picture("HealthBack", safe, null, new Color(0.05f, 0.06f, 0.09f, 0.7f), new Vector2(0f, 1f), new Vector2(250f, -98f), new Vector2(330f, 26f));
-            Image fill = Picture("HealthFill", back.transform, _white, Paper, Half, Vector2.zero, new Vector2(322f, 18f));
+            // Top right: pause, restart and exit in the corner, with the status beside them.
+            buttons.Add(IconButton("Exit", CrossIcon(), safe, TouchControl.Exit, new Vector2(-85f, -85f)));
+            buttons.Add(IconButton("Restart", RestartIcon(), safe, TouchControl.Restart, new Vector2(-205f, -85f)));
+            buttons.Add(IconButton("Pause", PauseIcon(), safe, TouchControl.Pause, new Vector2(-325f, -85f)));
+            Text id = Label("MazeId", safe, "", 24, TextAnchor.UpperRight, Vector2.one, new Vector2(-405f, -102f), new Vector2(420f, 60f));
+
+            Image back = Picture("HealthBack", safe, null, new Color(0.05f, 0.06f, 0.09f, 0.7f), Vector2.one, new Vector2(-515f, -52f), new Vector2(220f, 24f));
+            Image fill = Picture("HealthFill", back.transform, _white, Paper, Half, Vector2.zero, new Vector2(212f, 16f));
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
-            Text healthText = Label("Health", safe, "100", 44, TextAnchor.MiddleLeft, new Vector2(0f, 1f), new Vector2(430f, -72f), new Vector2(120f, 52f));
+            Text healthText = Label("Health", safe, "100", 36, TextAnchor.MiddleRight, Vector2.one, new Vector2(-636f, -29f), new Vector2(90f, 46f));
             var lives = new UnityEngine.Object[MissionFlow.StartingLives];
             for (int i = 0; i < lives.Length; i++)
-                lives[i] = Picture("Life", safe, _disc, Color.white, new Vector2(0f, 1f), new Vector2(102f + i * 44f, -146f), Vector2.one * 30f);
+                lives[i] = Picture("Life", safe, _disc, Color.white, Vector2.one, new Vector2(-615f + i * 34f, -84f), Vector2.one * 22f);
+            BuildMap(game, safe);
 
             // Direction arcs around the crosshair.
             RectTransform compass = Rect("Arcs", canvas.transform, Half, Half, Vector2.zero, Vector2.zero);
@@ -216,85 +221,61 @@ namespace NightHawkKiller.Editor
             SetArray(hud, "arcs", arcs);
             Set(hud, "silentKill", silent);
             buttons.Add(Button("SILENCER", safe, TouchControl.Silencer, new Vector2(1f, 0f), new Vector2(-480f, 356f), 160f, false));
-            buttons.Add(Button("II", safe, TouchControl.Pause, Vector2.one, new Vector2(-110f, -110f), 120f, false));
+            buttons.Add(Button("SWITCH\nGUN", safe, TouchControl.Switch, new Vector2(1f, 0f), new Vector2(-645f, 250f), 136f, false));
+            TouchButton heal = Button("HEAL", safe, TouchControl.Heal, new Vector2(1f, 0f), new Vector2(-300f, 482f), 136f, false);
+            buttons.Add(heal);
+            Set(hud, "healLabel", heal.GetComponentInChildren<Text>());
+            Set(hud, "healButton", heal.gameObject.AddComponent<CanvasGroup>());
+            Set(hud, "notice", notice);
         }
 
-        // Block and plank textures: height first, then colour and surface detail from it.
-
-        private static Material Textured(string name, Color tint, float smoothness, float tilesPerMetre, int rows, int perRow, int seed)
+        private static void BuildMap(MazeGame game, Transform safe)
         {
-            const int size = 512;
-            var random = new System.Random(seed);
-            var shade = new float[rows * perRow];
-            for (int i = 0; i < shade.Length; i++) shade[i] = 0.78f + 0.22f * (float)random.NextDouble();
-
-            var height = new float[size * size];
-            var color = new Color[size * size];
-            float joint = 0.022f * size / Mathf.Max(1f, rows / 4f);
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
+            Image frame = Picture("Map", safe, null, new Color(0.03f, 0.04f, 0.07f, 0.55f), new Vector2(0f, 1f), new Vector2(200f, -182f), Vector2.one * 320f);
+            var map = Rect("Maze", frame.transform, Half, Half, Vector2.zero, Vector2.one * 300f).gameObject.AddComponent<RawImage>();
+            map.raycastTarget = false;
+            RectTransform Mark(string name, Sprite sprite, Color color, float size) =>
+                Picture(name, frame.transform, sprite, color, Half, Vector2.zero, Vector2.one * size).rectTransform;
+            UnityEngine.Object[] Marks(int count, string name, Sprite sprite, Color color, float size)
             {
-                float blockHeight = size / (float)rows, blockWidth = size / (float)perRow;
-                int row = (int)(y / blockHeight);
-                float shifted = (x + (row & 1) * blockWidth * 0.5f) % size;
-                int column = (int)(shifted / blockWidth);
-                float inY = y % blockHeight, inX = shifted % blockWidth;
-                float edge = Mathf.Min(Mathf.Min(inX, blockWidth - inX), Mathf.Min(inY, blockHeight - inY));
-                float rough = TileNoise(x, y, size, 8, seed) * 0.5f + TileNoise(x, y, size, 32, seed + 1) * 0.3f
-                    + TileNoise(x, y, size, 128, seed + 2) * 0.2f;
-                float raised = Mathf.SmoothStep(0f, 1f, (edge + (rough - 0.5f) * joint) / joint);
-                height[y * size + x] = raised * (0.75f + rough * 0.25f);
-                float value = Mathf.Lerp(0.32f, shade[row * perRow + column] * (0.72f + rough * 0.4f), raised);
-                color[y * size + x] = new Color(value, value, value, 1f);
+                var marks = new UnityEngine.Object[count];
+                for (int i = 0; i < count; i++) marks[i] = Mark(name, sprite, color, size);
+                return marks;
             }
 
-            var normal = new Color[size * size];
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                float dx = height[y * size + (x + 1) % size] - height[y * size + (x + size - 1) % size];
-                float dy = height[(y + 1) % size * size + x] - height[(y + size - 1) % size * size + x];
-                Vector3 n = new Vector3(-dx * 3f, -dy * 3f, 1f).normalized;
-                normal[y * size + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f);
-            }
-
-            Texture2D albedo = SaveTexture(name + "_Color", size, color, TextureImporterType.Default);
-            Texture2D bump = SaveTexture(name + "_Normal", size, normal, TextureImporterType.NormalMap);
-            return SaveMaterial(name, "Universal Render Pipeline/Lit", m =>
-            {
-                m.SetColor("_BaseColor", tint);
-                m.SetFloat("_Smoothness", smoothness);
-                m.SetTexture("_BaseMap", albedo);
-                m.SetTextureScale("_BaseMap", Vector2.one * tilesPerMetre);
-                m.SetTexture("_BumpMap", bump);
-                m.EnableKeyword("_NORMALMAP");
-            });
+            Sprite cross = Shape("Cross", (x, y) => Mathf.Abs(x) < 0.32f || Mathf.Abs(y) < 0.32f ? 1f : 0f);
+            Sprite diamond = Shape("Diamond", (x, y) => Mathf.Clamp01((0.95f - Mathf.Abs(x) - Mathf.Abs(y)) * 30f));
+            Sprite arrow = Shape("Arrow", (x, y) => y > -0.8f + Mathf.Max(0f, 0.5f - Mathf.Abs(x)) * 0.9f && Mathf.Abs(x) < (0.95f - y) * 0.42f ? 1f : 0f);
+            var mini = frame.gameObject.AddComponent<MiniMap>();
+            Set(mini, "game", game);
+            Set(mini, "map", map);
+            Set(mini, "exit", Mark("Exit", _ring, new Color(0.3f, 1f, 0.55f), 24f));
+            SetArray(mini, "weapons", Marks(MissionPlan.WeaponCount, "Weapon", diamond, new Color(1f, 0.76f, 0.25f), 18f));
+            SetArray(mini, "medkits", Marks(MissionPlan.MedkitCount, "Medkit", cross, Color.white, 16f));
+            SetArray(mini, "ninjas", Marks(MissionPlan.EnemyCount, "Ninja", _disc, new Color(1f, 0.22f, 0.16f), 15f));
+            Set(mini, "player", Mark("Player", arrow, new Color(0.35f, 0.85f, 1f), 28f));
         }
 
-        private static float TileNoise(int x, int y, int size, int cells, int seed)
-        {
-            float fx = x * cells / (float)size, fy = y * cells / (float)size;
-            int ix = (int)fx, iy = (int)fy;
-            float tx = Mathf.SmoothStep(0f, 1f, fx - ix), ty = Mathf.SmoothStep(0f, 1f, fy - iy);
-            float At(int cx, int cy) =>
-                (Rng.Mix(((ulong)seed << 40) | ((ulong)(cy % cells) << 20) | (uint)(cx % cells)) & 0xFFFF) / 65535f;
-            return Mathf.Lerp(Mathf.Lerp(At(ix, iy), At(ix + 1, iy), tx), Mathf.Lerp(At(ix, iy + 1), At(ix + 1, iy + 1), tx), ty);
-        }
+        private static Sprite PauseIcon() => Shape("IconPause", (x, y) => Mathf.Abs(y) < 0.62f && Mathf.Abs(x) > 0.16f && Mathf.Abs(x) < 0.48f ? 1f : 0f);
 
-        private static Texture2D SaveTexture(string name, int size, Color[] pixels, TextureImporterType type)
+        private static Sprite CrossIcon() => Shape("IconExit", (x, y) =>
+            Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) < 0.58f ? Mathf.Clamp01((0.15f - Mathf.Abs(Mathf.Abs(x) - Mathf.Abs(y))) * 30f) : 0f);
+
+        /// <summary>An open circle ending in an arrowhead.</summary>
+        private static Sprite RestartIcon() => Shape("IconRestart", (x, y) =>
         {
-            string path = $"{Generated}/{name}.png";
-            var texture = new Texture2D(size, size, TextureFormat.RGB24, false);
-            texture.SetPixels(pixels);
-            File.WriteAllBytes(path, texture.EncodeToPNG());
-            UnityEngine.Object.DestroyImmediate(texture);
-            AssetDatabase.ImportAsset(path);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.textureType = type;
-            importer.wrapMode = TextureWrapMode.Repeat;
-            importer.anisoLevel = 4;
-            importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            float angle = Mathf.Atan2(x, y) * Mathf.Rad2Deg, distance = Mathf.Sqrt(x * x + y * y);
+            float ring = angle > 50f || angle < -8f ? Mathf.Clamp01((0.1f - Mathf.Abs(distance - 0.5f)) * 30f) : 0f;
+            float along = x + 0.1f, across = Mathf.Abs(y - 0.5f);
+            return Mathf.Max(ring, along > 0f && across < (0.42f - along) * 0.75f ? 1f : 0f);
+        });
+
+        private static TouchButton IconButton(string name, Sprite icon, Transform parent, TouchControl control, Vector2 position)
+        {
+            TouchButton button = Button("", parent, control, Vector2.one, position, 104f, false);
+            button.name = name;
+            Picture("Icon", button.transform, icon, Paper, Half, Vector2.zero, Vector2.one * 66f);
+            return button;
         }
     }
 }

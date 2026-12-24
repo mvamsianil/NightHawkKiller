@@ -12,16 +12,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8714041e323312e45aa253feb33ad725, type: 3}
   m_Name: Pistol
   m_EditorClassIdentifier: NightHawkKiller.Gameplay::NightHawkKiller.Gameplay.WeaponDefinition
-  displayName: Pistol
+  displayName: Beretta M9
   damage: 25
   roundsPerMinute: 300
-  magazineSize: 12
+  magazineSize: 15
   reloadSeconds: 1.4
   effectiveRange: 25
   headshotMultiplier: 2
   automatic: 0
-  startingReserve: 48
+  startingReserve: 45
+  pellets: 1
+  takesSilencer: 1
   hipSpread: 1.2
   aimSpread: 0.25
   recoilPitch: 1.6
   recoilYaw: 0.5
+  aimFov: 46
+  scoped: 0
+  shots:
+  - {fileID: 8300000, guid: deca0d79706307e41a7cb0632bce30e7, type: 3}
+  - {fileID: 8300000, guid: 2d4a93218c5d9e641a0af5eb6b835fc1, type: 3}
+  reload: {fileID: 8300000, guid: 0e81c64c7e12b5e47915fd3f6cdd7f37, type: 3}

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8714041e323312e45aa253feb33ad725, type: 3}
+  m_Name: Uzi
+  m_EditorClassIdentifier: NightHawkKiller.Gameplay::NightHawkKiller.Gameplay.WeaponDefinition
+  displayName: Uzi
+  damage: 17
+  roundsPerMinute: 600
+  magazineSize: 32
+  reloadSeconds: 2
+  effectiveRange: 18
+  headshotMultiplier: 2
+  automatic: 1
+  startingReserve: 64
+  pellets: 1
+  takesSilencer: 1
+  hipSpread: 2.2
+  aimSpread: 0.7
+  recoilPitch: 0.75
+  recoilYaw: 0.5
+  aimFov: 46
+  scoped: 0
+  shots:
+  - {fileID: 8300000, guid: c879ce745a9a0ff4390c32af0898d1a7, type: 3}
+  - {fileID: 8300000, guid: bc503767b73ae5a4cab8489310830903, type: 3}
+  reload: {fileID: 8300000, guid: 0e81c64c7e12b5e47915fd3f6cdd7f37, type: 3}

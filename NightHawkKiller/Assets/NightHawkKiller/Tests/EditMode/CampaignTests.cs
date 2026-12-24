@@ -22,6 +22,8 @@ namespace NightHawkKiller.Tests
                 Assert.IsTrue(layouts.Add(plan.Entry.Number), "layout repeated at level " + level);
                 Assert.GreaterOrEqual(plan.Difficulty, hardest);
                 hardest = plan.Difficulty;
+                Assert.AreNotEqual(plan.Theme, Campaign.ThemeOf(level + 1), "the next level must look different");
+                StringAssert.Contains($"-T{(int)plan.Theme:00}-", plan.Id);
                 Assert.AreEqual(plan.Id, Campaign.Create(level, library).Id);
             }
             Assert.AreEqual(Difficulty.Expert, hardest);
@@ -56,6 +58,32 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(new[] { 3 }, progress.skipped);
             Assert.AreEqual(new[] { 4 }, progress.mission.defeated);
             Assert.IsFalse(progress.hasMission);
+        }
+
+        [Test]
+        public void SaveFromVersion2OfTheGame_StillLoads()
+        {
+            var progress = JsonUtility.FromJson<GameProgress>("{\"version\":1,\"currentLevel\":3,\"unlocked\":3,\"volume\":7,"
+                + "\"hasMission\":true,\"mission\":{\"level\":3,\"lives\":2,\"health\":60,\"magazine\":5,\"reserve\":17}}");
+            progress.Repair();
+            Assert.IsTrue(progress.hasMission);
+            Assert.AreEqual(5, progress.mission.magazine);
+            Assert.AreEqual(17, progress.mission.reserve);
+            Assert.IsEmpty(progress.mission.weapons);
+            Assert.AreEqual(5, progress.sensitivity);
+            Assert.IsTrue(progress.aimAssist);
+        }
+
+        [Test]
+        public void Repair_DropsImpossibleWeaponsAndMedkits()
+        {
+            var progress = new GameProgress { mission = new MissionSnapshot { medkits = 40, equipped = 12, collected = null } };
+            progress.mission.weapons.Add(new CarriedWeapon { kind = 9 });
+            progress.mission.weapons.Add(new CarriedWeapon { kind = 1, magazine = 4, reserve = 8 });
+            progress.Repair();
+            Assert.AreEqual(1, progress.mission.weapons.Count);
+            Assert.AreEqual(MissionPlan.MedkitCount, progress.mission.medkits);
+            Assert.IsNotNull(progress.mission.collected);
         }
 
         [Test]

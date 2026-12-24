@@ -7,10 +7,12 @@ using UnityEngine.UI;
 
 namespace NightHawkKiller.UI
 {
-    /// <summary>Every screen outside the action: main menu, levels, sound, pause, results and leaving the game.</summary>
+    /// <summary>Every screen outside the action: home, levels, settings, developer, privacy, pause, results and leaving.</summary>
     public sealed class MenuController : MonoBehaviour
     {
-        public enum Screens { None, Main, Levels, Sound, Pause, Result, Exit }
+        public enum Screens { None, Main, Levels, Settings, Pause, Result, Exit, Developer, Privacy, Confirm }
+
+        private const float HomeAfterSeconds = 12f;
 
         private static readonly Color Paper = new Color(0.96f, 0.93f, 0.86f);
         private static readonly Color Ink = new Color(0.09f, 0.1f, 0.14f, 0.92f);
@@ -26,7 +28,8 @@ namespace NightHawkKiller.UI
         [SerializeField] private GameObject[] panels;
         [SerializeField] private Text mainLevel, mainProgress;
         [SerializeField] private Text levelsHint;
-        [SerializeField] private Text soundLevel;
+        [SerializeField] private Text soundLevel, lookLevel;
+        [SerializeField] private Text confirmTitle, confirmInfo;
         [SerializeField] private Text pauseTitle, pauseInfo;
         [SerializeField] private Text resultTitle, resultInfo;
 
@@ -36,6 +39,7 @@ namespace NightHawkKiller.UI
 
         private MenuButton[] _buttons;
         private Screens _below;
+        private float _homeIn;
 
         public Screens Current { get; private set; }
 
@@ -65,7 +69,8 @@ namespace NightHawkKiller.UI
             {
                 case Screens.None: game.Pause(); break;
                 case Screens.Main: Open(Screens.Exit); break;
-                case Screens.Pause: game.Continue(); break;
+                case Screens.Pause:
+                case Screens.Confirm: game.Continue(); break;
                 case Screens.Result: game.ShowMenu(); break;
                 default: Open(_below); break;
             }
@@ -75,7 +80,8 @@ namespace NightHawkKiller.UI
         {
             hud.SetActive(game.Mode == GameMode.Playing);
             controls.enabled = game.Mode == GameMode.Playing;
-            Open(game.Mode == GameMode.Menu ? Screens.Main : game.Mode == GameMode.Paused ? Screens.Pause : Screens.None);
+            Open(game.Mode == GameMode.Menu ? Screens.Main : game.Mode == GameMode.Playing ? Screens.None
+                : game.Reason == PauseReason.Pause ? Screens.Pause : Screens.Confirm);
         }
 
         private void OnMissionChanged()
@@ -83,8 +89,21 @@ namespace NightHawkKiller.UI
             if (!game.Flow.IsOver) return;
             controls.enabled = false;
             hud.SetActive(false);
+            _homeIn = HomeAfterSeconds;
             Open(Screens.Result);
         }
+
+        /// <summary>After a win the game goes home by itself.</summary>
+        private void Update()
+        {
+            if (Current != Screens.Result || !Won) return;
+            int before = Mathf.CeilToInt(_homeIn);
+            _homeIn -= Time.unscaledDeltaTime;
+            if (_homeIn <= 0f) game.ShowMenu();
+            else if (Mathf.CeilToInt(_homeIn) != before) Refresh();
+        }
+
+        private bool Won => game.Flow != null && game.Flow.State == MissionState.Victory;
 
         private void Open(Screens screen)
         {
@@ -108,7 +127,16 @@ namespace NightHawkKiller.UI
                     if (game.Progress.hasMission && game.Progress.mission.level == button.Level) game.ResumeSaved();
                     else game.PlayLevel(button.Level);
                     break;
-                case MenuAction.Sound: Open(Screens.Sound); break;
+                case MenuAction.Settings: Open(Screens.Settings); break;
+                case MenuAction.Developer: Open(Screens.Developer); break;
+                case MenuAction.Privacy: Open(Screens.Privacy); break;
+                case MenuAction.SlowerLook: ChangeControls(-1, game.Progress.aimAssist); break;
+                case MenuAction.FasterLook: ChangeControls(1, game.Progress.aimAssist); break;
+                case MenuAction.AimAssist: ChangeControls(0, !game.Progress.aimAssist); break;
+                case MenuAction.Confirm:
+                    if (game.Reason == PauseReason.Restart) game.Retry();
+                    else game.ShowMenu();
+                    break;
                 case MenuAction.VolumeDown: ChangeVolume(-1); break;
                 case MenuAction.VolumeUp: ChangeVolume(1); break;
                 case MenuAction.Mute:
@@ -119,7 +147,6 @@ namespace NightHawkKiller.UI
                 case MenuAction.Continue: game.Continue(); break;
                 case MenuAction.Retry: game.Retry(); break;
                 case MenuAction.Skip: game.SkipLevel(); break;
-                case MenuAction.Next: game.NextLevel(); break;
                 case MenuAction.SaveAndQuit: game.ShowMenu(); break;
                 case MenuAction.Exit: Open(Screens.Exit); break;
                 case MenuAction.ExitConfirmed: Application.Quit(); break;
@@ -132,19 +159,29 @@ namespace NightHawkKiller.UI
             Refresh();
         }
 
+        private void ChangeControls(int step, bool aimAssist)
+        {
+            game.SetControls(game.Progress.sensitivity + step, aimAssist);
+            Refresh();
+        }
+
         private void Refresh()
         {
             GameProgress progress = game.Progress;
-            bool won = game.Flow != null && game.Flow.State == MissionState.Victory;
+            controls.Sensitivity = 0.4f + 0.12f * progress.sensitivity;
+            bool won = Won;
             bool last = game.Level >= Campaign.Levels;
             foreach (MenuButton button in _buttons)
             {
                 switch (button.Action)
                 {
-                    case MenuAction.Play: button.Label.text = (progress.hasMission ? "RESUME LEVEL " : "PLAY LEVEL ") + progress.currentLevel; break;
+                    case MenuAction.Play: button.Label.text = (progress.hasMission ? "RESUME MISSION " : "PLAY MISSION ") + progress.currentLevel; break;
                     case MenuAction.StartOver: button.gameObject.SetActive(progress.hasMission); break;
                     case MenuAction.Mute: button.Label.text = progress.muted ? "SOUND IS OFF" : "SOUND IS ON"; break;
-                    case MenuAction.Next: button.gameObject.SetActive(won && !last); break;
+                    case MenuAction.AimAssist: button.Label.text = progress.aimAssist ? "AIM HELP IS ON" : "AIM HELP IS OFF"; break;
+                    case MenuAction.SaveAndQuit:
+                        if (Current == Screens.Result) button.Label.text = won ? "HOME (" + Mathf.CeilToInt(_homeIn) + ")" : "HOME";
+                        break;
                     case MenuAction.Skip: button.gameObject.SetActive(!won && !last); break;
                     case MenuAction.Level:
                         bool open = progress.IsUnlocked(button.Level);
@@ -162,16 +199,20 @@ namespace NightHawkKiller.UI
             levelsHint.text = progress.hasMission
                 ? "LEVEL " + progress.mission.level + " IS SAVED IN THE MIDDLE. STARTING ANOTHER LEVEL REPLACES IT." : "";
             soundLevel.text = progress.muted ? "OFF" : progress.volume * 10 + "%";
+            lookLevel.text = progress.sensitivity.ToString();
+            bool restart = game.Reason == PauseReason.Restart;
+            confirmTitle.text = restart ? "RESTART THIS LEVEL?" : "LEAVE THIS LEVEL?";
+            confirmInfo.text = restart ? "ALL TEN NINJAS COME BACK, AND YOU START WITH THREE LIVES." : "YOUR PROGRESS IS SAVED. YOU CAN RESUME FROM THE HOME PAGE.";
             if (game.Flow == null || Current != Screens.Pause && Current != Screens.Result) return;
 
             string title = "LEVEL " + game.Level + " OF " + Campaign.Levels;
             pauseTitle.text = "PAUSED";
             pauseInfo.text = title + "   ·   " + game.Flow.Defeated + "/" + MissionPlan.EnemyCount + " NINJAS DOWN";
-            resultTitle.text = won ? "LEVEL " + game.Level + " COMPLETE" : "GAME OVER";
+            resultTitle.text = won ? "MISSION COMPLETE" : "GAME OVER";
             resultTitle.color = won ? new Color(0.45f, 1f, 0.65f) : new Color(0.95f, 0.25f, 0.16f);
             int seconds = Mathf.FloorToInt(game.Seconds);
             int accuracy = weapon.ShotsFired == 0 ? 0 : Mathf.RoundToInt(100f * weapon.ShotsHit / weapon.ShotsFired);
-            resultInfo.text = title + "\n\nNINJAS ELIMINATED   " + game.Flow.Defeated + "/" + MissionPlan.EnemyCount
+            resultInfo.text = (won ? "WELL DONE! YOU CLEARED LEVEL " + game.Level + " AND GOT OUT ALIVE." : title) + "\n\nNINJAS ELIMINATED   " + game.Flow.Defeated + "/" + MissionPlan.EnemyCount
                 + "\nTIME   " + seconds / 60 + ":" + (seconds % 60).ToString("00")
                 + "\nACCURACY   " + accuracy + "%     SHOTS   " + weapon.ShotsFired
                 + "\nLIVES LEFT   " + game.Flow.Lives + "     DAMAGE TAKEN   " + Mathf.RoundToInt(health.DamageTaken);

@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54d0085123832ef4b92e8d14d9c6041c, type: 3}
+  m_Name: SceneryFactory
+  m_EditorClassIdentifier: NightHawkKiller.World::NightHawkKiller.World.SceneryDefinition
+  theme: 13
+  title: Steel factory
+  wall: {fileID: 2100000, guid: 4bedb3d6ea711ef4588cd402e7f7f98c, type: 2}
+  trim: {fileID: 2100000, guid: 7cc6d8fa487291746a816fe5adee273c, type: 2}
+  floor: {fileID: 2100000, guid: 21ca92f5a8ad8494ebd441abecb5ecd4, type: 2}
+  ceiling: {fileID: 2100000, guid: 7cc6d8fa487291746a816fe5adee273c, type: 2}
+  ceilingHeight: 7
+  cover: {fileID: 2100000, guid: 077155f939d65ae41b99a5041536bd3f, type: 2}
+  coverStyle: 0
+  lamp: {fileID: 2100000, guid: bb7bcd8880b335745842e5ae71557d71, type: 2}
+  lampStyle: 4
+  sprigs: {fileID: 0}
+  hedge: {fileID: 0}
+  leafyWalls: 0
+  panels: {fileID: 2100000, guid: b33fd0ded8349af43b758a5eeb55f2f9, type: 2}
+  innerPanels:
+    chance: 40
+    firstPicture: 0
+    pictures: 8
+    size: {x: 2, y: 2}
+    height: 1.6
+  outerPanels:
+    chance: 55
+    firstPicture: 0
+    pictures: 8
+    size: {x: 2, y: 2}
+    height: 1.6
+  sunColor: {r: 1, g: 1, b: 1, a: 1}
+  sunIntensity: 0
+  sunAngles: {x: 50, y: 0}
+  skyLight: {r: 0.5, g: 0.52, b: 0.56, a: 1}
+  sideLight: {r: 0.6, g: 0.61, b: 0.63, a: 1}
+  groundLight: {r: 0.42, g: 0.41, b: 0.39, a: 1}
+  fogColor: {r: 0.2, g: 0.21, b: 0.23, a: 1}
+  fogDensity: 0.014
+  skybox: {fileID: 0}
+  lampColor: {r: 1, g: 0.93, b: 0.8, a: 1}
+  lampIntensity: 45
+  lampRange: 16
+  dark: 1
+  footsteps:
+  - {fileID: 8300000, guid: 32ea4182c5b04c94bb989b8be77080fe, type: 3}
+  - {fileID: 8300000, guid: 86a78d284845bd84f933eebdd84f9d42, type: 3}
+  - {fileID: 8300000, guid: 269b27e2a06534949b44c259f697286f, type: 3}
+  - {fileID: 8300000, guid: b1ea8ce4647054740bcdc4732c0cdc1c, type: 3}
+  - {fileID: 8300000, guid: 702641464a3e2a94e981ef60fc5e6368, type: 3}
+  - {fileID: 8300000, guid: f931bca0775b736488d58c147147d023, type: 3}
+  ambience: {fileID: 8300000, guid: b238f4b482aae6347adb77168a1a1f01, type: 3}

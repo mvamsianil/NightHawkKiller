@@ -52,6 +52,14 @@ namespace NightHawkKiller.Gameplay
             _protected = protectSeconds;
         }
 
+        /// <summary>A medical kit: back to full health at once. False when there is nothing to heal.</summary>
+        public bool Heal()
+        {
+            if (!IsAlive || Health >= Max) return false;
+            Health = Max;
+            return true;
+        }
+
         public bool Damage(float amount, Vector3 from)
         {
             if (!IsAlive || IsProtected || amount <= 0f) return false;

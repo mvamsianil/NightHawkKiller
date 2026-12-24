@@ -5,8 +5,8 @@ namespace NightHawkKiller.UI
 {
     public enum MenuAction
     {
-        Play, StartOver, Levels, Level, Sound, VolumeDown, VolumeUp, Mute, Back,
-        Continue, Retry, Skip, SaveAndQuit, Next, Exit, ExitConfirmed
+        Play, StartOver, Levels, Level, Settings, VolumeDown, VolumeUp, Mute, SlowerLook, FasterLook, AimAssist, Back,
+        Continue, Retry, Skip, SaveAndQuit, Exit, ExitConfirmed, Developer, Privacy, Confirm
     }
 
     /// <summary>A menu button. MenuController decides what each action does.</summary>

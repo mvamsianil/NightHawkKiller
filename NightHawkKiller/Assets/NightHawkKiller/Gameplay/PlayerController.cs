@@ -19,8 +19,9 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private float eyeInset = 0.15f;
         [Header("View, degrees")]
         [SerializeField] private float hipFov = 65f;
-        [SerializeField] private float aimFov = 48f;
         [SerializeField] private float maxPitch = 80f;
+        [Tooltip("Too low to climb onto cover or to look over a wall.")]
+        [SerializeField] private float jumpHeight = 0.6f;
 
         private const float Gravity = -20f;
         private const float GroundStick = -2f;
@@ -39,6 +40,8 @@ namespace NightHawkKiller.Gameplay
         public bool Frozen { get; set; }
         /// <summary>While set, the view sinks and tips over.</summary>
         public bool IsDown { get; set; }
+        /// <summary>Field of view while aiming. The weapon in hand sets it.</summary>
+        public float AimFov { get; set; } = 42f;
         public bool IsAiming { get; private set; }
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
@@ -66,11 +69,12 @@ namespace NightHawkKiller.Gameplay
             {
                 // Only movement: menu buttons travel through the same input and must keep working.
                 _input.Move = _input.Look = Vector2.zero;
-                _input.Sprint = _input.AimPressed = _input.CrouchPressed = false;
+                _input.Sprint = _input.AimPressed = _input.CrouchPressed = _input.JumpPressed = false;
                 IsAiming = false;
             }
             if (_input.AimPressed) IsAiming = !IsAiming;
             if (_input.CrouchPressed) ToggleCrouch();
+            if (_input.JumpPressed) Jump();
 
             UpdateMovement(dt);
             UpdateView(dt);
@@ -78,6 +82,8 @@ namespace NightHawkKiller.Gameplay
 
         public void AddRecoil(float pitchDegrees, float yawDegrees) =>
             _recoil += new Vector2(yawDegrees, pitchDegrees);
+
+        public void StopAiming() => IsAiming = false;
 
         public void Teleport(Vector3 position, float yawDegrees)
         {
@@ -127,7 +133,7 @@ namespace NightHawkKiller.Gameplay
             _pitch = Mathf.Clamp(_pitch - look.y, -maxPitch, maxPitch);
             _recoil = Vector2.Lerp(_recoil, Vector2.zero, 1f - Mathf.Exp(-9f * dt));
             ApplyRotation();
-            view.fieldOfView = Mathf.Lerp(view.fieldOfView, IsAiming ? aimFov : hipFov, 1f - Mathf.Exp(-14f * dt));
+            view.fieldOfView = Mathf.Lerp(view.fieldOfView, IsAiming ? AimFov : hipFov, 1f - Mathf.Exp(-14f * dt));
         }
 
         private void ApplyRotation()
@@ -141,6 +147,14 @@ namespace NightHawkKiller.Gameplay
         {
             if (!IsCrouching) IsCrouching = true;
             else if (HasHeadroom()) IsCrouching = false;
+        }
+
+        /// <summary>Always leaves the player standing, whatever the tap before it did.</summary>
+        private void Jump()
+        {
+            if (!_body.isGrounded || (IsCrouching || _body.height < standHeight) && !HasHeadroom()) return;
+            IsCrouching = false;
+            _vertical = Mathf.Sqrt(-2f * Gravity * jumpHeight);
         }
 
         private bool HasHeadroom()

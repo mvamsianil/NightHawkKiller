@@ -18,21 +18,30 @@ namespace NightHawkKiller.World
         private readonly List<Vector3> _lanterns = new List<Vector3>();
 
         public MazeLayout Maze { get; private set; }
+        /// <summary>Where the light of each lamp comes from.</summary>
         public IReadOnlyList<Vector3> Lanterns => _lanterns;
 
         private sealed class Chunk
         {
             public GameObject Root;
-            public readonly MeshBatch Wall = new MeshBatch(), Trim = new MeshBatch(), Floor = new MeshBatch(), Lamp = new MeshBatch();
+            public readonly Dictionary<Material, MeshBatch> Batches = new Dictionary<Material, MeshBatch>();
+
+            public MeshBatch Of(Material material)
+            {
+                if (!Batches.TryGetValue(material, out MeshBatch batch)) Batches[material] = batch = new MeshBatch();
+                return batch;
+            }
         }
 
         private Chunk[] _chunks;
         private int _chunksAcross;
+        private SceneryDefinition _look;
+        private Rng _rng;
 
-        public static BuiltMaze Build(MissionPlan plan, MazeMaterials materials)
+        public static BuiltMaze Build(MissionPlan plan, SceneryDefinition scenery)
         {
             var built = new GameObject("Maze " + plan.Id).AddComponent<BuiltMaze>();
-            built.Construct(plan, materials);
+            built.Construct(plan, scenery);
             return built;
         }
 
@@ -52,9 +61,11 @@ namespace NightHawkKiller.World
             foreach (Mesh mesh in _meshes) Destroy(mesh);
         }
 
-        private void Construct(MissionPlan plan, MazeMaterials materials)
+        private void Construct(MissionPlan plan, SceneryDefinition scenery)
         {
             Maze = plan.Maze;
+            _look = scenery;
+            _rng = Rng.Stream(plan.Seed, 2000); // Looks only: nothing here changes how the level plays.
             _chunksAcross = (Maze.Width + ChunkCells - 1) / ChunkCells;
             _chunks = new Chunk[_chunksAcross * ((Maze.Height + ChunkCells - 1) / ChunkCells)];
             for (int i = 0; i < _chunks.Length; i++)
@@ -66,14 +77,13 @@ namespace NightHawkKiller.World
             AddFloor();
             AddWalls();
             foreach (Obstacle obstacle in plan.Obstacles) AddObstacle(obstacle);
-            foreach (WallSpot spot in plan.Lanterns) AddLantern(spot);
+            AddLamps(plan);
+            DecorateWalls(plan);
+            if (_look.Ceiling != null) AddCeiling();
 
             foreach (Chunk chunk in _chunks)
             {
-                Finish(chunk, chunk.Wall, materials.wall, "Walls");
-                Finish(chunk, chunk.Trim, materials.trim, "Trim");
-                Finish(chunk, chunk.Floor, materials.floor, "Floor");
-                Finish(chunk, chunk.Lamp, materials.lamp, "Lamps");
+                foreach (KeyValuePair<Material, MeshBatch> part in chunk.Batches) Finish(chunk, part.Value, part.Key);
             }
             _chunks = null;
         }
@@ -87,7 +97,7 @@ namespace NightHawkKiller.World
         private void AddFloor()
         {
             for (int cell = 0; cell < Maze.Count; cell++)
-                if (!Maze.IsSolid(cell)) ChunkAt(Center(cell)).Floor.Floor(Center(cell), CellSize);
+                if (!Maze.IsSolid(cell)) ChunkAt(Center(cell)).Of(_look.Floor).Floor(Center(cell), CellSize);
 
             float width = Maze.Width * CellSize, depth = Maze.Height * CellSize;
             var ground = gameObject.AddComponent<BoxCollider>();
@@ -135,25 +145,111 @@ namespace NightHawkKiller.World
             Vector3 Size(float l, float h, float t) => alongX ? new Vector3(l, h, t) : new Vector3(t, h, l);
 
             Chunk chunk = ChunkAt(center);
-            Solid(chunk, chunk.Wall, center + Vector3.up * (WallHeight * 0.5f), Size(length, WallHeight, WallThickness));
-            chunk.Trim.Box(center + Vector3.up * (WallHeight + 0.06f), Size(length + 0.16f, 0.12f, WallThickness + 0.16f));
+            Solid(chunk, _look.Wall, center + Vector3.up * (WallHeight * 0.5f), Size(length, WallHeight, WallThickness));
+            if (_look.LeafyWalls) return;
+            MeshBatch trim = chunk.Of(_look.Trim);
+            // Under a ceiling the top edge is a moulding; in the open it is a cap.
+            if (Enclosed) trim.Box(center + Vector3.up * (WallHeight - 0.07f), Size(length + 0.1f, 0.14f, WallThickness + 0.1f));
+            else trim.Box(center + Vector3.up * (WallHeight + 0.06f), Size(length + 0.16f, 0.12f, WallThickness + 0.16f));
             // A low plinth breaks up the flat wall face. Too thin to matter for movement, so it has no collider.
-            chunk.Trim.Box(center + Vector3.up * 0.09f, Size(length + 0.06f, 0.18f, WallThickness + 0.06f));
+            trim.Box(center + Vector3.up * 0.09f, Size(length + 0.06f, 0.18f, WallThickness + 0.06f));
         }
+
+        private bool Enclosed => _look.Ceiling != null && _look.CeilingHeight <= WallHeight + 0.01f;
 
         private void AddObstacle(Obstacle obstacle)
         {
             Vector3 center = Center(obstacle.Cell);
-            Chunk chunk = ChunkAt(center);
             if (obstacle.Kind == ObstacleKind.OpenCorner)
             {
-                Vector3 corner = center + new Vector3(CellSize * 0.5f, 0f, CellSize * 0.5f);
-                Solid(chunk, chunk.Wall, corner + Vector3.up * 0.6f, new Vector3(BlockSize, 1.2f, BlockSize));
-                chunk.Trim.Box(corner + Vector3.up * 1.24f, new Vector3(BlockSize + 0.1f, 0.08f, BlockSize + 0.1f));
+                AddCover(center + new Vector3(CellSize * 0.5f, 0f, CellSize * 0.5f), BlockSize);
                 return;
             }
             float offset = (CellSize - WallThickness - CrateSize) * 0.5f;
-            Solid(chunk, chunk.Trim, center + Direction(obstacle.Dir) * offset + Vector3.up * (CrateSize * 0.5f), Vector3.one * CrateSize);
+            AddCover(center + Direction(obstacle.Dir) * offset, CrateSize);
+        }
+
+        /// <summary>Something 1.2 m high to hide behind. Only its looks depend on the place.</summary>
+        private void AddCover(Vector3 at, float width)
+        {
+            const float height = CrateSize;
+            Chunk chunk = ChunkAt(at);
+            var collider = chunk.Root.AddComponent<BoxCollider>();
+            collider.center = at + Vector3.up * (height * 0.5f);
+            collider.size = new Vector3(width, height, width);
+            MeshBatch body = chunk.Of(_look.Cover), trim = chunk.Of(_look.Trim);
+            void Part(MeshBatch batch, float bottom, float top, float size) =>
+                batch.Box(at + Vector3.up * ((bottom + top) * 0.5f), new Vector3(size, top - bottom, size));
+
+            switch (_look.CoverStyle)
+            {
+                case CoverStyle.Planter:
+                    Part(body, 0f, 0.1f, width);
+                    Part(body, 0.1f, 0.55f, width - 0.12f);
+                    Part(body, 0.55f, 0.66f, width);
+                    Part(chunk.Of(_look.Hedge), 0.66f, height, width - 0.24f);
+                    for (int i = 0; i < 14; i++)
+                    {
+                        float angle = _rng.Next(360);
+                        Vector3 way = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+                        Vector3 up = (Vector3.up + way * 0.5f).normalized;
+                        AddSprig(chunk, at + way * (width * 0.36f) + Vector3.up * Between(0.8f, 1.2f), i % 3 == 0 ? up : way, 0.6f, true);
+                    }
+                    break;
+                case CoverStyle.Cabinet:
+                    Part(trim, 0f, 0.08f, width - 0.1f);
+                    Part(body, 0.08f, height - 0.06f, width - 0.04f);
+                    Part(trim, height - 0.06f, height, width);
+                    for (int side = 0; side < 4; side++)
+                    {
+                        // Two doors a side, with a knob each.
+                        Vector3 way = Direction(side), across = Vector3.Cross(Vector3.up, way);
+                        for (int door = -1; door <= 1; door += 2)
+                        {
+                            Vector3 middle = at + way * (width * 0.5f - 0.015f) + across * (door * width * 0.235f) + Vector3.up * 0.6f;
+                            body.Box(middle, Abs(across) * (width * 0.4f) + Vector3.up * 0.86f + Abs(way) * 0.03f);
+                            trim.Box(middle - across * (door * width * 0.15f) + way * 0.03f, Vector3.one * 0.045f);
+                        }
+                    }
+                    break;
+                default:
+                    Part(body, 0.03f, height - 0.03f, width - 0.08f);
+                    for (int side = 0; side < 4; side++)
+                    {
+                        Vector3 way = Direction(side), across = Vector3.Cross(Vector3.up, way);
+                        Vector3 edge = at + way * (width * 0.5f - 0.05f);
+                        trim.Box(edge + across * (width * 0.5f - 0.05f) + Vector3.up * (height * 0.5f), new Vector3(0.1f, height, 0.1f));
+                        for (int end = 0; end < 2; end++)
+                            trim.Box(edge + Vector3.up * (end == 0 ? 0.05f : height - 0.05f), Abs(across) * (width - 0.2f) + new Vector3(0f, 0.1f, 0f) + Abs(way) * 0.1f);
+                    }
+                    break;
+            }
+        }
+
+        private static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
+
+        private float Between(float low, float high) => low + (high - low) * _rng.Next(1000) / 999f;
+
+        // Light
+
+        private void AddLamps(MissionPlan plan)
+        {
+            if (_look.LampStyle == LampStyle.LedPanel)
+            {
+                // Evenly spaced, as in any shopping centre.
+                for (int cell = 0; cell < Maze.Count; cell++)
+                    if (!Maze.IsSolid(cell) && ((Maze.X(cell) + Maze.Y(cell)) & 1) == 0) AddLedPanel(cell);
+                return;
+            }
+            foreach (WallSpot spot in plan.Lanterns)
+            {
+                switch (_look.LampStyle)
+                {
+                    case LampStyle.Torch: AddLantern(spot); break;
+                    case LampStyle.Skylight: AddSkylight(spot.Cell); break;
+                    case LampStyle.FloodLight: AddFloodLight(spot.Cell); break;
+                }
+            }
         }
 
         private void AddLantern(WallSpot spot)
@@ -161,29 +257,143 @@ namespace NightHawkKiller.World
             Vector3 outward = Direction(spot.Dir);
             Vector3 position = Center(spot.Cell) + outward * ((CellSize - WallThickness) * 0.5f - 0.2f) + Vector3.up * 2.3f;
             Chunk chunk = ChunkAt(position);
-            chunk.Lamp.Box(position, new Vector3(0.22f, 0.32f, 0.22f));
-            chunk.Trim.Box(position + Vector3.up * 0.2f, new Vector3(0.32f, 0.06f, 0.32f));
-            chunk.Trim.Box(position + Vector3.down * 0.18f, new Vector3(0.28f, 0.04f, 0.28f));
+            chunk.Of(_look.Lamp).Box(position, new Vector3(0.22f, 0.32f, 0.22f));
+            chunk.Of(_look.Trim).Box(position + Vector3.up * 0.2f, new Vector3(0.32f, 0.06f, 0.32f));
+            chunk.Of(_look.Trim).Box(position + Vector3.down * 0.18f, new Vector3(0.28f, 0.04f, 0.28f));
             _lanterns.Add(position - outward * 0.3f);
         }
 
-        private static void Solid(Chunk chunk, MeshBatch batch, Vector3 center, Vector3 size)
+        private void AddSkylight(int cell)
         {
-            batch.Box(center, size);
+            Vector3 center = Center(cell) + Vector3.up * _look.CeilingHeight;
+            Chunk chunk = ChunkAt(center);
+            const float size = 2f;
+            chunk.Of(_look.Lamp).Ceiling(center + Vector3.down * 0.012f, size, size);
+            MeshBatch frame = chunk.Of(_look.Trim);
+            for (int side = 0; side < 4; side++)
+                frame.Box(center + Direction(side) * (size * 0.5f), Abs(Direction(side + 1 & 3)) * (size + 0.12f) + Abs(Direction(side)) * 0.12f + Vector3.up * 0.12f);
+            frame.Box(center, new Vector3(size, 0.07f, 0.05f));
+            frame.Box(center, new Vector3(0.05f, 0.07f, size));
+            _lanterns.Add(center + Vector3.down * 0.7f);
+        }
+
+        private void AddLedPanel(int cell)
+        {
+            Vector3 center = Center(cell) + Vector3.up * _look.CeilingHeight;
+            Chunk chunk = ChunkAt(center);
+            for (int strip = -1; strip <= 1; strip += 2)
+            {
+                chunk.Of(_look.Trim).Box(center + new Vector3(strip * 0.62f, -0.02f, 0f), new Vector3(0.34f, 0.04f, 2.5f));
+                chunk.Of(_look.Lamp).Ceiling(center + new Vector3(strip * 0.62f, -0.045f, 0f), 0.24f, 2.4f);
+            }
+            _lanterns.Add(center + Vector3.down * 0.6f);
+        }
+
+        private void AddFloodLight(int cell)
+        {
+            Vector3 center = Center(cell) + Vector3.up * 4.7f;
+            Chunk chunk = ChunkAt(center);
+            float drop = _look.CeilingHeight - center.y;
+            chunk.Of(_look.Trim).Box(center + Vector3.up * (drop * 0.5f), new Vector3(0.05f, drop, 0.05f));
+            chunk.Of(_look.Trim).Box(center + Vector3.up * 0.1f, new Vector3(0.9f, 0.18f, 0.6f));
+            chunk.Of(_look.Lamp).Ceiling(center, 0.82f, 0.52f);
+            _lanterns.Add(center + Vector3.down * 0.5f);
+        }
+
+        private void AddCeiling()
+        {
+            for (int cell = 0; cell < Maze.Count; cell++)
+            {
+                if (Enclosed && Maze.IsSolid(cell)) continue;
+                Vector3 center = Center(cell) + Vector3.up * _look.CeilingHeight;
+                Chunk chunk = ChunkAt(center);
+                chunk.Of(_look.Ceiling).Ceiling(center, CellSize, CellSize);
+                if (!Enclosed && Maze.Y(cell) % 2 == 0) // Roof girders.
+                {
+                    chunk.Of(_look.Trim).Box(center + Vector3.down * 0.35f, new Vector3(CellSize, 0.12f, 0.24f));
+                    chunk.Of(_look.Trim).Box(center + Vector3.down * 0.05f, new Vector3(CellSize, 0.1f, 0.24f));
+                    chunk.Of(_look.Trim).Box(center + Vector3.down * 0.2f, new Vector3(0.1f, 0.3f, 0.1f));
+                }
+            }
+            if (Enclosed) return;
+            // The hall is higher than the maze in it, so its outer walls go on up to the roof.
+            float rise = _look.CeilingHeight;
+            for (int cell = 0; cell < Maze.Count; cell++)
+                for (int dir = 0; dir < 4; dir++)
+                {
+                    if (Maze.Neighbor(cell, dir) >= 0) continue;
+                    Vector3 edge = Center(cell) + Direction(dir) * (CellSize * 0.5f + 0.25f) + Vector3.up * (rise * 0.5f);
+                    ChunkAt(Center(cell)).Of(_look.Wall).Box(edge, Abs(Direction(dir + 1 & 3)) * CellSize + Abs(Direction(dir)) * 0.1f + Vector3.up * rise);
+                }
+        }
+
+        // Things on the walls
+
+        private void DecorateWalls(MissionPlan plan)
+        {
+            var taken = new HashSet<int>();
+            foreach (Obstacle o in plan.Obstacles) if (o.Kind == ObstacleKind.AgainstWall) taken.Add(o.Cell * 4 + o.Dir);
+            if (_look.LampStyle == LampStyle.Torch) foreach (WallSpot spot in plan.Lanterns) taken.Add(spot.Cell * 4 + spot.Dir);
+
+            for (int cell = 0; cell < Maze.Count; cell++)
+            {
+                if (Maze.IsSolid(cell)) continue;
+                for (int dir = 0; dir < 4; dir++)
+                {
+                    if (Maze.Linked(cell, dir)) continue;
+                    Vector3 way = Direction(dir), across = Vector3.Cross(Vector3.up, way);
+                    Vector3 face = Center(cell) + way * ((CellSize - WallThickness) * 0.5f);
+                    Chunk chunk = ChunkAt(Center(cell));
+                    if (_look.LeafyWalls)
+                    {
+                        for (int i = 0; i < 9; i++)
+                        {
+                            bool top = i >= 6;
+                            Vector3 at = face + across * Between(-1.9f, 1.9f) + Vector3.up * (top ? WallHeight + Between(-0.1f, 0.12f) : Between(0.35f, 2.9f));
+                            AddSprig(chunk, at + way * (top ? Between(0f, 0.3f) : 0.02f), -way, Between(0.7f, 1f), _rng.Chance(16));
+                        }
+                        continue;
+                    }
+                    int next = Maze.Neighbor(cell, dir);
+                    PanelStyle style = next < 0 || Maze.IsSolid(next) ? _look.OuterPanels : _look.InnerPanels;
+                    if (_look.Panels == null || taken.Contains(cell * 4 + dir) || !_rng.Chance(style.chance)) continue;
+                    int picture = style.firstPicture + _rng.Next(style.pictures);
+                    var part = new Rect(picture % 4 * 0.25f + 0.002f, picture < 4 ? 0.504f : 0.004f, 0.246f, 0.492f);
+                    chunk.Of(_look.Panels).Picture(face - way * 0.045f + Vector3.up * style.height, across * style.size.x, Vector3.up * style.size.y, -way, part);
+                    chunk.Of(_look.Trim).Box(face - way * 0.02f + Vector3.up * style.height, Abs(across) * (style.size.x + 0.06f) + Vector3.up * (style.size.y + 0.06f) + Abs(way) * 0.04f);
+                }
+            }
+        }
+
+        /// <summary>A tuft of leaves at a slight angle to the surface, so a hedge never looks like a box.</summary>
+        private void AddSprig(Chunk chunk, Vector3 at, Vector3 facing, float size, bool flowers)
+        {
+            Quaternion turn = Quaternion.LookRotation(-facing) * Quaternion.Euler(Between(-38f, 38f), Between(-38f, 38f), _rng.Next(360));
+            int picture = _rng.Next(2);
+            // The two in flower are in the lower half of the sheet.
+            var part = new Rect(picture * 0.5f, flowers ? 0f : 0.5f, 0.5f, 0.5f);
+            chunk.Of(_look.Sprigs).Picture(at, turn * Vector3.right * size, turn * Vector3.up * size, facing, part);
+        }
+
+        private static void Solid(Chunk chunk, Material material, Vector3 center, Vector3 size)
+        {
+            chunk.Of(material).Box(center, size);
             var collider = chunk.Root.AddComponent<BoxCollider>();
             collider.center = center;
             collider.size = size;
         }
 
-        private void Finish(Chunk chunk, MeshBatch batch, Material material, string part)
+        private void Finish(Chunk chunk, MeshBatch batch, Material material)
         {
-            if (batch.IsEmpty) return;
-            Mesh mesh = batch.ToMesh(part);
+            Mesh mesh = batch.ToMesh(material.name);
             _meshes.Add(mesh);
-            var holder = new GameObject(part);
+            var holder = new GameObject(material.name);
             holder.transform.SetParent(chunk.Root.transform, false);
             holder.AddComponent<MeshFilter>().sharedMesh = mesh;
-            holder.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var renderer = holder.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            // Loose leaves would only speckle the hedge behind them with shade.
+            if (material == _look.Sprigs) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
     }
 }

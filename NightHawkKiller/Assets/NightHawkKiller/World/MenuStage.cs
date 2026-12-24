@@ -10,10 +10,11 @@ namespace NightHawkKiller.World
         [SerializeField] private NinjaRig[] figures;
         [Tooltip("Scout, Ambush, Hunter, Elite")]
         [SerializeField] private Material[] outfits;
+        [SerializeField] private Mesh[] bodies;
 
         private void Start()
         {
-            for (int i = 0; i < figures.Length; i++) figures[i].Dress(outfits[i], (NinjaKind)i, i * 2.3f);
+            for (int i = 0; i < figures.Length; i++) figures[i].Dress(bodies[i], outfits[i], (NinjaKind)i, i * 2.3f);
         }
 
         public void Show(bool visible)

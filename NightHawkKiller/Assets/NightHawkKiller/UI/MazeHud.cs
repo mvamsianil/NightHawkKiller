@@ -28,6 +28,9 @@ namespace NightHawkKiller.UI
         [Tooltip("One per ninja, then one for damage and one for hints")]
         [SerializeField] private Image[] arcs;
         [SerializeField] private Text silentKill;
+        [SerializeField] private Text healLabel;
+        [SerializeField] private CanvasGroup healButton;
+        [SerializeField] private Text notice;
 
         private bool _wasNear;
         private int _shownHealth = -1;
@@ -36,6 +39,8 @@ namespace NightHawkKiller.UI
         private float _hint;
         private Ninja _hinted;
         private float _silent;
+        private float _noticeFor;
+        private int _shownKits = -1;
 
         private void OnEnable()
         {
@@ -43,6 +48,8 @@ namespace NightHawkKiller.UI
             game.Squad.Hint += OnHint;
             health.Hurt += OnHurt;
             weapon.SilentKill += OnSilentKill;
+            game.PickedUp += OnPickedUp;
+            game.Healed += OnHealed;
             if (game.Plan != null) Show();
         }
 
@@ -52,9 +59,27 @@ namespace NightHawkKiller.UI
             game.Squad.Hint -= OnHint;
             health.Hurt -= OnHurt;
             weapon.SilentKill -= OnSilentKill;
+            game.PickedUp -= OnPickedUp;
+            game.Healed -= OnHealed;
+            _noticeFor = 0f;
         }
 
         private void OnSilentKill() => _silent = 1.6f;
+        private void OnHealed() => Notify("HEALTH BACK TO 100%");
+
+        private void OnPickedUp(PickupField.Item item) => Notify(item.Kind switch
+        {
+            PickupKind.Weapon => weapon.DefinitionOf(item.Weapon).DisplayName.ToUpperInvariant() + " PICKED UP",
+            PickupKind.Ammo => "AMMUNITION FOR EVERY WEAPON",
+            _ => "MEDICAL KIT IN YOUR BAG: TAP HEAL WHEN YOU NEED IT"
+        });
+
+        private void Notify(string text)
+        {
+            notice.text = text;
+            _noticeFor = 3f;
+        }
+
         private void OnHint(Ninja ninja) { _hinted = ninja; _hint = 1f; }
         private void OnHurt(Vector3 from) { _hurtFrom = from; _hurt = 1f; }
 
@@ -76,6 +101,21 @@ namespace NightHawkKiller.UI
             _hurt = Mathf.MoveTowards(_hurt, 0f, dt * 0.9f);
             _hint = Mathf.MoveTowards(_hint, 0f, dt * 0.4f);
             _silent = Mathf.MoveTowards(_silent, 0f, dt);
+            // A weapon lying ahead shows its name until something newer needs the line.
+            _noticeFor -= dt;
+            PickupField.Item near = game.Pickups.Nearest;
+            if (_noticeFor <= 0f && near != null)
+            {
+                WeaponDefinition found = weapon.DefinitionOf(near.Weapon);
+                notice.text = found.DisplayName.ToUpperInvariant() + "   " + found.MagazineSize + " + " + found.StartingReserve + " ROUNDS\nWALK OVER IT TO TAKE IT";
+            }
+            notice.color = new Color(1f, 0.86f, 0.5f, Mathf.Clamp01(_noticeFor > 0f ? _noticeFor * 2f : near != null ? 1f : 0f));
+            if (game.Medkits != _shownKits)
+            {
+                _shownKits = game.Medkits;
+                healLabel.text = "HEAL\n×" + _shownKits;
+                healButton.alpha = _shownKits > 0 ? 1f : 0.35f;
+            }
             silentKill.color = new Color(0.6f, 0.95f, 1f, Mathf.Clamp01(_silent * 2f));
             float danger = shown <= 25 ? 0.35f + 0.1f * Mathf.Sin(Time.time * 5f) : 0f;
             Color edge = health.IsProtected ? new Color(0.55f, 0.85f, 1f, 0.35f) : new Color(0.7f, 0.05f, 0.03f, Mathf.Max(danger, _hurt * 0.8f));
@@ -123,10 +163,10 @@ namespace NightHawkKiller.UI
             _wasNear = game.NearExit;
             MissionFlow flow = game.Flow;
             objective.text = "NINJAS ELIMINATED " + flow.Defeated + "/" + MissionPlan.EnemyCount;
-            message.text = flow.State == MissionState.ExitActive ? "EXIT OPEN: FOLLOW THE GREEN LIGHT"
+            message.text = flow.State == MissionState.ExitActive ? "EXIT OPEN: GO TO THE GREEN MARK ON THE MAP"
                 : _wasNear && flow.State == MissionState.Hunting ? "EXIT SEALED: " + flow.Remaining + " LEFT" : "";
             for (int i = 0; i < lives.Length; i++) lives[i].color = new Color(0.95f, 0.25f, 0.16f, i < flow.Lives ? 1f : 0.18f);
-            mazeId.text = "LEVEL " + game.Level + " OF " + Campaign.Levels + "\n" + game.Plan.Difficulty.ToString().ToUpperInvariant();
+            mazeId.text = "LEVEL " + game.Level + " OF " + Campaign.Levels + "\n" + game.Plan.Difficulty.ToString().ToUpperInvariant() + "  ·  " + game.Scenery.Title.ToUpperInvariant();
         }
     }
 }

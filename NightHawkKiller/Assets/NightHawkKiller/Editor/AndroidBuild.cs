@@ -11,6 +11,9 @@ namespace NightHawkKiller.Editor
     /// <summary>Applies the project's Android settings and produces repeatable builds.</summary>
     public static class AndroidBuild
     {
+        public const string Version = "3.0.0";
+        public const string Developer = "Vamsi Anil Modali";
+        private const int VersionCode = 30000;
         private const string PackageId = "com.nighthawkkiller.game";
         private const string DefaultOutput = "Builds/NightHawkKiller-dev.apk";
         private const int MinApi = 26;
@@ -19,7 +22,9 @@ namespace NightHawkKiller.Editor
         [MenuItem("NightHawkKiller/Apply Android Settings")]
         public static void ApplySettings()
         {
-            PlayerSettings.companyName = "NightHawkKiller";
+            PlayerSettings.companyName = Developer;
+            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.Android.bundleVersionCode = VersionCode;
             PlayerSettings.productName = "NightHawkKiller";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);

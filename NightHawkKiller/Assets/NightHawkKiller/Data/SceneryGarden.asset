@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54d0085123832ef4b92e8d14d9c6041c, type: 3}
+  m_Name: SceneryGarden
+  m_EditorClassIdentifier: NightHawkKiller.World::NightHawkKiller.World.SceneryDefinition
+  theme: 11
+  title: Hedge garden
+  wall: {fileID: 2100000, guid: 3f27a5ce2aa0b88498794a1a20ef0ec9, type: 2}
+  trim: {fileID: 2100000, guid: a4a95c763c2db1241bfe89bc0719b835, type: 2}
+  floor: {fileID: 2100000, guid: 2a0d09ab052b7c349973d31e28f1206f, type: 2}
+  ceiling: {fileID: 0}
+  ceilingHeight: 0
+  cover: {fileID: 2100000, guid: d0d535c635210df42aef05a0f8af2a04, type: 2}
+  coverStyle: 1
+  lamp: {fileID: 0}
+  lampStyle: 0
+  sprigs: {fileID: 2100000, guid: 126fcdf27a736714f931cd3fb239f342, type: 2}
+  hedge: {fileID: 2100000, guid: 3f27a5ce2aa0b88498794a1a20ef0ec9, type: 2}
+  leafyWalls: 1
+  panels: {fileID: 0}
+  innerPanels:
+    chance: 0
+    firstPicture: 0
+    pictures: 0
+    size: {x: 0, y: 0}
+    height: 0
+  outerPanels:
+    chance: 0
+    firstPicture: 0
+    pictures: 0
+    size: {x: 0, y: 0}
+    height: 0
+  sunColor: {r: 1, g: 0.93, b: 0.78, a: 1}
+  sunIntensity: 1.9
+  sunAngles: {x: 48, y: 32}
+  skyLight: {r: 0.5, g: 0.6, b: 0.74, a: 1}
+  sideLight: {r: 0.42, g: 0.46, b: 0.42, a: 1}
+  groundLight: {r: 0.28, g: 0.27, b: 0.2, a: 1}
+  fogColor: {r: 0.7, g: 0.8, b: 0.9, a: 1}
+  fogDensity: 0.008
+  skybox: {fileID: 2100000, guid: 85299042be5175f4a9c5829c2bb6d77b, type: 2}
+  lampColor: {r: 1, g: 1, b: 1, a: 1}
+  lampIntensity: 0
+  lampRange: 1
+  dark: 0
+  footsteps:
+  - {fileID: 8300000, guid: 0bbd151a5459c0846bb1ac9574ae6fce, type: 3}
+  - {fileID: 8300000, guid: 309e7620c54c2c54f9a224242d5b995f, type: 3}
+  - {fileID: 8300000, guid: 32c41e4ad321c7941b1bb874a53eadc5, type: 3}
+  - {fileID: 8300000, guid: 18a80fcd696fa3c4b96addf7a0c61b55, type: 3}
+  - {fileID: 8300000, guid: 4dd7cec5067b61b488b2cffacb33544a, type: 3}
+  - {fileID: 8300000, guid: c1963108c30f87a47b7a9eb520918e99, type: 3}
+  ambience: {fileID: 8300000, guid: 2f240ddd1bcdf7844a1a4c6587a572fb, type: 3}

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8714041e323312e45aa253feb33ad725, type: 3}
+  m_Name: Sniper
+  m_EditorClassIdentifier: NightHawkKiller.Gameplay::NightHawkKiller.Gameplay.WeaponDefinition
+  displayName: Sniper Rifle
+  damage: 130
+  roundsPerMinute: 45
+  magazineSize: 5
+  reloadSeconds: 3
+  effectiveRange: 100
+  headshotMultiplier: 2
+  automatic: 0
+  startingReserve: 15
+  pellets: 1
+  takesSilencer: 0
+  hipSpread: 4.5
+  aimSpread: 0.02
+  recoilPitch: 4
+  recoilYaw: 0.6
+  aimFov: 14
+  scoped: 1
+  shots:
+  - {fileID: 8300000, guid: 1e8eb202873202647ade6e63e92f4dc2, type: 3}
+  - {fileID: 8300000, guid: 538c4b5d6fd843942954bef55ccd9b87, type: 3}
+  reload: {fileID: 8300000, guid: 1fc8743c7d3ad8d46a222155f0b20ff5, type: 3}

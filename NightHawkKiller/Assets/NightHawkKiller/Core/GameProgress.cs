@@ -3,6 +3,14 @@ using System.Collections.Generic;
 
 namespace NightHawkKiller.Core
 {
+    [Serializable]
+    public sealed class CarriedWeapon
+    {
+        public int kind;
+        public int magazine;
+        public int reserve;
+    }
+
     /// <summary>A mission left in the middle, enough to put everything back.</summary>
     [Serializable]
     public sealed class MissionSnapshot
@@ -20,13 +28,19 @@ namespace NightHawkKiller.Core
         public float seconds;
         public int cell;
         public float yaw;
+        // Since version 2. Older saves carry only the pistol, in the two fields above.
+        public List<CarriedWeapon> weapons = new List<CarriedWeapon>();
+        public int equipped;
+        public int medkits;
+        /// <summary>Cells whose pickup has been taken.</summary>
+        public List<int> collected = new List<int>();
     }
 
     /// <summary>Everything that survives closing the game.</summary>
     [Serializable]
     public sealed class GameProgress
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
         public int currentLevel = 1;
@@ -35,6 +49,9 @@ namespace NightHawkKiller.Core
         public List<int> skipped = new List<int>();
         public int volume = 10;
         public bool muted;
+        /// <summary>Camera speed, 1 to 10. 5 is the original feel.</summary>
+        public int sensitivity = 5;
+        public bool aimAssist = true;
         public bool hasMission;
         public MissionSnapshot mission = new MissionSnapshot();
 
@@ -64,6 +81,7 @@ namespace NightHawkKiller.Core
             unlocked = Clamp(unlocked, 1, Campaign.Levels);
             currentLevel = Clamp(currentLevel, 1, unlocked);
             volume = Clamp(volume, 0, 10);
+            sensitivity = Clamp(sensitivity, 1, 10);
             completed ??= new List<int>();
             skipped ??= new List<int>();
             completed = Valid(completed, Campaign.Levels, 1);
@@ -71,6 +89,12 @@ namespace NightHawkKiller.Core
             mission ??= new MissionSnapshot();
             mission.defeated ??= new List<int>();
             mission.defeated = Valid(mission.defeated, MissionPlan.EnemyCount - 1, 0);
+            int last = Enum.GetValues(typeof(WeaponKind)).Length - 1;
+            mission.weapons ??= new List<CarriedWeapon>();
+            mission.weapons.RemoveAll(w => w == null || w.kind < 0 || w.kind > last || w.magazine < 0 || w.reserve < 0);
+            mission.collected ??= new List<int>();
+            mission.medkits = Clamp(mission.medkits, 0, MissionPlan.MedkitCount);
+            mission.equipped = Clamp(mission.equipped, 0, last);
             mission.magazine = Math.Max(0, mission.magazine);
             mission.reserve = Math.Max(0, mission.reserve);
             if (!IsUnlocked(mission.level) || mission.lives < 1 || mission.lives > MissionFlow.StartingLives) hasMission = false;

@@ -11,9 +11,16 @@ namespace NightHawkKiller.World
         public static AudioClip Windup { get; private set; }
         public static AudioClip Throw { get; private set; }
         public static AudioClip Slash { get; private set; }
-        public static AudioClip Step { get; private set; }
+        private static AudioClip[] _steps;
+        private static int _lastStep;
         public static AudioClip Vanish { get; private set; }
         public static AudioClip Breath { get; private set; }
+
+        /// <summary>The ninjas walk on the same ground as the player.</summary>
+        public static void Walk(AudioClip[] steps) => _steps = steps;
+
+        /// <summary>Never the same recording twice in a row.</summary>
+        public static AudioClip NextStep() => _steps[_lastStep = (_lastStep + Random.Range(1, _steps.Length)) % _steps.Length];
 
         public static void Prepare()
         {
@@ -29,7 +36,6 @@ namespace NightHawkKiller.World
             Windup = PlayerAudio.Create("Windup", 0.45f, t => (Tone(300f + 900f * t, t) * 0.35f + Noise() * 0.25f) * (t / 0.45f) * 0.8f);
             Throw = PlayerAudio.Create("Throw", 0.2f, t => Noise() * Mathf.Sin(Mathf.PI * t / 0.2f) * (0.5f + 0.5f * Tone(38f, t)) * 0.6f);
             Slash = PlayerAudio.Create("Slash", 0.25f, t => Noise() * Mathf.Sin(Mathf.PI * t / 0.25f) * 0.6f + Tone(2600f, t) * Mathf.Exp(-t * 20f) * 0.15f);
-            Step = PlayerAudio.Create("SoftStep", 0.09f, t => (Noise() * 0.35f + Tone(110f, t)) * Mathf.Exp(-t * 55f) * 0.5f);
             Vanish = PlayerAudio.Create("Vanish", 0.5f, t => Noise() * Mathf.Exp(-t * 7f) * Mathf.Min(1f, t * 40f) * 0.35f);
             Breath = PlayerAudio.Create("Breath", 1f, t => Noise() * Mathf.Pow(Mathf.Sin(Mathf.PI * t), 2f) * 0.12f);
         }

@@ -15,6 +15,7 @@ namespace NightHawkKiller.UI
     {
         private const float StickZone = 0.42f;
         private const float FallbackDpi = 320f;
+        private const float DoubleTapSeconds = 0.32f;
 
         [SerializeField] private PlayerInputState input;
         [SerializeField] private PlayerController player;
@@ -35,7 +36,11 @@ namespace NightHawkKiller.UI
         private Vector2 _stickHome;
         private Vector2 _pendingLook;
         private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch, _pendingSilencer, _pendingPause;
+        private bool _pendingJump, _pendingSwitch, _pendingHeal, _pendingRestart, _pendingExit;
+        private float _crouchTappedAt = float.NegativeInfinity;
 
+        /// <summary>1 is the original camera speed.</summary>
+        public float Sensitivity { get; set; } = 1f;
         public TouchRouter Router => _router;
         private float StickRadius => stickBase.rect.width * 0.5f * stickBase.lossyScale.x;
 
@@ -75,10 +80,23 @@ namespace NightHawkKiller.UI
                 case TouchControl.Fire: _pendingFire = true; break;
                 case TouchControl.Aim: _pendingAim = true; break;
                 case TouchControl.Reload: _pendingReload = true; break;
-                case TouchControl.Crouch: _pendingCrouch = true; break;
+                case TouchControl.Crouch: TapCrouch(); break;
+                case TouchControl.Switch: _pendingSwitch = true; break;
+                case TouchControl.Heal: _pendingHeal = true; break;
+                case TouchControl.Restart: _pendingRestart = true; break;
+                case TouchControl.Exit: _pendingExit = true; break;
                 case TouchControl.Silencer: _pendingSilencer = true; break;
                 case TouchControl.Pause: _pendingPause = true; break;
             }
+        }
+
+        /// <summary>One tap crouches or stands at once; a second tap right after it jumps instead.</summary>
+        private void TapCrouch()
+        {
+            bool second = Time.unscaledTime - _crouchTappedAt <= DoubleTapSeconds;
+            _crouchTappedAt = second ? float.NegativeInfinity : Time.unscaledTime;
+            if (second) _pendingJump = true;
+            else _pendingCrouch = true;
         }
 
         public void MoveTouch(int finger, Vector2 position)
@@ -101,8 +119,14 @@ namespace NightHawkKiller.UI
             if (_router.IsHeld(TouchControl.Move)) stickBase.anchoredPosition = _stickHome;
             _router.ReleaseAll();
             _positions.Clear();
+            ClearPending();
+        }
+
+        private void ClearPending()
+        {
             _pendingLook = Vector2.zero;
             _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingSilencer = _pendingPause = false;
+            _pendingJump = _pendingSwitch = _pendingHeal = _pendingRestart = _pendingExit = false;
         }
 
         private void ReadTouches()
@@ -167,7 +191,13 @@ namespace NightHawkKiller.UI
             }
 
             float dpi = Screen.dpi > 0f ? Screen.dpi : FallbackDpi;
-            input.Look = _pendingLook / dpi * (player.IsAiming ? aimSensitivity : hipSensitivity);
+            input.Look = _pendingLook / dpi * Sensitivity
+                * (player.IsAiming ? aimSensitivity * player.AimFov / 48f : hipSensitivity); // The stronger the zoom, the finer the aim.
+            input.JumpPressed = _pendingJump;
+            input.SwitchPressed = _pendingSwitch;
+            input.HealPressed = _pendingHeal;
+            input.RestartPressed = _pendingRestart;
+            input.ExitPressed = _pendingExit;
             input.FirePressed = _pendingFire;
             input.FireHeld = _router.IsHeld(TouchControl.Fire);
             input.AimPressed = _pendingAim;
@@ -176,8 +206,7 @@ namespace NightHawkKiller.UI
             input.SilencerPressed = _pendingSilencer;
             input.PausePressed = _pendingPause;
 
-            _pendingLook = Vector2.zero;
-            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingSilencer = _pendingPause = false;
+            ClearPending();
 
 #if UNITY_EDITOR
             ReadKeyboardAndMouse();
@@ -218,6 +247,9 @@ namespace NightHawkKiller.UI
                 input.ReloadPressed |= keys.rKey.wasPressedThisFrame;
                 input.CrouchPressed |= keys.cKey.wasPressedThisFrame;
                 input.SilencerPressed |= keys.nKey.wasPressedThisFrame;
+                input.JumpPressed |= keys.spaceKey.wasPressedThisFrame;
+                input.SwitchPressed |= keys.qKey.wasPressedThisFrame;
+                input.HealPressed |= keys.hKey.wasPressedThisFrame;
             }
 
             Mouse mouse = Mouse.current;

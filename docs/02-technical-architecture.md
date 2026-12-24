@@ -111,7 +111,7 @@ The builder writes a report listing the count, seeds and hashes. We claim 100 la
 
 - Custom integer random number generator; never `UnityEngine.Random` in generation.
 - Separate random streams for layout, enemies, pickups and decoration, so changing one does not disturb the others.
-- Mission ID: `NM{generatorVersion}-{theme}-{layout}-{difficulty}-{seed}`, for example `NM1-T02-L042-D3-9F3A71C2`.
+- Mission ID: `NM{generatorVersion}-{theme}-{layout}-{difficulty}-{seed}`, for example `NM1-T11-L042-D3-9F3A71C2`. Themes: 03 fortress, 11 garden, 12 villa, 13 factory, 14 mall.
 - The last 30 layouts are avoided when choosing the next mission.
 
 ### Validation
@@ -161,12 +161,16 @@ A **hierarchical state machine** decides what a ninja is doing; **utility scorin
 - Weapon states: `Ready, Firing, Reloading, Switching, Empty`.
 - Guns use raycasts; shuriken are pooled projectiles.
 - Shots are aimed from the camera, then checked from the muzzle, so players cannot shoot through a corner.
+- `WeaponController` carries one `Weapon` for each kind found. `WeaponView` shows the matching `WeaponModel`.
+- Gun meshes are generated in the editor from side-view outlines (`GunMesh`).
 - Accuracy counts trigger pulls that hit, so a shotgun blast is one shot.
 
 ## 7. Rendering and performance
 
 Runtime-built mazes rule out standard baked lightmaps and baked occlusion culling. Instead:
 
+- One `SceneryDefinition` per theme holds its materials, sun, fog, sky, lamps, wall pictures, footsteps and ambience. `BuiltMaze` builds any layout with any of them. Collision is the same in every theme.
+- Ninjas are four skinned meshes (25,000 triangles, automatic levels of detail) on one skeleton, made by `tools/build_ninjas.py`.
 - Ambient occlusion baked into each wall and prop module.
 - One real-time directional light, a small cap on local lights, fog and light cookies for mood.
 - A cell visibility table computed at load, so only cells visible from the player's cell are drawn.
@@ -194,6 +198,7 @@ Runtime-built mazes rule out standard baked lightmaps and baked occlusion cullin
 - Atomic writes: write a temporary file, flush, replace, and keep the previous copy as backup.
 - Saved after every purchase, mission end and settings change, and when the app is backgrounded.
 - Mission snapshot: mission ID, defeated enemies, lives, health, inventory, collected pickups, position and whether the continue was used. Written on kills, deaths and pause.
+- File version 2 adds carried weapons, medical kits, collected pickups, camera speed and aim help. Version 1 files still load.
 - Built so far: versioned file, atomic write with backup, range repair, level progress, sound settings and the mission snapshot. The integrity code is still to come, before coins exist.
 - Integrity code using a key held in Android Keystore. It deters casual editing; a rooted device can still cheat, which is acceptable in an offline single-player game.
 - The integrity key is device-bound. If cloud backup restores a save on another phone, validate its ranges and re-sign it instead of rejecting it.

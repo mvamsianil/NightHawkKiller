@@ -2,7 +2,7 @@ using System;
 
 namespace NightHawkKiller.Core
 {
-    public enum TouchControl { None = 0, Move, Look, Fire, Aim, Reload, Crouch, Silencer, Pause }
+    public enum TouchControl { None = 0, Move, Look, Fire, Aim, Reload, Crouch, Silencer, Pause, Switch, Heal, Restart, Exit }
 
     /// <summary>
     /// Ties each finger to the control it started on until it lifts, so a sliding thumb can never

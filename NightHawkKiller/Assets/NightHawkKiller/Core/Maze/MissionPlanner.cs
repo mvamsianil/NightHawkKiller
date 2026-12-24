@@ -7,23 +7,22 @@ namespace NightHawkKiller.Core
     public static class MissionPlanner
     {
         private const int Attempts = 20;
-        private const int Theme = 3; // Underground Stone Maze, the only theme so far.
 
         public static int SizeFor(Difficulty difficulty) => LayoutLibrary.Sizes[(int)difficulty - 1];
 
-        public static MissionPlan Create(LayoutEntry entry, Difficulty difficulty, uint seed)
+        public static MissionPlan Create(LayoutEntry entry, Difficulty difficulty, uint seed, Theme theme = Theme.Fortress)
         {
             MazeLayout maze = entry.Generate();
             for (uint attempt = 0; attempt < Attempts; attempt++)
             {
                 uint current = attempt == 0 ? seed : (uint)Rng.Mix(((ulong)attempt << 32) | seed);
-                MissionPlan plan = Draft(entry, maze, difficulty, current);
+                MissionPlan plan = Draft(entry, maze, difficulty, current, theme);
                 if (plan != null && MissionValidator.Check(plan) == null) return plan;
             }
             throw new InvalidOperationException($"Layout {entry.Number} gave no valid mission from seed {seed:X8}.");
         }
 
-        private static MissionPlan Draft(LayoutEntry entry, MazeLayout maze, Difficulty difficulty, uint seed)
+        private static MissionPlan Draft(LayoutEntry entry, MazeLayout maze, Difficulty difficulty, uint seed, Theme theme)
         {
             var plan = new MissionPlan
             {
@@ -31,7 +30,8 @@ namespace NightHawkKiller.Core
                 Maze = maze,
                 Difficulty = difficulty,
                 Seed = seed,
-                Id = $"NM{MazeGenerator.Version}-T{Theme:00}-L{entry.Number:000}-D{(int)difficulty}-{seed:X8}"
+                Theme = theme,
+                Id = $"NM{MazeGenerator.Version}-T{(int)theme:00}-L{entry.Number:000}-D{(int)difficulty}-{seed:X8}"
             };
             var reserved = new HashSet<int>();
             if (!PlaceDoors(plan, Rng.Stream(seed, 1))) return null;
@@ -41,7 +41,8 @@ namespace NightHawkKiller.Core
             if (!PlacePickups(plan, Rng.Stream(seed, 3), reserved)) return null;
             AssignKinds(plan, Rng.Stream(seed, 5));
             Decorate(plan, Rng.Stream(seed, 4), reserved);
-            return plan;
+            ChooseWeapons(plan, Rng.Stream(seed, 6));
+            return PlaceMedkits(plan, Rng.Stream(seed, 7), reserved) ? plan : null;
         }
 
         private static bool PlaceDoors(MissionPlan plan, Rng rng)
@@ -127,7 +128,7 @@ namespace NightHawkKiller.Core
             // Dead ends come first: exploring one should pay off.
             var ordered = cells.FindAll(c => maze.Degree(c) == 1);
             ordered.AddRange(cells.FindAll(c => maze.Degree(c) != 1));
-            const int weapons = 2, ammo = 8;
+            const int weapons = MissionPlan.WeaponCount, ammo = MissionPlan.AmmoCount;
             if (ordered.Count < weapons + ammo) return false;
             for (int i = 0; i < weapons + ammo; i++)
             {
@@ -138,6 +139,29 @@ namespace NightHawkKiller.Core
                 reserved.Add(cell);
                 (i < weapons ? plan.WeaponPickups : plan.AmmoPickups).Add(cell);
             }
+            return true;
+        }
+
+        private static void ChooseWeapons(MissionPlan plan, Rng rng)
+        {
+            var kinds = new List<WeaponKind> { WeaponKind.Uzi, WeaponKind.AssaultRifle, WeaponKind.Shotgun, WeaponKind.Sniper };
+            rng.Shuffle(kinds);
+            for (int i = 0; i < plan.WeaponPickups.Count; i++) plan.WeaponKinds.Add(kinds[i]);
+        }
+
+        /// <summary>The first lies somewhere on the way, and the second as far from it as the maze allows.</summary>
+        private static bool PlaceMedkits(MissionPlan plan, Rng rng, HashSet<int> reserved)
+        {
+            MazeLayout maze = plan.Maze;
+            int[] steps = maze.Distances(plan.Entrance);
+            List<int> cells = Cells(maze, c => !reserved.Contains(c) && steps[c] >= MissionPlan.SafeSteps
+                && !plan.Obstacles.Exists(o => o.Kind == ObstacleKind.AgainstWall && o.Cell == c));
+            if (cells.Count < MissionPlan.MedkitCount) return false;
+            int first = rng.Pick(cells), second = first;
+            int[] away = maze.Distances(first);
+            foreach (int cell in cells) if (away[cell] > away[second]) second = cell;
+            plan.Medkits.Add(first);
+            plan.Medkits.Add(second);
             return true;
         }
 
