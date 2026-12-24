@@ -1,0 +1,12 @@
+{
+    "name": "NightHawkKiller.Editor",
+    "rootNamespace": "NightHawkKiller.Editor",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

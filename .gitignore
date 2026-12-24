@@ -1,0 +1,44 @@
+# Unity generated folders
+/NightHawkKiller/[Ll]ibrary/
+/NightHawkKiller/[Tt]emp/
+/NightHawkKiller/.utmp/
+/NightHawkKiller/[Oo]bj/
+/NightHawkKiller/[Bb]uild/
+/NightHawkKiller/[Bb]uilds/
+/NightHawkKiller/[Ll]ogs/
+/NightHawkKiller/[Uu]ser[Ss]ettings/
+/NightHawkKiller/[Mm]emoryCaptures/
+/NightHawkKiller/[Rr]ecordings/
+
+# Build output
+*.apk
+*.aab
+*.unitypackage
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
+
+# IDE files
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+*.pdb
+*.mdb
+
+# Signing keys and secrets: never commit
+*.keystore
+*.jks
+keystore.properties
+*.p12
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local Claude Code settings
+.claude/settings.local.json
