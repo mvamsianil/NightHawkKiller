@@ -1,8 +1,13 @@
 # NightHawkKiller
 
-**Version 3.2.0** · Android · Unity 6.7 (6000.7.1f1) · Developer: Vamsi Anil Modali
+**Version 3.2.1** · Android · Unity 6.7 (6000.7.1f1) · Developer: Vamsi Anil Modali
 
 A first-person shooter set in mazes. Find and defeat ten ninjas, then escape through the exit. Forty missions, three lives, no internet needed.
+
+## New in 3.2.1
+
+- Settings is shorter: Sounds & Vibration share one page, and so do Aim Help & Sensitivity.
+- The home page shows the version number beside the title.
 
 ## New in 3.2.0
 

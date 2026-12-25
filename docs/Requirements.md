@@ -86,6 +86,8 @@ Each section separates what was **requested** from what is **suggested** or stil
 
 **Built:** all of the above. Camera Speed is for looking around, and Aim Sensitivity is for aiming with zoom. It starts at the player's own Camera Speed. Graphics (Low, Medium, High) is the "etc.", and Feedback opens the phone's email app.
 
+**Changed in 3.2.1, as requested:** Sounds and Vibration share one page, and so do Aim Help and Aim Sensitivity. The home page shows the version number beside the title.
+
 **Later, if wanted:** gyroscope aiming, joystick size, separate volumes for effects and surroundings.
 
 ## 4. Privacy contact (built in 3.2.0)

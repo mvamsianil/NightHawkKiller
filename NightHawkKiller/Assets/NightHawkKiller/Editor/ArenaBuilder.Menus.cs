@@ -65,6 +65,7 @@ namespace NightHawkKiller.Editor
             Text second = Label("Title2", column, "KILLER", 186, TextAnchor.MiddleLeft, Left, new Vector2(84f, 172f), new Vector2(900f, 170f));
             first.font = second.font = _titleFont;
             second.color = new Color(0.96f, 0.29f, 0.17f);
+            Label("Version", column, "v" + AndroidBuild.Version, 34, TextAnchor.LowerLeft, Left, new Vector2(568f, 112f), new Vector2(200f, 44f)).color = Color.white;
             Picture("Stroke", column, MenuSprite("BrushLine"), Vermilion, Left, new Vector2(384f, 72f), new Vector2(590f, 20f));
 
             Text completed = Label("Completed", column, "", 30, TextAnchor.MiddleLeft, Left, new Vector2(92f, 26f), new Vector2(560f, 40f));
@@ -179,10 +180,15 @@ namespace NightHawkKiller.Editor
             RectTransform Section(string icon, string name)
             {
                 RectTransform row = Rect(name, list, TopLeft, TopLeft, Vector2.zero, Vector2.zero);
-                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 104f;
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 98f; // All eight fit without scrolling.
                 MenuButton item = Item(MenuAction.Section, row, name, 38, "Panel", false, false);
                 item.Label.alignment = TextAnchor.MiddleLeft;
-                Place(item.Label.rectTransform, Left, new Vector2(108f, 0f), new Vector2(340f, 80f));
+                item.Label.rectTransform.anchorMin = Vector2.zero; // As wide as the row, so a long name takes two lines on a narrow screen.
+                item.Label.rectTransform.anchorMax = Vector2.one;
+                item.Label.rectTransform.offsetMin = new Vector2(108f, 0f);
+                item.Label.rectTransform.offsetMax = new Vector2(-24f, 0f);
+                item.Label.horizontalOverflow = HorizontalWrapMode.Wrap;
+                item.Label.lineSpacing = 0.9f;
                 Picture("Icon", row, MenuSprite("Icon" + icon), Paper, Left, new Vector2(58f, 0f), Vector2.one * 50f);
                 Set(item, "level", sections.Count);
 
@@ -194,25 +200,21 @@ namespace NightHawkKiller.Editor
                 return content;
             }
 
-            RectTransform at = Section("Sounds", "SOUNDS");
-            Set(menus, "soundSwitch", SwitchRow(at, 130f, "SOUND", MenuAction.Mute));
-            Stepper(menus, at, 330f, "VOLUME", MenuAction.VolumeDown, MenuAction.VolumeUp, "soundLevel", "soundPips");
-
-            at = Section("Vibration", "VIBRATION");
-            Set(menus, "vibrationSwitch", SwitchRow(at, 130f, "VIBRATION", MenuAction.Vibration));
-            Note(at, 290f, "A short buzz when you are hit, when a ninja goes down and when you pick something up.");
+            RectTransform at = Section("Sounds", "SOUNDS & VIBRATION");
+            Set(menus, "soundSwitch", SwitchRow(at, 130f, "Sounds", "SOUND", MenuAction.Mute));
+            Stepper(menus, at, 300f, "VOLUME", MenuAction.VolumeDown, MenuAction.VolumeUp, "soundLevel", "soundPips");
+            Set(menus, "vibrationSwitch", SwitchRow(at, 532f, "Vibration", "VIBRATION", MenuAction.Vibration));
+            Note(at, 682f, "A short buzz when you are hit, when a ninja goes down and when you pick something up.");
 
             at = Section("Camera", "CAMERA SPEED");
             Stepper(menus, at, 130f, "WHEN LOOKING AROUND", MenuAction.SlowerLook, MenuAction.FasterLook, "lookLevel", "lookPips");
             Note(at, 340f, "How far the view turns when you slide your thumb. 5 is the original speed.");
 
-            at = Section("Aim", "AIM SENSITIVITY");
-            Stepper(menus, at, 130f, "WHEN AIMING WITH ZOOM", MenuAction.SlowerAim, MenuAction.FasterAim, "aimLevel", "aimPips");
-            Note(at, 340f, "How far the view turns while you aim. Lower is steadier, higher is quicker. The sniper scope is always finer than the rest.");
-
-            at = Section("AimHelp", "AIM HELP");
-            Set(menus, "aimHelpSwitch", SwitchRow(at, 130f, "AIM HELP", MenuAction.AimAssist));
-            Note(at, 290f, "Slows the view when your aim is already close to a ninja, and pulls it slightly towards them. It never fires for you.");
+            at = Section("Aim", "AIM HELP & SENSITIVITY");
+            Set(menus, "aimHelpSwitch", SwitchRow(at, 130f, "AimHelp", "AIM HELP", MenuAction.AimAssist));
+            Note(at, 278f, "Slows the view when your aim is already close to a ninja, and pulls it slightly towards them. It never fires for you.");
+            Stepper(menus, at, 462f, "SENSITIVITY WHEN AIMING WITH ZOOM", MenuAction.SlowerAim, MenuAction.FasterAim, "aimLevel", "aimPips");
+            Note(at, 666f, "How far the view turns while you aim. Lower is steadier, higher is quicker. The sniper scope is always finer than the rest.");
 
             at = Section("Graphics", "GRAPHICS");
             for (int i = 0; i < 3; i++)
@@ -425,12 +427,13 @@ namespace NightHawkKiller.Editor
         }
 
         /// <summary>A whole row that can be tapped, with a switch at its end.</summary>
-        private static MenuSwitch SwitchRow(RectTransform page, float top, string name, MenuAction action)
+        private static MenuSwitch SwitchRow(RectTransform page, float top, string icon, string name, MenuAction action)
         {
             RectTransform row = Strip(name, page, top, 128f);
             MenuButton item = Item(action, row, name, 44, "Panel");
             item.Label.alignment = TextAnchor.MiddleLeft;
-            Place(item.Label.rectTransform, Left, new Vector2(44f, 0f), new Vector2(500f, 80f));
+            Place(item.Label.rectTransform, Left, new Vector2(112f, 0f), new Vector2(400f, 80f));
+            Picture("Icon", row, MenuSprite("Icon" + icon), Paper, Left, new Vector2(62f, 0f), Vector2.one * 54f);
             Image track = Picture("Track", row, _white, Ink, Right, new Vector2(-114f, 0f), new Vector2(136f, 60f));
             Image knob = Picture("Knob", track.transform, _white, Paper, Half, Vector2.zero, new Vector2(56f, 44f));
             Text word = Label("Word", row, "", 40, TextAnchor.MiddleRight, Right, new Vector2(-210f, 0f), new Vector2(120f, 60f));

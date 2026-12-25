@@ -309,6 +309,7 @@ namespace NightHawkKiller.Tests
                 _menus.GetComponentsInChildren<MenuButton>().Select(b => b.Action), "the home page has nothing else");
             Assert.IsTrue(Texts().Any(t => t.StartsWith("MISSION 1 ")));
             CollectionAssert.Contains(Texts(), "0 OF 40 MISSIONS COMPLETED");
+            CollectionAssert.Contains(Texts(), "v" + Application.version);
             Assert.IsFalse(_game.Squad.Ninjas.Any(n => n.IsAlive), "no ninja may hunt behind the menu");
             yield return Tap(MenuAction.Levels);
             Assert.IsFalse(_menus.GetComponentsInChildren<MenuButton>().Single(b => b.Action == MenuAction.Level && b.Level == 2).Button.interactable, "locked");
@@ -329,7 +330,7 @@ namespace NightHawkKiller.Tests
         {
             yield return Tap(MenuAction.Section, System.Array.IndexOf(SettingsNames(), name));
             yield return null;
-            Assert.AreEqual(2, Texts().Count(t => t == name) - (name == "VIBRATION" || name == "AIM HELP" ? 1 : 0), name + " must be in the list and at the top of its page");
+            Assert.AreEqual(2, Texts().Count(t => t == name), name + " must be in the list and at the top of its page");
         }
 
         [UnityTest]
@@ -337,16 +338,14 @@ namespace NightHawkKiller.Tests
         {
             _game.ShowMenu();
             yield return Tap(MenuAction.Settings);
-            CollectionAssert.AreEqual(new[] { "SOUNDS", "VIBRATION", "CAMERA SPEED", "AIM SENSITIVITY", "AIM HELP", "GRAPHICS", "GAME INFO", "PRIVACY", "DEVELOPER INFO", "FEEDBACK" }, SettingsNames());
+            CollectionAssert.AreEqual(new[] { "SOUNDS & VIBRATION", "CAMERA SPEED", "AIM HELP & SENSITIVITY", "GRAPHICS", "GAME INFO", "PRIVACY", "DEVELOPER INFO", "FEEDBACK" }, SettingsNames());
 
-            yield return OpenSection("SOUNDS");
+            yield return OpenSection("SOUNDS & VIBRATION");
             yield return Tap(MenuAction.VolumeDown);
             Assert.AreEqual(0.9f, AudioListener.volume, 0.001f);
             yield return Tap(MenuAction.Mute);
             Assert.AreEqual(0f, AudioListener.volume);
             yield return Tap(MenuAction.Mute);
-
-            yield return OpenSection("VIBRATION");
             yield return Tap(MenuAction.Vibration);
             Assert.IsFalse(Haptics.Enabled);
 
@@ -354,13 +353,11 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(controls.Sensitivity, controls.AimSensitivity, "the same until the player says otherwise");
             yield return OpenSection("CAMERA SPEED");
             yield return Tap(MenuAction.FasterLook);
-            yield return OpenSection("AIM SENSITIVITY");
+            yield return OpenSection("AIM HELP & SENSITIVITY");
             yield return Tap(MenuAction.SlowerAim);
             Assert.AreEqual(6, _game.Progress.sensitivity);
             Assert.AreEqual(4, _game.Progress.aimSensitivity);
             Assert.Greater(controls.Sensitivity, controls.AimSensitivity);
-
-            yield return OpenSection("AIM HELP");
             yield return Tap(MenuAction.AimAssist);
             Assert.IsFalse(_player.GetComponent<AimAssist>().enabled);
 

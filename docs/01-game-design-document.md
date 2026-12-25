@@ -259,9 +259,9 @@ Later updates: temple, bamboo forest, snow fortress, desert ruins, cave, village
 ## 11. Screens and HUD
 
 **Flow:** Splash → Main Menu → Mission Selection → Difficulty → Loadout → Gameplay → Victory or Game Over.
-**Home page (built):** Play or Resume, Missions, and a gear for Settings. Behind them, four ninjas stand before a torii gate under a red moon, with drifting mist, embers and a hawk. Android's back button asks before leaving, so there is no Exit button. Still to come: Profile, Weapon Shop, Upgrades, Statistics and Achievements.
+**Home page (built):** Play or Resume, Missions, and a gear for Settings, with the version number beside the title. Behind them, four ninjas stand before a torii gate under a red moon, with drifting mist, embers and a hawk. Android's back button asks before leaving, so there is no Exit button. Still to come: Profile, Weapon Shop, Upgrades, Statistics and Achievements.
 **Missions (built):** 40 cards with number, place, and a tick or a lock. The mission in progress is at the top with Resume and Start Over. Starting over, or choosing another mission while one is half played, asks first.
-**Settings (built):** a list on the left and the chosen page on the right: Sounds, Vibration, Camera Speed, Aim Sensitivity, Aim Help, Graphics, Game Info, Privacy, Developer Info, Feedback. Changes are saved at once. Opened from Pause, it returns to Pause.
+**Settings (built):** a list on the left and the chosen page on the right: Sounds & Vibration, Camera Speed, Aim Help & Sensitivity, Graphics, Game Info, Privacy, Developer Info, Feedback. Changes are saved at once. Opened from Pause, it returns to Pause.
 **Camera Speed and Aim Sensitivity:** the first is for looking around, the second for aiming with zoom. A save from before 3.2.0 starts with both at the player's Camera Speed, so nothing feels different.
 **Graphics:** Low (60% resolution, no shadows), Medium (80%, shadows; the original picture), High (100%, shadows, smooth edges).
 **After a win:** "Mission complete" with the results, then the home page opens by itself after 12 seconds or at a tap.

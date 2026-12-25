@@ -54,12 +54,16 @@ namespace NightHawkKiller.Tests
                 _menus.GoBack();
                 _menus.GoBack();
                 yield return Tap(MenuAction.Settings);
-                for (int section = 0; section < 10; section++)
+                for (int section = 0; section < 8; section++)
                 {
                     yield return Tap(MenuAction.Section, section);
                     yield return Take("settings-" + section);
                 }
-                yield return Take("settings-tablet", 1440, 1080);
+                foreach (int section in new[] { 0, 2 })
+                {
+                    yield return Tap(MenuAction.Section, section);
+                    yield return Take("settings-tablet-" + section, 1440, 1080);
+                }
                 _menus.GoBack();
                 _menus.GoBack();
                 yield return Take("exit");
