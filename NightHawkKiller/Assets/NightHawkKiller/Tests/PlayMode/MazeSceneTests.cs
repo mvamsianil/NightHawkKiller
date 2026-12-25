@@ -150,7 +150,7 @@ namespace NightHawkKiller.Tests
                     Assert.IsFalse(Physics.CheckCapsule(low, high, 0.35f), _game.Plan.Id + " centre " + cell);
                     for (int dir = 0; dir < 4; dir++)
                     {
-                        // The player's own width must fit through every opening, and not even a bullet through a wall.
+                        // The player's own width must fit through every opening, and not even a ball through a wall.
                         Vector3 way = BuiltMaze.Direction(dir);
                         if (maze.Linked(cell, dir))
                             Assert.IsFalse(Physics.CapsuleCast(low, high, 0.35f, way, BuiltMaze.CellSize), _game.Plan.Id + " blocked " + cell);
@@ -269,34 +269,24 @@ namespace NightHawkKiller.Tests
         }
 
         [UnityTest]
-        public IEnumerator Death_CostsALife_RespawnsProtected_KeepsKills_AndTheThirdEndsIt()
+        public IEnumerator CoveredInPaint_WashesOff_GoesOnFromASafePlace_AsOftenAsItTakes()
         {
             Kill(_game.Squad.Ninjas[0]);
-            for (int life = 2; life >= 1; life--)
+            for (int time = 1; time <= 4; time++)
             {
-                _health.Damage(500f, Vector3.zero);
-                Assert.AreEqual(life, _game.Flow.Lives);
+                _health.Damage(500f, Vector3.zero, PopColors.Rainbow[time]);
+                Assert.AreEqual(time, _game.Flow.Splashes);
+                Assert.AreEqual(PopColors.Rainbow[time], _health.HitColor);
                 Assert.IsTrue(_player.Frozen);
                 yield return new WaitForSeconds(2.1f);
                 Assert.AreEqual(MissionState.Hunting, _game.Flow.State);
                 Assert.AreEqual(PlayerHealth.Max, _health.Health);
                 Assert.IsTrue(_health.IsProtected);
-                Assert.IsFalse(_health.Damage(50f, Vector3.zero), "protected after respawning");
-                Assert.AreEqual(1, _game.Flow.Defeated, "kills are kept");
+                Assert.IsFalse(_health.Damage(50f, Vector3.zero), "protected after washing");
+                Assert.AreEqual(1, _game.Flow.Defeated, "the tagged stay tagged");
+                Assert.AreEqual(GameMode.Playing, _game.Mode, "never a game over");
                 _health.Revive(0f);
             }
-            _health.Damage(500f, Vector3.zero);
-            Assert.AreEqual(MissionState.GameOver, _game.Flow.State);
-            yield return new WaitForSeconds(2.1f);
-            Assert.AreEqual(MissionState.GameOver, _game.Flow.State);
-
-            string id = _game.Plan.Id;
-            Assert.AreEqual(MenuController.Screens.Result, _menus.Current);
-            yield return Tap(MenuAction.Retry);
-            yield return null;
-            Assert.AreEqual(id, _game.Plan.Id, "retry replays the same level");
-            Assert.AreEqual(3, _game.Flow.Lives);
-            Assert.AreEqual(0, _game.Flow.Defeated);
         }
 
         [UnityTest]
@@ -307,8 +297,8 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(MenuController.Screens.Main, _menus.Current);
             CollectionAssert.AreEquivalent(new[] { MenuAction.Play, MenuAction.Levels, MenuAction.Settings },
                 _menus.GetComponentsInChildren<MenuButton>().Select(b => b.Action), "the home page has nothing else");
-            Assert.IsTrue(Texts().Any(t => t.StartsWith("MISSION 1 ")));
-            CollectionAssert.Contains(Texts(), "0 OF 40 MISSIONS COMPLETED");
+            Assert.IsTrue(Texts().Any(t => t.StartsWith("MISSION\u00a01\u00a0")));
+            CollectionAssert.Contains(Texts(), "0 OF 40 MISSIONS DONE");
             CollectionAssert.Contains(Texts(), "v" + Application.version);
             Assert.IsFalse(_game.Squad.Ninjas.Any(n => n.IsAlive), "no ninja may hunt behind the menu");
             yield return Tap(MenuAction.Levels);
@@ -365,7 +355,7 @@ namespace NightHawkKiller.Tests
             yield return Tap(MenuAction.Graphics, (int)GraphicsLevel.High);
 
             yield return OpenSection("GAME INFO");
-            Assert.IsTrue(Texts().Any(t => t.Contains(Application.version) && t.Contains("Beretta M9")));
+            Assert.IsTrue(Texts().Any(t => t.Contains(Application.version) && t.Contains("Pop pistol")));
             yield return OpenSection("PRIVACY");
             Assert.IsTrue(Texts().Any(t => t.Contains("mvamsianil@gmail.com") && t.Contains("It has no accounts")));
             yield return OpenSection("DEVELOPER INFO");
@@ -374,7 +364,7 @@ namespace NightHawkKiller.Tests
             string opened = null;
             _menus.OpenLink = link => opened = link;
             yield return Tap(MenuAction.Feedback);
-            StringAssert.StartsWith("mailto:mvamsianil@gmail.com?subject=NightHawkKiller%20" + Application.version, opened);
+            StringAssert.StartsWith("mailto:mvamsianil@gmail.com?subject=Color%20Pop%20Ninjas%20" + Application.version, opened);
 
             GameProgress saved = SaveStore.Load();
             Assert.AreEqual(9, saved.volume);
@@ -542,7 +532,7 @@ namespace NightHawkKiller.Tests
             yield return new WaitForSeconds(2.1f);
             _health.Revive(0f);
             _health.Damage(40f, Vector3.zero);
-            _weapon.ResetForMission(new MissionSnapshot { magazine = 5, reserve = 17, shotsFired = 9, shotsHit = 4, silenced = true });
+            _weapon.ResetForMission(new MissionSnapshot { magazine = 5, reserve = 17, shotsFired = 9, shotsHit = 4 });
             int cell = Enumerable.Range(0, _game.Plan.Maze.Count).Last(c => !_game.Plan.Maze.IsSolid(c) && c != _game.Plan.Exit);
             _player.Teleport(_game.Maze.Center(cell) + Vector3.up * 0.05f, 90f);
             string id = _game.Plan.Id;
@@ -555,7 +545,7 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(GameMode.Menu, _game.Mode);
             yield return Tap(MenuAction.Play);
             Assert.AreEqual(id, _game.Plan.Id);
-            Assert.AreEqual(2, _game.Flow.Lives);
+            Assert.AreEqual(1, _game.Flow.Splashes);
             Assert.AreEqual(2, _game.Flow.Defeated);
             Assert.IsFalse(_game.Squad.Ninjas[2].IsAlive || _game.Squad.Ninjas[7].IsAlive, "the defeated stay defeated");
             Assert.AreEqual(8, _game.Squad.Ninjas.Count(n => n.IsAlive));
@@ -563,10 +553,9 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(5, _weapon.Weapon.Magazine);
             string[] shown = Object.FindAnyObjectByType<ArenaHud>().GetComponentsInChildren<UnityEngine.UI.Text>().Select(t => t.text).ToArray();
             CollectionAssert.Contains(shown, "5", "the screen must show the saved ammunition");
-            CollectionAssert.Contains(shown, "BERETTA M9  SILENCED");
+            CollectionAssert.Contains(shown, "POP PISTOL");
             Assert.AreEqual(17, _weapon.Weapon.Reserve);
             Assert.AreEqual(9, _weapon.ShotsFired);
-            Assert.IsTrue(_weapon.Silenced);
             Assert.AreEqual(cell, _game.Maze.CellAt(_player.transform.position));
 
             foreach (Ninja ninja in _game.Squad.Ninjas) if (ninja.IsAlive) Kill(ninja);
@@ -577,7 +566,7 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(MissionState.Victory, _game.Flow.State);
             Assert.IsTrue(_game.Progress.IsCompleted(1));
             Assert.IsFalse(_game.Progress.hasMission);
-            Assert.IsTrue(Texts().Contains("MISSION COMPLETE"));
+            Assert.IsTrue(Texts().Contains("HOORAY!"));
             yield return Tap(MenuAction.SaveAndQuit);
             yield return null;
             Assert.AreEqual(MenuController.Screens.Main, _menus.Current, "home after a win");
@@ -598,54 +587,89 @@ namespace NightHawkKiller.Tests
         }
 
         [UnityTest]
-        public IEnumerator SilencedShot_KillsTheUnaware_AndOnlyNearbyNinjasHearIt()
+        public IEnumerator SneakyPop_TagsTheUnaware_WithOneBall()
         {
             var input = _player.GetComponent<PlayerInputState>();
             var touch = Object.FindAnyObjectByType<TouchControls>();
-            foreach (bool silenced in new[] { true, false })
+            foreach (WeaponKind kind in new[] { WeaponKind.Pistol, WeaponKind.AssaultRifle })
             {
                 _game.PlayLevel(1);
-                touch.enabled = false; // The test drives the input itself.
-                _weapon.ResetForMission(new MissionSnapshot { magazine = 12, reserve = 48, silenced = silenced });
+                touch.enabled = false; // The test drives the input itself. Starting a mission switches this on.
+                _health.Revive(100f);
+                if (kind != WeaponKind.Pistol) _weapon.Collect(kind);
+                yield return new WaitForSeconds(0.6f); // Until the toy is in the hand; the ninja must not walk off after that.
+                bool sneaky = false;
+                void Heard() => sneaky = true;
+                _weapon.SneakyPop += Heard;
                 Ninja target = _game.Squad.Ninjas.First(n => n.Brain.Stats.Kind == NinjaKind.Hunter || n.Brain.Stats.Kind == NinjaKind.Scout);
                 Confront(target);
                 target.transform.rotation *= Quaternion.Euler(0f, 180f, 0f); // Its back is turned.
                 _health.Revive(100f); // Protected: nobody can notice the player.
-                target.GetComponent<Damageable>().Restore(500f); // Far more than a normal shot does.
-                Physics.SyncTransforms();
-                yield return null;
-                input.AimPressed = !_player.IsAiming;
-                yield return null;
-                input.AimPressed = false;
-                yield return new WaitForSeconds(0.3f);
-                Vector3 to = target.transform.position - _player.transform.position; // It may have walked on meanwhile.
-                _player.Teleport(_player.transform.position, Quaternion.LookRotation(to).eulerAngles.y);
-                yield return null;
-                input.FirePressed = true;
-                yield return null;
-                input.FirePressed = false;
-                yield return null;
-                Assert.AreEqual(1, _weapon.ShotsHit, "the shot must land");
-                Assert.AreEqual(!silenced, target.IsAlive, silenced ? "one silenced hit is enough" : "an ordinary hit is not");
+                target.GetComponent<Damageable>().Restore(500f); // Far more than a normal ball does.
+                Color ball = _weapon.NextColor;
+                yield return AimAndPop(input, target);
+                Assert.AreEqual(1, _weapon.ShotsHit, "the ball must land");
+                bool expected = kind == WeaponKind.Pistol;
+                Assert.AreEqual(expected, sneaky);
+                Assert.AreEqual(ball, target.GetComponentInChildren<NinjaRig>().PaintOn, "painted in the colour of the ball");
+                Assert.AreEqual(!expected, target.IsAlive, expected ? "one sneaky ball is enough" : "this toy is too loud for that");
+                if (!expected) Assert.Less(target.GetComponent<Damageable>().Health, 500f);
+                _weapon.SneakyPop -= Heard;
             }
-            Assert.AreEqual(30f, _weapon.ShotNoise);
-            _weapon.ResetForMission(new MissionSnapshot { magazine = 1, silenced = true });
-            Assert.Less(_weapon.ShotNoise, 2f * BuiltMaze.CellSize);
+            Assert.Greater(_weapon.ShotNoise, 3f * BuiltMaze.CellSize);
+        }
+
+        /// <summary>Aims at a ninja, pops once and waits until the ball has landed.</summary>
+        private IEnumerator AimAndPop(PlayerInputState input, Ninja target)
+        {
+            input.AimPressed = !_player.IsAiming;
+            yield return null;
+            input.AimPressed = false;
+            yield return new WaitForSeconds(0.3f);
+            Vector3 to = target.transform.position - _player.transform.position; // It may have walked on meanwhile.
+            _player.Teleport(_player.transform.position, Quaternion.LookRotation(to).eulerAngles.y);
+            yield return null;
+            input.FirePressed = true;
+            yield return null;
+            input.FirePressed = false;
+            Assert.AreEqual(0, _weapon.ShotsHit, "the ball is still in the air");
+            yield return new WaitForSeconds(0.35f);
         }
 
         [UnityTest]
-        public IEnumerator EveryTheme_BuildsItsOwnPlace()
+        public IEnumerator Garden_IsComplete_AndSunny()
         {
-            var walls = new HashSet<Material>();
             for (int level = 1; level <= 5; level++)
             {
                 _game.Load(Campaign.Create(level, _game.Library));
                 yield return null;
-                Assert.AreEqual(_game.Plan.Theme, _game.Scenery.Theme);
-                Assert.IsTrue(walls.Add(_game.Scenery.Wall) || _game.Scenery.Panels != null, "looks like another place");
-                Assert.AreEqual(_game.Scenery.LampStyle != LampStyle.None, _game.Maze.Lanterns.Count > 0);
+                Assert.AreEqual(Theme.Garden, _game.Scenery.Theme);
+                Assert.IsNotNull(RenderSettings.skybox);
+                Assert.AreEqual(0f, RenderSettings.fogDensity);
                 Assert.IsFalse(_game.Maze.GetComponentsInChildren<MeshRenderer>().Any(r => r.sharedMaterial == null));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Balls_LeavePaintOnTheHedge_InTheirOwnColour_AndANewMazeIsClean()
+        {
+            foreach (Ninja ninja in _game.Squad.Ninjas) ninja.Disappear();
+            var splats = Object.FindAnyObjectByType<PaintSplats>();
+            var input = _player.GetComponent<PlayerInputState>();
+            Object.FindAnyObjectByType<TouchControls>().enabled = false;
+            var used = new HashSet<Color>();
+            for (int i = 1; i <= 4; i++)
+            {
+                used.Add(_weapon.NextColor);
+                input.FirePressed = true;
+                yield return null;
+                input.FirePressed = false;
+                yield return new WaitForSeconds(1.2f); // Down the longest corridor.
+                Assert.AreEqual(i, splats.Count);
+            }
+            Assert.AreEqual(4, used.Count, "every ball has the next colour of the rainbow");
+            NextMaze();
+            Assert.AreEqual(0, splats.Count);
         }
 
         [UnityTest]
@@ -706,17 +730,7 @@ namespace NightHawkKiller.Tests
                 _health.Revive(100f);
                 target.GetComponent<Damageable>().Restore(5000f);
                 yield return new WaitForSeconds(0.6f);
-                input.AimPressed = !_player.IsAiming;
-                yield return null;
-                input.AimPressed = false;
-                yield return new WaitForSeconds(0.3f);
-                Vector3 to = target.transform.position - _player.transform.position;
-                _player.Teleport(_player.transform.position, Quaternion.LookRotation(to).eulerAngles.y);
-                yield return null;
-                input.FirePressed = true;
-                yield return null;
-                input.FirePressed = false;
-                yield return null;
+                yield return AimAndPop(input, target);
                 Assert.AreEqual(1, _weapon.ShotsHit, kind + " must land one hit");
                 Assert.Less(target.GetComponent<Damageable>().Health, 5000f);
                 Assert.AreEqual(kind == WeaponKind.Sniper, _weapon.GetComponentInChildren<WeaponView>().ThroughScope, "scope");
@@ -773,7 +787,7 @@ namespace NightHawkKiller.Tests
             foreach (Ninja ninja in _game.Squad.Ninjas) Kill(ninja);
             yield return StandOn(_game.Plan.Exit);
             Assert.AreEqual(MenuController.Screens.Result, _menus.Current);
-            Assert.IsTrue(Texts().Contains("MISSION COMPLETE"));
+            Assert.IsTrue(Texts().Contains("HOORAY!"));
             float until = Time.realtimeSinceStartup + 15f;
             while (_menus.Current == MenuController.Screens.Result && Time.realtimeSinceStartup < until) yield return null;
             Assert.AreEqual(MenuController.Screens.Main, _menus.Current);

@@ -12,24 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8714041e323312e45aa253feb33ad725, type: 3}
   m_Name: AssaultRifle
   m_EditorClassIdentifier: NightHawkKiller.Gameplay::NightHawkKiller.Gameplay.WeaponDefinition
-  displayName: AK-47
-  damage: 28
-  roundsPerMinute: 540
+  displayName: Color blaster
+  damage: 24
+  roundsPerMinute: 400
   magazineSize: 30
-  reloadSeconds: 2.3
-  effectiveRange: 40
-  headshotMultiplier: 2
+  reloadSeconds: 2
+  effectiveRange: 35
+  headshotMultiplier: 1.5
   automatic: 1
   startingReserve: 60
   pellets: 1
-  takesSilencer: 0
-  hipSpread: 2
-  aimSpread: 0.35
-  recoilPitch: 1.25
-  recoilYaw: 0.7
-  aimFov: 38
+  noise: 14
+  sneaky: 0
+  hipSpread: 1.8
+  aimSpread: 0.45
+  recoilPitch: 0.8
+  recoilYaw: 0.4
+  aimFov: 42
   scoped: 0
   shots:
-  - {fileID: 8300000, guid: 45d074c7c76157e42abb72ce5517ed96, type: 3}
-  - {fileID: 8300000, guid: dfd06a2f91df0064780b813d9e9280ab, type: 3}
-  reload: {fileID: 8300000, guid: 1fc8743c7d3ad8d46a222155f0b20ff5, type: 3}
+  - {fileID: 8300000, guid: c1fe0eef91e096c4d82d9aac77905819, type: 3}
+  - {fileID: 8300000, guid: e3a0ae03326e33b429e2c3ec2cc907bb, type: 3}
+  reload: {fileID: 8300000, guid: 02cc945818ddb6f4bbf01bd7a544a890, type: 3}

@@ -22,7 +22,7 @@ namespace NightHawkKiller.Tests
                 Assert.IsTrue(layouts.Add(plan.Entry.Number), "layout repeated at level " + level);
                 Assert.GreaterOrEqual(plan.Difficulty, hardest);
                 hardest = plan.Difficulty;
-                Assert.AreNotEqual(plan.Theme, Campaign.ThemeOf(level + 1), "the next level must look different");
+                Assert.AreEqual(Theme.Garden, plan.Theme, "the only place with a cartoon look so far");
                 StringAssert.Contains($"-T{(int)plan.Theme:00}-", plan.Id);
                 Assert.AreEqual(plan.Id, Campaign.Create(level, library).Id);
             }
@@ -49,7 +49,7 @@ namespace NightHawkKiller.Tests
             {
                 currentLevel = 99, unlocked = -4, volume = 300, completed = null, hasMission = true,
                 skipped = new List<int> { 0, 3, 3, 400 },
-                mission = new MissionSnapshot { level = 7, lives = 50, defeated = new List<int> { -1, 4, 4, 88 } }
+                mission = new MissionSnapshot { level = 7, splashes = -3, defeated = new List<int> { -1, 4, 4, 88 } }
             };
             progress.Repair();
             Assert.AreEqual(1, progress.currentLevel);
@@ -58,6 +58,7 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(new[] { 3 }, progress.skipped);
             Assert.AreEqual(new[] { 4 }, progress.mission.defeated);
             Assert.IsFalse(progress.hasMission);
+            Assert.AreEqual(0, progress.mission.splashes);
         }
 
         [Test]
@@ -107,7 +108,7 @@ namespace NightHawkKiller.Tests
         {
             var flow = new MissionFlow(3, 2, new[] { 0, 1, 2, 2, 9 });
             Assert.AreEqual(MissionState.ExitActive, flow.State);
-            Assert.AreEqual(2, flow.Lives);
+            Assert.AreEqual(2, flow.Splashes);
             Assert.AreEqual(3, flow.Defeated);
         }
     }

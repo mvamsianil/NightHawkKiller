@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections;
 using System.IO;
 using NightHawkKiller.Core;
@@ -22,9 +23,14 @@ namespace NightHawkKiller.Tests
         private MazeGame _game;
 
         [UnityTest]
-        public IEnumerator Menus()
+        public IEnumerator Menus() => InTheScene(TakeMenus());
+
+        [UnityTest]
+        public IEnumerator Play() => InTheScene(TakePlay());
+
+        private IEnumerator InTheScene(IEnumerator pictures)
         {
-            string folder = Path.Combine(Application.temporaryCachePath, "progress-pictures");
+            string folder = Path.Combine(Application.temporaryCachePath, "progress-pictures-" + System.Diagnostics.Process.GetCurrentProcess().Id);
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
             Directory.CreateDirectory(folder);
             SaveStore.Folder = folder;
@@ -34,51 +40,136 @@ namespace NightHawkKiller.Tests
                 _game = Object.FindAnyObjectByType<MazeGame>();
                 _menus = Object.FindAnyObjectByType<MenuController>();
                 yield return null;
-                yield return Take("home-new");
-                GameProgress progress = _game.Progress;
-                for (int level = 1; level <= 6; level++) progress.Complete(level);
-                _game.PlayLevel(7);
-                yield return null;
-                for (int i = 0; i < 4; i++) _game.Squad.Ninjas[i].GetComponent<Damageable>().ApplyDamage(1000f);
-                yield return Take("hud");
-                _game.Pause();
-                yield return Take("pause");
-                _game.ShowMenu();
-                yield return Take("home");
-                yield return Take("home-tablet", 1440, 1080);
-                yield return Tap(MenuAction.Levels);
-                yield return Take("missions");
-                yield return Take("missions-tablet", 1440, 1080);
-                yield return Tap(MenuAction.StartOver);
-                yield return Take("confirm");
-                _menus.GoBack();
-                _menus.GoBack();
-                yield return Tap(MenuAction.Settings);
-                for (int section = 0; section < 8; section++)
-                {
-                    yield return Tap(MenuAction.Section, section);
-                    yield return Take("settings-" + section);
-                }
-                foreach (int section in new[] { 0, 2 })
-                {
-                    yield return Tap(MenuAction.Section, section);
-                    yield return Take("settings-tablet-" + section, 1440, 1080);
-                }
-                _menus.GoBack();
-                _menus.GoBack();
-                yield return Take("exit");
-                _game.PlayLevel(1);
-                yield return null;
-                _game.Player.GetComponent<PlayerHealth>().Damage(1f, Vector3.zero);
-                foreach (Ninja ninja in _game.Squad.Ninjas) ninja.GetComponent<Damageable>().ApplyDamage(1000f);
-                _game.Flow.ReachExit();
-                yield return Take("result");
+                yield return pictures;
             }
             finally
             {
                 SaveStore.Folder = null;
                 Time.timeScale = 1f;
+                Directory.Delete(folder, true);
             }
+        }
+
+        private void StartSeven()
+        {
+            for (int level = 1; level <= 6; level++) _game.Progress.Complete(level);
+            _game.PlayLevel(7);
+            for (int i = 0; i < 4; i++) _game.Squad.Ninjas[i].GetComponent<Damageable>().ApplyDamage(1000f);
+        }
+
+        private IEnumerator TakePlay()
+        {
+            StartSeven();
+            yield return new WaitForSeconds(0.5f);
+            yield return Take("hud-tagging");
+            yield return new WaitForSeconds(1.4f);
+            yield return Take("hud");
+            yield return Portraits();
+        }
+
+        private IEnumerator TakeMenus()
+        {
+            yield return Take("home-new");
+            StartSeven();
+            yield return null;
+            _game.Pause();
+            yield return Take("pause");
+            _game.ShowMenu();
+            yield return Take("home");
+            yield return Take("home-tablet", 1440, 1080);
+            yield return Tap(MenuAction.Levels);
+            yield return Take("missions");
+            yield return Take("missions-tablet", 1440, 1080);
+            yield return Tap(MenuAction.StartOver);
+            yield return Take("confirm");
+            _menus.GoBack();
+            _menus.GoBack();
+            yield return Tap(MenuAction.Settings);
+            for (int section = 0; section < 8; section++)
+            {
+                yield return Tap(MenuAction.Section, section);
+                yield return Take("settings-" + section);
+            }
+            foreach (int section in new[] { 0, 2 })
+            {
+                yield return Tap(MenuAction.Section, section);
+                yield return Take("settings-tablet-" + section, 1440, 1080);
+            }
+            _menus.GoBack();
+            _menus.GoBack();
+            yield return Take("exit");
+            _game.PlayLevel(1);
+            yield return null;
+            _game.Player.GetComponent<PlayerHealth>().Damage(1f, Vector3.zero);
+            foreach (Ninja ninja in _game.Squad.Ninjas) ninja.GetComponent<Damageable>().ApplyDamage(1000f);
+            _game.Flow.ReachExit();
+            yield return Take("result");
+        }
+
+        /// <summary>The four ninjas side by side in a corridor, the toys, and some paint on a hedge.</summary>
+        private IEnumerator Portraits()
+        {
+            PlayerController player = _game.Player;
+            player.GetComponent<PlayerHealth>().Revive(1000f);
+            MazeLayout maze = _game.Plan.Maze;
+            int cell = 0, dir = 0;
+            for (int c = 0; c < maze.Count; c++) // Somewhere with a long view.
+                for (int d = 0; d < 4 && !maze.IsSolid(c) && !_game.Plan.Medkits.Contains(c); d++)
+                    if (maze.Distances(_game.Plan.Exit)[c] > 5 && maze.Linked(c, d) && maze.Linked(maze.Neighbor(c, d), d) && maze.Linked(maze.Neighbor(maze.Neighbor(c, d), d), d)) (cell, dir) = (c, d);
+            int corners = 0;
+            foreach (MeshFilter part in _game.Maze.GetComponentsInChildren<MeshFilter>()) corners += part.sharedMesh.vertexCount;
+            Debug.Log("[Pictures] The maze has " + corners + " corners, a ninja " + _game.Squad.Ninjas[5].GetComponentInChildren<SkinnedMeshRenderer>(true).sharedMesh.vertexCount);
+            Vector3 way = BuiltMaze.Direction(dir), side = Vector3.Cross(Vector3.up, way);
+            player.Teleport(_game.Maze.Center(cell) + Vector3.up * 0.05f - way, dir * 90f);
+            var shown = new System.Collections.Generic.HashSet<NinjaKind>();
+            foreach (Ninja ninja in _game.Squad.Ninjas)
+            {
+                if (ninja.IsAlive && shown.Add(ninja.Brain.Stats.Kind))
+                {
+                    ninja.enabled = false;
+                    ninja.transform.SetPositionAndRotation(_game.Maze.Center(cell) + way * (2.2f + 0.35f * (shown.Count % 2)) + side * (1.15f * (shown.Count - 2.5f)), Quaternion.LookRotation(-way));
+                }
+                else if (ninja.IsAlive) ninja.gameObject.SetActive(false);
+            }
+            yield return Take("ninjas");
+            Ninja[] two = System.Array.FindAll(_game.Squad.Ninjas.ToArray(), n => n.IsAlive && n.gameObject.activeSelf);
+            two[0].enabled = two[1].enabled = true;
+            two[0].GetComponent<Damageable>().ApplyDamage(20f, PopColors.Rainbow[1]);
+            two[1].GetComponent<Damageable>().ApplyDamage(1000f, PopColors.Rainbow[6]);
+            yield return new WaitForSeconds(0.3f);
+            yield return Take("ninja-spins");
+            yield return new WaitForSeconds(0.35f);
+            yield return Take("ninja-waves");
+            yield return new WaitForSeconds(0.4f);
+            yield return Take("ninja-gone");
+            var input = player.GetComponent<PlayerInputState>();
+            var touch = Object.FindAnyObjectByType<TouchControls>();
+            foreach (Ninja ninja in _game.Squad.Ninjas) ninja.gameObject.SetActive(false);
+            touch.enabled = false;
+            var weapon = player.GetComponent<WeaponController>();
+            int face = (dir + 1) % 4;
+            foreach (WeaponKind kind in new[] { WeaponKind.Pistol, WeaponKind.Uzi, WeaponKind.AssaultRifle, WeaponKind.Shotgun, WeaponKind.Sniper })
+            {
+                if (kind != WeaponKind.Pistol) weapon.Collect(kind);
+                yield return new WaitForSeconds(0.6f);
+                for (int i = 0; i < 4; i++)
+                {
+                    player.Teleport(_game.Maze.Center(cell) + Vector3.up * 0.05f, face % 4 * 90f - 24f + 14f * i);
+                    input.FirePressed = true;
+                    yield return null;
+                    input.FirePressed = false;
+                    yield return new WaitForSeconds(0.25f);
+                }
+                yield return Take("toy-" + kind);
+            }
+            _game.Exit.SetOpen(true);
+            for (int d = 0; d < 4; d++)
+                if (maze.Linked(_game.Plan.Exit, d)) player.Teleport(_game.Maze.Center(_game.Plan.Exit) + BuiltMaze.Direction(d) * 4.5f + Vector3.up * 0.05f, MazeLayout.Opposite(d) * 90f);
+            player.GetComponent<PlayerHealth>().Revive(0f);
+            player.GetComponent<PlayerHealth>().Damage(80f, Vector3.zero, PopColors.Rainbow[4]);
+            yield return Take("exit-open");
+            player.GetComponent<PlayerHealth>().Revive(1000f);
+            touch.enabled = true;
         }
 
         private IEnumerator Tap(MenuAction action, int level = 0)

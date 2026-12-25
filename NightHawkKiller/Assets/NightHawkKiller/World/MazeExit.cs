@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NightHawkKiller.World
 {
-    /// <summary>The way out: a red seal while closed, a tall green beam once open.</summary>
+    /// <summary>The way out: a pale arch while closed, a rainbow with a tall beam once open.</summary>
     public sealed class MazeExit : MonoBehaviour
     {
         [SerializeField] private GameObject seal;
@@ -23,6 +23,8 @@ namespace NightHawkKiller.World
             seal.SetActive(!open);
             beam.SetActive(open);
         }
+
+        private void Update() => transform.Rotate(0f, (IsOpen ? 40f : 12f) * Time.deltaTime, 0f); // So it can be seen from every side.
 
         public float DistanceTo(Vector3 player)
         {

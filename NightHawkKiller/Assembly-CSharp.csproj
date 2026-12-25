@@ -58,9 +58,13 @@
   <ItemGroup>
     <None Include="Assets\NightHawkKiller\Data\Layouts.txt" />
     <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditor.uss" />
+    <None Include="Assets\NightHawkKiller\Art\Fonts\LilitaOne-OFL.txt" />
+    <None Include="Assets\NightHawkKiller\Art\Shaders\Toon.shader" />
     <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditorLight.uss" />
     <None Include="Assets\NightHawkKiller\Art\Fonts\OFL.txt" />
     <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditorDark.uss" />
+    <None Include="Assets\NightHawkKiller\Art\Fonts\BalsamiqSans-OFL.txt" />
+    <None Include="Assets\NightHawkKiller\Art\Shaders\Splat.shader" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

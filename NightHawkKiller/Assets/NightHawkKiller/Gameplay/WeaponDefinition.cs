@@ -17,7 +17,10 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private int startingReserve = 45;
         [Tooltip("Above 1 for a shotgun. Damage is per pellet.")]
         [SerializeField] private int pellets = 1;
-        [SerializeField] private bool takesSilencer = true;
+        [Tooltip("How far it is heard, in metres of corridor")]
+        [SerializeField] private float noise = 8f;
+        [Tooltip("One ball is enough for a ninja that has not noticed anything")]
+        [SerializeField] private bool sneaky = true;
         [Header("Handling, in degrees")]
         [SerializeField] private float hipSpread = 1.2f;
         [SerializeField] private float aimSpread = 0.25f;
@@ -34,7 +37,8 @@ namespace NightHawkKiller.Gameplay
         public int MagazineSize => magazineSize;
         public int StartingReserve => startingReserve;
         public int Pellets => pellets;
-        public bool TakesSilencer => takesSilencer;
+        public float Noise => noise;
+        public bool Sneaky => sneaky;
         public float HipSpread => hipSpread;
         public float AimSpread => aimSpread;
         public float RecoilPitch => recoilPitch;

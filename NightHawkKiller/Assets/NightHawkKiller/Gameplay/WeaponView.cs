@@ -9,21 +9,22 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private WeaponController weapon;
         [SerializeField] private PlayerController player;
         [SerializeField] private Transform view;
-        [SerializeField] private Light flashLight;
-        [SerializeField] private Renderer flash;
-        [SerializeField] private GameObject silencer;
+        [Tooltip("The puff of colour at the end of the barrel")]
+        [SerializeField] private Renderer puff;
         [SerializeField] private Transform muzzle;
-        [SerializeField] private float silencerLength = 0.14f;
         [Tooltip("In the order of WeaponKind")]
         [SerializeField] private WeaponModel[] models;
 
-        private const float FlashSeconds = 0.045f;
+        private const float PuffSeconds = 0.13f;
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        private MaterialPropertyBlock _block;
 
         private int _shown = -1;
         private float _open;
         private float _aim;
         private float _kick;
-        private float _flashLeft;
+        private float _puffLeft;
         private float _stride;
         private float _retreat;
 
@@ -36,37 +37,46 @@ namespace NightHawkKiller.Gameplay
         {
             if (_shown < 0) Hold((int)weapon.Kind);
             weapon.Fired += OnFired;
-            weapon.SilencerChanged += ShowSilencer;
-            ShowSilencer();
-            SetFlash(false);
+            weapon.WeaponChanged += ShowNextBall;
+            ShowNextBall();
+            puff.enabled = false;
         }
 
         private void OnDisable()
         {
             weapon.Fired -= OnFired;
-            weapon.SilencerChanged -= ShowSilencer;
-        }
-
-        private void ShowSilencer()
-        {
-            silencer.SetActive(weapon.Silenced);
-            silencer.transform.localPosition = Model.Muzzle + Vector3.forward * (silencerLength * 0.45f);
-            muzzle.localPosition = Model.Muzzle + (weapon.Silenced ? Vector3.forward * silencerLength : Vector3.zero);
+            weapon.WeaponChanged -= ShowNextBall;
         }
 
         private void Hold(int kind)
         {
             _shown = kind;
             for (int i = 0; i < models.Length; i++) models[i].gameObject.SetActive(i == kind);
+            muzzle.localPosition = Model.Muzzle;
+        }
+
+        /// <summary>The ball on top of the toy is the one that comes out next.</summary>
+        private void ShowNextBall()
+        {
+            foreach (WeaponModel model in models) Tint(model.NextBall, weapon.NextColor);
         }
 
         private void OnFired()
         {
             _kick = 1f;
             _open = 1f;
-            _flashLeft = FlashSeconds;
-            flash.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
-            SetFlash(!weapon.Silenced && !ThroughScope); // A silencer hides the flash as well.
+            _puffLeft = PuffSeconds;
+            puff.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            Tint(puff, weapon.NextColor);
+            puff.enabled = !ThroughScope;
+            ShowNextBall();
+        }
+
+        private void Tint(Renderer part, Color color)
+        {
+            _block ??= new MaterialPropertyBlock();
+            _block.SetColor(BaseColor, color);
+            part.SetPropertyBlock(_block);
         }
 
         private void LateUpdate()
@@ -76,15 +86,10 @@ namespace NightHawkKiller.Gameplay
             _kick = Mathf.Lerp(_kick, 0f, 1f - Mathf.Exp(-16f * dt));
             // A new weapon comes up only after the old one has gone down.
             float switching = weapon.SwitchProgress;
-            if (_shown != (int)weapon.Kind && switching < 0.5f)
-            {
-                Hold((int)weapon.Kind);
-                ShowSilencer();
-            }
+            if (_shown != (int)weapon.Kind && switching < 0.5f) Hold((int)weapon.Kind);
             _open = Mathf.MoveTowards(_open, 0f, dt * 14f);
             Model.Cycle(Mathf.Max(weapon.Weapon.Magazine == 0 ? 1f : _open, 0f));
             Model.gameObject.SetActive(!ThroughScope);
-            silencer.SetActive(weapon.Silenced && !ThroughScope && _shown == (int)weapon.Kind);
             _stride += player.PlanarSpeed * dt * 1.9f;
 
             float moving = Mathf.Clamp01(player.PlanarSpeed / 4f) * Mathf.Lerp(1f, 0.2f, _aim);
@@ -108,13 +113,12 @@ namespace NightHawkKiller.Gameplay
                 Quaternion.Euler(-7f * _kick + 38f * reload + 30f * Mathf.Sin(switching * Mathf.PI) + 14f * sprint, -10f * sprint, 28f * reload),
                 1f - Mathf.Exp(-22f * dt));
 
-            if (_flashLeft > 0f && (_flashLeft -= dt) <= 0f) SetFlash(false);
-        }
-
-        private void SetFlash(bool on)
-        {
-            flash.enabled = on;
-            flashLight.enabled = on;
+            // Grows and is gone, like a small cloud.
+            if (_puffLeft <= 0f) return;
+            _puffLeft -= dt;
+            float grown = 1f - Mathf.Clamp01(_puffLeft / PuffSeconds);
+            puff.transform.localScale = Vector3.one * (0.24f * Mathf.Sin(Mathf.Lerp(0.5f, Mathf.PI, grown)));
+            if (_puffLeft <= 0f) puff.enabled = false;
         }
     }
 }

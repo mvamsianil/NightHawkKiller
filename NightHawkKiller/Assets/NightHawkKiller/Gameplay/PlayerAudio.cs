@@ -1,14 +1,10 @@
-using System;
 using UnityEngine;
-using Random = UnityEngine.Random;
 
 namespace NightHawkKiller.Gameplay
 {
     /// <summary>What the player hears of their own actions, and the place around them.</summary>
     public sealed class PlayerAudio : MonoBehaviour
     {
-        private const int Rate = 44100;
-
         [SerializeField] private AudioSource source;
         [Tooltip("Separate, because every step has a slightly different pitch")]
         [SerializeField] private AudioSource feet;
@@ -16,20 +12,11 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private WeaponController weapon;
         [SerializeField] private PlayerController player;
         [SerializeField] private AudioClip[] steps;
-        [SerializeField] private AudioClip silenced, dry, change, pickup, heal;
+        [SerializeField] private AudioClip dry, change, pickup, heal, hit, hurt, tap, win;
 
-        private AudioClip _hit, _hurt;
         private float _distance;
         private int _lastStep;
         private bool _wasGrounded = true;
-
-        private void Awake()
-        {
-            var noise = new System.Random(7);
-            float Noise() => (float)(noise.NextDouble() * 2.0 - 1.0);
-            _hurt = Create("Hurt", 0.25f, t => (Noise() * 0.3f + Mathf.Sin(2f * Mathf.PI * (150f - 220f * t) * t)) * Mathf.Exp(-t * 14f) * 0.8f);
-            _hit = Create("Hit", 0.07f, t => Mathf.Sin(2f * Mathf.PI * 1500f * t) * Mathf.Exp(-t * 60f) * 0.5f);
-        }
 
         private void OnEnable()
         {
@@ -73,31 +60,22 @@ namespace NightHawkKiller.Gameplay
             feet.PlayOneShot(steps[_lastStep], (player.IsCrouching ? 0.16f : player.IsSprinting || landed ? 0.75f : 0.45f) * Random.Range(0.85f, 1f));
         }
 
-        public void PlayHurt() => source.PlayOneShot(_hurt);
+        public void PlayHurt() => source.PlayOneShot(hurt, 0.9f);
         public void PlayPickup() => source.PlayOneShot(pickup, 0.8f);
         public void PlayHeal() => source.PlayOneShot(heal, 0.9f);
         /// <summary>A menu button.</summary>
-        public void PlayTap() => source.PlayOneShot(change, 0.3f);
+        public void PlayTap() => source.PlayOneShot(tap, 0.7f);
+        public void PlayWin() => source.PlayOneShot(win);
 
         private void PlayShot()
         {
             AudioClip[] shots = weapon.Definition.Shots;
-            if (weapon.Silenced) source.PlayOneShot(silenced, 0.55f);
-            else source.PlayOneShot(shots[Random.Range(0, shots.Length)], 0.85f);
+            source.PlayOneShot(shots[Random.Range(0, shots.Length)], 0.85f);
         }
 
         private void PlayDry() => source.PlayOneShot(dry, 0.7f);
         private void PlayReload() => source.PlayOneShot(weapon.Definition.Reload, 0.7f);
         private void PlayChange() { if (weapon.SwitchProgress > 0f) source.PlayOneShot(change, 0.6f); }
-        private void PlayHit(bool killed, bool head) => source.PlayOneShot(_hit, killed || head ? 0.8f : 0.45f);
-
-        public static AudioClip Create(string clipName, float seconds, Func<float, float> wave)
-        {
-            var data = new float[Mathf.CeilToInt(seconds * Rate)];
-            for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(wave(i / (float)Rate), -1f, 1f);
-            AudioClip clip = AudioClip.Create(clipName, data.Length, 1, Rate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
+        private void PlayHit(bool killed, bool head) => source.PlayOneShot(hit, killed || head ? 0.9f : 0.4f);
     }
 }

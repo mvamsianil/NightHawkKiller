@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NightHawkKiller.Gameplay
 {
-    /// <summary>One gun as held in the hands: where it sits, where the shot leaves, and the part that cycles.</summary>
+    /// <summary>One toy as held in the hands: where it sits, where the ball leaves, and the part that bounces back.</summary>
     public sealed class WeaponModel : MonoBehaviour
     {
         [SerializeField] private Vector3 hipPosition;
@@ -10,12 +10,14 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private Vector3 muzzle;
         [SerializeField] private Transform slide;
         [SerializeField] private float slideTravel;
+        [SerializeField] private Renderer nextBall;
 
         private Vector3 _slideHome;
 
         public Vector3 HipPosition => hipPosition;
         public Vector3 AimPosition => aimPosition;
         public Vector3 Muzzle => muzzle;
+        public Renderer NextBall => nextBall;
 
         private void Awake() { if (slide != null) _slideHome = slide.localPosition; }
 

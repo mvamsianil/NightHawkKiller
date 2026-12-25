@@ -90,18 +90,20 @@ No blood, no bodies, no screams, no skulls and no real weapons, anywhere in the 
 ## 7. Cartoon look
 
 **The ninjas**
-- **K51:** about three heads tall: a big round head, a small round body, short arms and legs, and big hands and feet.
-- **K52:** a soft ninja hood with a headband whose ends flap. Only the big, shiny eyes show, and they do the acting: happy, surprised, sneaky, dizzy.
-- **K53:** each kind has its own bright colour and habit, so children know them at once:
+Changed on 2026-12-25 to follow the reference picture you sent.
 
-| Kind | Colour | Habit |
+- **K51:** a cute, small ninja: the head with its wide soft cap is about half the height, on a short body with baggy trousers.
+- **K52:** dark navy clothes: a crossed jacket, a knotted belt, wrapped wrists and shins, bare hands and sandals. A wrapped headband with a metal plate is knotted at the side. The mask rises over the nose, and simple dark eyes do the acting: happy, surprised, sneaky, dizzy. The plate shows a splat of paint, not the swirl from the picture, which looks like the symbol of a well-known anime.
+- **K53:** all wear the same clothes. The colour of the headband and belt tells the kinds apart:
+
+| Kind | Headband and belt | Habit |
 |---|---|---|
-| Scout | Turquoise | Skips along and waves to friends |
-| Ambusher | Green | Hides, but giggles and lets the headband stick out |
-| Hunter | Orange | Tiptoes with a hand above the eyes |
-| Elite | Purple with a gold headband | Bigger, does cartwheels and shows off |
+| Scout | Turquoise | Quick on its feet |
+| Ambusher | Green | Hides and waits |
+| Hunter | Orange | Follows sounds |
+| Elite | Purple, with a gold plate | Bigger, and leaves in a puff of smoke |
 
-- **K54:** bouncy cartoon movement: they squash and stretch, jump when surprised, and spin when tagged.
+- **K54:** bouncy cartoon movement: they squash and stretch, jump when surprised, and spin when tagged, then make a peace sign while a heart pops up.
 
 **The backgrounds**
 - **K55:** daylight in every place except the castle, with a clear blue sky, puffy white clouds, a smiling sun and a rainbow.

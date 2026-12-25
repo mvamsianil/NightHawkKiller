@@ -36,7 +36,7 @@ namespace NightHawkKiller.UI
         public void Show(bool pressed, bool active)
         {
             Color color = _idle;
-            if (active) color = new Color(0.85f, 0.25f, 0.18f, _idle.a);
+            if (active) color = new Color(1f, 0.78f, 0.15f, 0.9f);
             if (pressed) color.a = Mathf.Min(1f, _idle.a + 0.35f);
             image.color = color;
         }

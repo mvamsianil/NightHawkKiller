@@ -9,9 +9,11 @@ namespace NightHawkKiller.Gameplay
 
         public float Health { get; private set; }
         public bool IsAlive => Health > 0f;
-        /// <summary>True while it does not know it is in danger: a silenced hit then kills outright.</summary>
+        /// <summary>True while it does not know it is in danger: one ball is then enough.</summary>
         public bool Unaware { get; set; }
-        /// <summary>Raised by a hit that does not kill.</summary>
+        /// <summary>The colour of the last ball that hit.</summary>
+        public Color HitColor { get; private set; } = Color.magenta;
+        /// <summary>Raised by a hit that is not the last one needed.</summary>
         public event Action Damaged;
         public event Action Died;
 
@@ -27,10 +29,11 @@ namespace NightHawkKiller.Gameplay
             Restore();
         }
 
-        /// <summary>Applies damage. Returns true only for the hit that kills.</summary>
-        public bool ApplyDamage(float amount)
+        /// <summary>Adds paint. Returns true only for the hit that finishes the job.</summary>
+        public bool ApplyDamage(float amount, Color? color = null)
         {
             if (!IsAlive || amount <= 0f) return false;
+            HitColor = color ?? HitColor;
             Health = Mathf.Max(0f, Health - amount);
             if (IsAlive)
             {

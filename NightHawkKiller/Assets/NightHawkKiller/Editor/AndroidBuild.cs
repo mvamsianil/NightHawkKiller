@@ -11,12 +11,14 @@ namespace NightHawkKiller.Editor
     /// <summary>Applies the project's Android settings and produces repeatable builds.</summary>
     public static class AndroidBuild
     {
-        public const string Version = "3.2.1";
+        public const string Version = "4.0.0";
+        /// <summary>A working name. The final one is not chosen yet.</summary>
+        public const string Product = "Color Pop Ninjas";
         public const string Developer = "Vamsi Anil Modali";
         public const string Contact = "mvamsianil@gmail.com";
-        private const int VersionCode = 30201;
-        private const string PackageId = "com.nighthawkkiller.game";
-        private const string DefaultOutput = "Builds/NightHawkKiller-dev.apk";
+        private const int VersionCode = 40000;
+        private const string PackageId = "com.colorpopninjas.game";
+        private const string DefaultOutput = "Builds/ColorPopNinjas-dev.apk";
         private const int MinApi = 26;
         private const int TargetApi = 36;
 
@@ -26,7 +28,8 @@ namespace NightHawkKiller.Editor
             PlayerSettings.companyName = Developer;
             PlayerSettings.bundleVersion = Version;
             PlayerSettings.Android.bundleVersionCode = VersionCode;
-            PlayerSettings.productName = "NightHawkKiller";
+            PlayerSettings.productName = Product;
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { ArenaBuilder.AppIcon() }, IconKind.Any);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
 

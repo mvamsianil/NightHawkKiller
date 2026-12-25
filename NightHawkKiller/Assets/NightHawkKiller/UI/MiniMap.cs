@@ -11,9 +11,9 @@ namespace NightHawkKiller.UI
     {
         private const int CellPixels = 12;
 
-        private static readonly Color32 Outside = new Color32(8, 10, 16, 120);
-        private static readonly Color32 Path = new Color32(70, 82, 104, 215);
-        private static readonly Color32 Wall = new Color32(236, 230, 214, 255);
+        private static readonly Color32 Outside = new Color32(150, 214, 120, 150);
+        private static readonly Color32 Path = new Color32(255, 240, 206, 245);
+        private static readonly Color32 Wall = new Color32(66, 158, 74, 255);
 
         [SerializeField] private MazeGame game;
         [SerializeField] private RawImage map;

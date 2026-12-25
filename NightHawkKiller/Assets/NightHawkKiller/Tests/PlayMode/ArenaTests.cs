@@ -132,6 +132,7 @@ namespace NightHawkKiller.Tests
             Damageable target = TargetAhead(5f);
             float before = target.Health;
             yield return Tap(1, Button(TouchControl.Fire).ScreenCenter);
+            yield return new WaitForSeconds(0.3f); // The ball flies there.
             Assert.Less(target.Health, before);
             Assert.AreEqual(1, _weapon.ShotsHit);
         }
@@ -144,8 +145,10 @@ namespace NightHawkKiller.Tests
             Physics.SyncTransforms();
             float before = target.Health;
             yield return Tap(1, Button(TouchControl.Fire).ScreenCenter);
+            yield return new WaitForSeconds(0.4f);
             Assert.AreEqual(1, _weapon.ShotsFired);
             Assert.AreEqual(before, target.Health);
+            Assert.AreEqual(1, Object.FindAnyObjectByType<PaintSplats>().Count, "the wall has the paint");
         }
 
         [UnityTest]

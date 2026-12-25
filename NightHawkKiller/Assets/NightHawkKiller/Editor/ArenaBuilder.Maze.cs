@@ -60,7 +60,7 @@ namespace NightHawkKiller.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CreateAssets();
             NameNinjaLayer();
-            LoadNinjas();
+            MakeNinjas();
             Light sun = BuildLighting();
 
             var root = new GameObject("MazeGame");
@@ -71,7 +71,7 @@ namespace NightHawkKiller.Editor
             Set(game, "pickups", BuildPickups());
             Set(game, "exit", ExitGate());
             Set(game, "lanterns", Lights(root));
-            Set(game, "stage", BuildStage(sun));
+            Set(game, "stage", BuildStage());
             BuildPlayerAndHud(game);
 
             if (!EditorSceneManager.SaveScene(scene, MazeScenePath)) throw new Exception("Could not save " + MazeScenePath);
@@ -89,39 +89,47 @@ namespace NightHawkKiller.Editor
 
         private static MazeExit ExitGate()
         {
-            Material sealedMaterial = Unlit("ExitSealed", new Color(0.8f, 0.12f, 0.08f), null);
-            Material openMaterial = Unlit("ExitOpen", new Color(0.3f, 1f, 0.55f), null);
             Transform root = new GameObject("Exit").transform;
+            GameObject Look(string name, ToyMesh shape)
+            {
+                GameObject part = ToyPart(name, root, SaveMesh(shape.Build(), "Exit" + name), 0);
+                part.GetComponent<Renderer>().sharedMaterial = _garden;
+                return part;
+            }
 
-            Transform seal = new GameObject("Seal").transform;
-            seal.SetParent(root, false);
-            Glow("Ring", seal, new Vector3(0f, 0.02f, 0f), new Vector3(2.4f, 0.02f, 2.4f), sealedMaterial);
-            Glow("Core", seal, new Vector3(0f, 0.04f, 0f), new Vector3(2f, 0.02f, 2f), _floor);
-            Glow("Post", seal, new Vector3(0f, 1.1f, 0f), new Vector3(0.12f, 1.1f, 0.12f), sealedMaterial);
-
-            Transform beam = new GameObject("Beam").transform;
-            beam.SetParent(root, false);
-            Glow("Ring", beam, new Vector3(0f, 0.02f, 0f), new Vector3(2.4f, 0.02f, 2.4f), openMaterial);
-            Glow("Core", beam, new Vector3(0f, 0.04f, 0f), new Vector3(2f, 0.02f, 2f), _floor);
-            Glow("Column", beam, new Vector3(0f, 12f, 0f), new Vector3(0.14f, 12f, 0.14f), openMaterial);
+            // Asleep, it is a pale cloud arch. Awake, it is a rainbow with a striped pole that shows above every hedge.
+            var pale = new Color[5];
+            for (int i = 0; i < pale.Length; i++) pale[i] = i % 2 == 0 ? White : Rgb(214, 226, 246);
+            ToyMesh sleeping = Arch(pale), awake = Arch(new[] { PopColors.Rainbow[0], PopColors.Rainbow[1], PopColors.Rainbow[2], PopColors.Rainbow[3], PopColors.Rainbow[4] });
+            for (int i = 0; i < 9; i++)
+                awake.Limb(PopColors.Rainbow[i % PopColors.Rainbow.Length], new Vector3(0f, 3.5f + i * 1.1f, 0f), new Vector3(0f, 4.3f + i * 1.1f, 0f), 0.22f);
 
             var exit = root.gameObject.AddComponent<MazeExit>();
-            Set(exit, "seal", seal.gameObject);
-            Set(exit, "beam", beam.gameObject);
+            Set(exit, "seal", Look("Seal", sleeping));
+            Set(exit, "beam", Look("Beam", awake));
             return exit;
         }
 
-        private static void Glow(string name, Transform parent, Vector3 position, Vector3 scale, Material material)
+        /// <summary>A rainbow of round stripes that stands in two clouds.</summary>
+        private static ToyMesh Arch(Color[] stripes)
         {
-            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            part.name = name;
-            UnityEngine.Object.DestroyImmediate(part.GetComponent<Collider>());
-            part.transform.SetParent(parent, false);
-            part.transform.localPosition = position;
-            part.transform.localScale = scale;
-            var renderer = part.GetComponent<Renderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            const int parts = 16;
+            var arch = new ToyMesh();
+            for (int stripe = 0; stripe < stripes.Length; stripe++)
+            {
+                float radius = 1.68f - stripe * 0.1f;
+                for (int i = 0; i < parts; i++)
+                    arch.Limb(stripes[stripe], Along(i, radius), Along(i + 1, radius), 0.062f);
+            }
+            for (int side = -1; side <= 1; side += 2)
+                arch.Ball(White, new Vector3(side * 1.46f, 0.16f, 0f), new Vector3(0.36f, 0.24f, 0.3f)).Ball(White, new Vector3(side * 1.7f, 0.12f, 0.08f), 0.2f).Ball(White, new Vector3(side * 1.2f, 0.12f, 0.08f), 0.19f);
+            return arch;
+
+            static Vector3 Along(int i, float radius)
+            {
+                float angle = Mathf.PI * i / parts;
+                return new Vector3(Mathf.Cos(angle) * radius, 0.15f + Mathf.Sin(angle) * radius * 1.6f, 0f);
+            }
         }
 
         private static LanternLights Lights(GameObject owner)
@@ -142,32 +150,6 @@ namespace NightHawkKiller.Editor
             return lanterns;
         }
 
-        private static ParticleSystem Ash()
-        {
-            Material material = SaveMaterial("Ash", "Universal Render Pipeline/Particles/Unlit",
-                m => m.SetColor("_BaseColor", new Color(0.16f, 0.15f, 0.17f)));
-            var ash = new GameObject("Ash").AddComponent<ParticleSystem>();
-            ParticleSystem.MainModule main = ash.main;
-            main.playOnAwake = false;
-            main.loop = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.3f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 1.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.09f);
-            main.gravityModifier = -0.08f;
-            main.maxParticles = 160;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            ParticleSystem.EmissionModule emission = ash.emission;
-            emission.enabled = false;
-            ParticleSystem.ShapeModule shape = ash.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.4f;
-            ParticleSystem.SizeOverLifetimeModule size = ash.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
-            ash.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
-            return ash;
-        }
-
         private static void BuildMazeHud(MazeGame game, GameObject canvas, Transform safe, PlayerHealth health,
             WeaponController weapon, Transform view, List<UnityEngine.Object> buttons)
         {
@@ -181,20 +163,18 @@ namespace NightHawkKiller.Editor
             buttons.Add(IconButton("Pause", PauseIcon(), safe, TouchControl.Pause, new Vector2(-325f, -85f)));
             Text id = Label("MazeId", safe, "", 28, TextAnchor.UpperRight, Vector2.one, new Vector2(-405f, -102f), new Vector2(420f, 60f));
 
-            Image back = Picture("HealthBack", safe, null, new Color(0.05f, 0.06f, 0.09f, 0.7f), Vector2.one, new Vector2(-515f, -52f), new Vector2(220f, 24f));
-            Image fill = Picture("HealthFill", back.transform, _white, Paper, Half, Vector2.zero, new Vector2(212f, 16f));
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            Text healthText = Label("Health", safe, "100", 42, TextAnchor.MiddleRight, Vector2.one, new Vector2(-636f, -29f), new Vector2(90f, 46f));
-            var lives = new UnityEngine.Object[MissionFlow.StartingLives];
-            for (int i = 0; i < lives.Length; i++)
-                lives[i] = Picture("Life", safe, _disc, Color.white, Vector2.one, new Vector2(-615f + i * 34f, -84f), Vector2.one * 22f);
+            // The paint meter: empty when clean, full when it is time to go and wash.
+            Image back = Picture("PaintBack", safe, _white, Palette.Words, Vector2.one, new Vector2(-520f, -54f), new Vector2(236f, 40f));
+            Box(back, "Panel", White);
+            Image fill = Picture("PaintFill", back.transform, _white, Pink, Half, Vector2.zero, new Vector2(212f, 18f));
+            Fill(fill);
+            Text paint = Label("Paint", safe, "", 32, TextAnchor.MiddleRight, Vector2.one, new Vector2(-652f, -32f), new Vector2(200f, 46f));
             BuildMap(game, safe);
 
             // Direction arcs around the crosshair.
             RectTransform compass = Rect("Arcs", canvas.transform, Half, Half, Vector2.zero, Vector2.zero);
             var arcs = new UnityEngine.Object[MissionPlan.EnemyCount + 2];
-            for (int i = 0; i < arcs.Length; i++) arcs[i] = Picture("Arc", compass, _arc, Paper, Half, Vector2.zero, Vector2.one * 460f);
+            for (int i = 0; i < arcs.Length; i++) arcs[i] = Picture("Arc", compass, _arc, White, Half, Vector2.zero, Vector2.one * 460f);
 
             RectTransform edgeRect = Rect("Vignette", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             Image vignette = edgeRect.gameObject.AddComponent<Image>();
@@ -203,8 +183,8 @@ namespace NightHawkKiller.Editor
             vignette.color = Color.clear;
             edgeRect.SetAsFirstSibling();
 
-            Text silent = Label("SilentKill", canvas.transform, "SILENT KILL", 54, TextAnchor.MiddleCenter, Half, new Vector2(0f, -190f), new Vector2(600f, 60f));
-            silent.color = Color.clear;
+            Text sneaky = Label("SneakyPop", canvas.transform, "SNEAKY POP!", 76, TextAnchor.MiddleCenter, Half, new Vector2(0f, -190f), new Vector2(700f, 90f));
+            sneaky.color = Color.clear;
 
             var hud = canvas.AddComponent<MazeHud>();
             Set(hud, "game", game);
@@ -214,15 +194,13 @@ namespace NightHawkKiller.Editor
             Set(hud, "health", health);
             Set(hud, "weapon", weapon);
             Set(hud, "view", view);
-            Set(hud, "healthText", healthText);
-            Set(hud, "healthFill", fill);
-            SetArray(hud, "lives", lives);
+            Set(hud, "paintText", paint);
+            Set(hud, "paintFill", fill);
             Set(hud, "vignette", vignette);
             SetArray(hud, "arcs", arcs);
-            Set(hud, "silentKill", silent);
-            buttons.Add(Button("SILENCER", safe, TouchControl.Silencer, new Vector2(1f, 0f), new Vector2(-480f, 356f), 160f, false));
-            buttons.Add(Button("SWITCH\nGUN", safe, TouchControl.Switch, new Vector2(1f, 0f), new Vector2(-645f, 250f), 136f, false));
-            TouchButton heal = Button("HEAL", safe, TouchControl.Heal, new Vector2(1f, 0f), new Vector2(-300f, 482f), 136f, false);
+            Set(hud, "sneakyPop", sneaky);
+            buttons.Add(Button("SWAP\nTOY", safe, TouchControl.Switch, new Vector2(1f, 0f), new Vector2(-480f, 356f), 140f, false));
+            TouchButton heal = Button("TOWEL", safe, TouchControl.Heal, new Vector2(1f, 0f), new Vector2(-300f, 482f), 136f, false);
             buttons.Add(heal);
             Set(hud, "healLabel", heal.GetComponentInChildren<Text>());
             Set(hud, "healButton", heal.gameObject.AddComponent<CanvasGroup>());
@@ -231,8 +209,9 @@ namespace NightHawkKiller.Editor
 
         private static void BuildMap(MazeGame game, Transform safe)
         {
-            Image frame = Picture("Map", safe, null, new Color(0.03f, 0.04f, 0.07f, 0.55f), new Vector2(0f, 1f), new Vector2(200f, -182f), Vector2.one * 320f);
-            var map = Rect("Maze", frame.transform, Half, Half, Vector2.zero, Vector2.one * 300f).gameObject.AddComponent<RawImage>();
+            Image frame = Picture("Map", safe, null, White, new Vector2(0f, 1f), new Vector2(200f, -182f), Vector2.one * 320f);
+            Box(frame, "Panel", new Color(1f, 1f, 1f, 0.85f));
+            var map = Rect("Maze", frame.transform, Half, Half, Vector2.zero, Vector2.one * 292f).gameObject.AddComponent<RawImage>();
             map.raycastTarget = false;
             RectTransform Mark(string name, Sprite sprite, Color color, float size) =>
                 Picture(name, frame.transform, sprite, color, Half, Vector2.zero, Vector2.one * size).rectTransform;
@@ -249,11 +228,11 @@ namespace NightHawkKiller.Editor
             var mini = frame.gameObject.AddComponent<MiniMap>();
             Set(mini, "game", game);
             Set(mini, "map", map);
-            Set(mini, "exit", Mark("Exit", _ring, new Color(0.3f, 1f, 0.55f), 24f));
-            SetArray(mini, "weapons", Marks(MissionPlan.WeaponCount, "Weapon", diamond, new Color(1f, 0.76f, 0.25f), 18f));
-            SetArray(mini, "medkits", Marks(MissionPlan.MedkitCount, "Medkit", cross, Color.white, 16f));
-            SetArray(mini, "ninjas", Marks(MissionPlan.EnemyCount, "Ninja", _disc, new Color(1f, 0.22f, 0.16f), 15f));
-            Set(mini, "player", Mark("Player", arrow, new Color(0.35f, 0.85f, 1f), 28f));
+            Set(mini, "exit", Mark("Exit", _ring, Lilac, 28f));
+            SetArray(mini, "weapons", Marks(MissionPlan.WeaponCount, "Weapon", diamond, Tangerine, 20f));
+            SetArray(mini, "medkits", Marks(MissionPlan.MedkitCount, "Towel", cross, SkyBlue, 18f));
+            SetArray(mini, "ninjas", Marks(MissionPlan.EnemyCount, "Ninja", _disc, Pink, 17f));
+            Set(mini, "player", Mark("Player", arrow, Palette.Words, 32f));
         }
 
         private static Sprite PauseIcon() => Shape("IconPause", (x, y) => Mathf.Abs(y) < 0.62f && Mathf.Abs(x) > 0.16f && Mathf.Abs(x) < 0.48f ? 1f : 0f);
@@ -274,7 +253,7 @@ namespace NightHawkKiller.Editor
         {
             TouchButton button = Button("", parent, control, Vector2.one, position, 104f, false);
             button.name = name;
-            Picture("Icon", button.transform, icon, Paper, Half, Vector2.zero, Vector2.one * 66f);
+            Picture("Icon", button.transform, icon, White, Half, Vector2.zero, Vector2.one * 66f);
             return button;
         }
     }

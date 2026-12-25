@@ -31,7 +31,6 @@ namespace NightHawkKiller.UI
             weapon.AmmoChanged += ShowAmmo;
             weapon.HitConfirmed += ShowHit;
             weapon.Fired += Bloom;
-            weapon.SilencerChanged += ShowName;
             weapon.WeaponChanged += ShowName;
             if (weapon.Weapon == null) return; // The first time, Start fills everything in.
             ShowName();
@@ -44,7 +43,6 @@ namespace NightHawkKiller.UI
             weapon.AmmoChanged -= ShowAmmo;
             weapon.HitConfirmed -= ShowHit;
             weapon.Fired -= Bloom;
-            weapon.SilencerChanged -= ShowName;
             weapon.WeaponChanged -= ShowName;
             scope.SetActive(false);
         }
@@ -85,14 +83,14 @@ namespace NightHawkKiller.UI
         }
 
         private void ShowName() => weaponName.text =
-            weapon.Definition.DisplayName.ToUpperInvariant() + (weapon.Silenced ? "  SILENCED" : "");
+            weapon.Definition.DisplayName.ToUpperInvariant();
 
         private void Bloom() => _spread += 16f;
 
         private void ShowAmmo()
         {
             magazine.text = weapon.Weapon.Magazine.ToString();
-            magazine.color = weapon.Weapon.Magazine <= 3 ? new Color(0.95f, 0.35f, 0.25f) : new Color(0.96f, 0.93f, 0.86f);
+            magazine.color = weapon.Weapon.Magazine <= 3 ? new Color(1f, 0.62f, 0.3f) : Color.white;
             reserve.text = "/ " + weapon.Weapon.Reserve;
             ShowScore();
         }
@@ -100,14 +98,14 @@ namespace NightHawkKiller.UI
         private void ShowHit(bool killed, bool head)
         {
             hitMarker.alpha = 1f;
-            Color color = killed ? new Color(0.95f, 0.3f, 0.2f) : head ? new Color(1f, 0.8f, 0.3f) : Color.white;
+            Color color = killed ? new Color(1f, 0.42f, 0.74f) : head ? new Color(1f, 0.8f, 0.3f) : Color.white;
             foreach (Graphic part in hitMarkerParts) part.color = color;
         }
 
         private void ShowScore()
         {
             int accuracy = weapon.ShotsFired == 0 ? 0 : Mathf.RoundToInt(100f * weapon.ShotsHit / weapon.ShotsFired);
-            score.text = "ACCURACY " + accuracy + "%";
+            score.text = "ON TARGET " + accuracy + "%";
         }
     }
 }

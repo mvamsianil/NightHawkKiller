@@ -3,30 +3,29 @@ using System.Collections.Generic;
 
 namespace NightHawkKiller.Core
 {
-    public enum MissionState { Hunting, ExitActive, Respawning, GameOver, Victory }
+    public enum MissionState { Hunting, ExitActive, Respawning, Victory }
 
     /// <summary>The rules of a mission. Impossible steps are refused, and a ninja can never be counted twice.</summary>
     public sealed class MissionFlow
     {
-        public const int StartingLives = 3;
-
         private readonly HashSet<int> _defeated = new HashSet<int>();
         private readonly int _enemies;
 
         public MissionState State { get; private set; } = MissionState.Hunting;
-        public int Lives { get; private set; } = StartingLives;
+        /// <summary>How often the player was covered in paint. There is no limit on tries.</summary>
+        public int Splashes { get; private set; }
         public int Defeated => _defeated.Count;
         public int Remaining => _enemies - _defeated.Count;
         public bool IsPlaying => State == MissionState.Hunting || State == MissionState.ExitActive;
-        public bool IsOver => State == MissionState.GameOver || State == MissionState.Victory;
+        public bool IsOver => State == MissionState.Victory;
         public event Action Changed;
 
         public MissionFlow(int enemies) => _enemies = enemies;
 
         /// <summary>Picks up a mission that was left in the middle.</summary>
-        public MissionFlow(int enemies, int lives, IEnumerable<int> defeated) : this(enemies)
+        public MissionFlow(int enemies, int splashes, IEnumerable<int> defeated) : this(enemies)
         {
-            Lives = Math.Max(1, Math.Min(StartingLives, lives));
+            Splashes = Math.Max(0, splashes);
             foreach (int enemy in defeated) if (enemy >= 0 && enemy < enemies) _defeated.Add(enemy);
             if (Remaining == 0) State = MissionState.ExitActive;
         }
@@ -45,8 +44,8 @@ namespace NightHawkKiller.Core
         public bool PlayerDied()
         {
             if (!IsPlaying) return false;
-            Lives--;
-            State = Lives > 0 ? MissionState.Respawning : MissionState.GameOver;
+            Splashes++;
+            State = MissionState.Respawning;
             Changed?.Invoke();
             return true;
         }

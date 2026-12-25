@@ -1,5 +1,23 @@
 # Third-party assets
 
+## Color Pop Ninjas (4.0.0, the kid-friendly version)
+
+| Source | Used for | Licence |
+|---|---|---|
+| OpenGameArt footsteps, listed below | Footsteps in the garden | CC0 (public domain) |
+| [Lilita One](https://github.com/google/fonts/tree/main/ofl/lilitaone), copyright 2011 Juan Montoreano | Titles, buttons and the game display | [SIL Open Font License 1.1](../NightHawkKiller/Assets/NightHawkKiller/Art/Fonts/LilitaOne-OFL.txt) |
+| [Balsamiq Sans](https://github.com/google/fonts/tree/main/ofl/balsamiqsans), copyright 2011 The Balsamiq Sans Project Authors | Longer texts | [SIL Open Font License 1.1](../NightHawkKiller/Assets/NightHawkKiller/Art/Fonts/BalsamiqSans-OFL.txt) |
+
+Both fonts are free in commercial games. Keep the licence files with the fonts, and do not sell the fonts by themselves.
+
+Everything else was made for this game: the ninjas, toys, garden and gate (built in code by `ArenaBuilder`), the pictures (`tools/build_kids_art.py`) and the pops, splats, giggles and other sounds (`tools/build_kids_sounds.py`). The toys have no real product names.
+
+**Before publishing:** the name "Color Pop Ninjas" and the app ID `com.colorpopninjas.game` are working names. Nobody has checked yet whether they are free to use.
+
+## NightHawkKiller (up to 3.2.1)
+
+These files are still in the project, but the kid-friendly app does not use them.
+
 Everything in this table is published under CC0 (public domain): free for commercial use, with no credit required. The Developer Info page credits it anyway.
 
 | Source | Used for | Made by |

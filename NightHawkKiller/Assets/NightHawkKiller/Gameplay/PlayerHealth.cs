@@ -4,14 +4,13 @@ using UnityEngine;
 
 namespace NightHawkKiller.Gameplay
 {
-    /// <summary>Health with partial regeneration, and a short protection after respawning.</summary>
+    /// <summary>How clean the player is: 100 is spotless and 0 is covered in paint. Paint fades by itself.</summary>
     public sealed class PlayerHealth : MonoBehaviour
     {
         public const float Max = 100f;
-        private const float Segment = 25f;
 
         [SerializeField] private WeaponController weapon;
-        [SerializeField] private float regenDelay = 6f;
+        [SerializeField] private float regenDelay = 4f;
         [SerializeField] private float regenPerSecond = 10f;
 
         private float _sinceHurt;
@@ -22,7 +21,9 @@ namespace NightHawkKiller.Gameplay
         public bool IsProtected => _protected > 0f;
         public float DamageTaken { get; private set; }
 
-        /// <summary>Argument: where the damage came from.</summary>
+        /// <summary>The colour of the ball that hit last.</summary>
+        public Color HitColor { get; private set; } = Color.magenta;
+        /// <summary>Argument: where the ball came from.</summary>
         public event Action<Vector3> Hurt;
         public event Action Died;
 
@@ -52,7 +53,7 @@ namespace NightHawkKiller.Gameplay
             _protected = protectSeconds;
         }
 
-        /// <summary>A medical kit: back to full health at once. False when there is nothing to heal.</summary>
+        /// <summary>A towel: clean at once. False when there is nothing to wipe off.</summary>
         public bool Heal()
         {
             if (!IsAlive || Health >= Max) return false;
@@ -60,13 +61,14 @@ namespace NightHawkKiller.Gameplay
             return true;
         }
 
-        public bool Damage(float amount, Vector3 from)
+        public bool Damage(float amount, Vector3 from, Color? color = null)
         {
             if (!IsAlive || IsProtected || amount <= 0f) return false;
             amount = Mathf.Min(amount, Health);
             Health -= amount;
             DamageTaken += amount;
             _sinceHurt = 0f;
+            HitColor = color ?? HitColor;
             Hurt?.Invoke(from);
             if (!IsAlive) Died?.Invoke();
             return true;
@@ -77,8 +79,7 @@ namespace NightHawkKiller.Gameplay
             float dt = Time.deltaTime;
             _protected -= dt;
             if (!IsAlive || (_sinceHurt += dt) < regenDelay) return;
-            float ceiling = Mathf.Min(Max, Mathf.Ceil(Health / Segment) * Segment);
-            Health = Mathf.MoveTowards(Health, ceiling, regenPerSecond * dt);
+            Health = Mathf.MoveTowards(Health, Max, regenPerSecond * dt);
         }
     }
 }

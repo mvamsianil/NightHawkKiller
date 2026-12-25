@@ -12,7 +12,7 @@ namespace NightHawkKiller.World
     public enum PauseReason { Pause, Restart, Exit }
 
     /// <summary>
-    /// Runs the levels: ten ninjas, three lives, and an exit that opens only when all ten are down.
+    /// Runs the levels: ten ninjas to tag, as many tries as it takes, and an exit that opens when all ten are tagged.
     /// Progress is saved at every step, so a level can be left at any moment and finished later.
     /// </summary>
     public sealed class MazeGame : MonoBehaviour
@@ -35,7 +35,8 @@ namespace NightHawkKiller.World
         [SerializeField] private NinjaSquad squad;
         [SerializeField] private MazeExit exit;
         [SerializeField] private LanternLights lanterns;
-        [SerializeField] private ImpactEffects impacts;
+        [SerializeField] private PaintSplats splats;
+        [SerializeField] private Butterflies butterflies;
         [SerializeField] private MenuStage stage;
 
         private readonly HashSet<int> _visited = new HashSet<int>();
@@ -51,7 +52,7 @@ namespace NightHawkKiller.World
         public BuiltMaze Maze { get; private set; }
         public SceneryDefinition Scenery { get; private set; }
         public PauseReason Reason { get; private set; }
-        /// <summary>Medical kits in the bag, ready to use.</summary>
+        /// <summary>Towels in the bag, ready to use.</summary>
         public int Medkits { get; private set; }
         public PickupField Pickups => pickups;
         public PlayerController Player => player;
@@ -145,8 +146,8 @@ namespace NightHawkKiller.World
             RemoveMaze();
             squad.Withdraw();
             pickups.Clear();
-            Look(Theme.Fortress);
-            sounds.Enter(Scenery.Footsteps, Scenery.Ambience); // The home page is set at night too.
+            Look(Theme.Garden);
+            sounds.Enter(Scenery.Footsteps, Scenery.Ambience);
             player.Frozen = true;
             SetMode(GameMode.Menu);
         }
@@ -223,7 +224,7 @@ namespace NightHawkKiller.World
             {
                 MissionSnapshot s = Progress.mission;
                 s.level = Level;
-                s.lives = Flow.Lives;
+                s.splashes = Flow.Splashes;
                 s.defeated.Clear();
                 for (int i = 0; i < Plan.Spawns.Count; i++) if (Flow.IsDefeated(i)) s.defeated.Add(i);
                 bool down = Flow.State == MissionState.Respawning;
@@ -247,7 +248,7 @@ namespace NightHawkKiller.World
         {
             RemoveMaze();
             Plan = plan;
-            Flow = saved == null ? new MissionFlow(plan.Spawns.Count) : new MissionFlow(plan.Spawns.Count, saved.lives, saved.defeated);
+            Flow = saved == null ? new MissionFlow(plan.Spawns.Count) : new MissionFlow(plan.Spawns.Count, saved.splashes, saved.defeated);
             Flow.Changed += OnFlowChanged;
             Seconds = saved?.seconds ?? 0f;
             _visited.Clear();
@@ -259,7 +260,7 @@ namespace NightHawkKiller.World
             _collected.Clear();
             if (saved != null) _collected.UnionWith(saved.collected);
             pickups.Place(plan, Maze, _collected);
-            impacts.Clear();
+            splats.Clear();
             lanterns.Use(Maze.Lanterns, Scenery);
             exit.Place(Maze.Center(plan.Exit));
             exit.SetOpen(Flow.State == MissionState.ExitActive);
@@ -309,6 +310,8 @@ namespace NightHawkKiller.World
             }
 
             lanterns.Follow(player.transform.position);
+            butterflies.Follow(Maze, player.transform.position);
+            if (weapon.AllDry) weapon.EnsurePistolRounds(24); // Nobody ever runs out of colour.
             if (Flow.State == MissionState.Respawning && (_downFor += Time.deltaTime) >= DownSeconds) Respawn();
             if (!Flow.IsPlaying) return;
             Seconds += Time.deltaTime;
@@ -333,7 +336,7 @@ namespace NightHawkKiller.World
             PickedUp?.Invoke(item);
         }
 
-        /// <summary>Back to full health. A kit is never wasted on a player who is not hurt.</summary>
+        /// <summary>Wipes off all paint. A towel is never wasted on a player who is clean.</summary>
         public void UseMedkit()
         {
             if (Medkits == 0 || !Flow.IsPlaying || !health.Heal()) return;
@@ -356,6 +359,7 @@ namespace NightHawkKiller.World
             if (Flow.State == MissionState.Victory)
             {
                 player.Frozen = true;
+                sounds.PlayWin();
                 if (Level > 0)
                 {
                     Progress.Complete(Level);

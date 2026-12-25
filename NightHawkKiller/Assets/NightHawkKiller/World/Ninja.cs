@@ -6,7 +6,7 @@ using UnityEngine;
 namespace NightHawkKiller.World
 {
     /// <summary>
-    /// A ninja's body: it looks, walks and strikes as its brain decides. It walks along the centre lanes of
+    /// A ninja's body: it looks, walks and throws as its brain decides. It walks along the centre lanes of
     /// the maze, which are always clear, so it can never get stuck.
     /// </summary>
     [RequireComponent(typeof(Damageable))]
@@ -17,7 +17,8 @@ namespace NightHawkKiller.World
         public const int SolidMask = Physics.DefaultRaycastLayers & ~(1 << Layer);
 
         private const float CornerCut = 0.9f;
-        private const float PersonalSpace = 1.25f;
+        private const float PersonalSpace = 2.2f; // Close enough to play, never in the player's face.
+        private const float EyeHeight = 1.35f;
 
         [SerializeField] private NinjaRig rig;
         [SerializeField] private Transform hand;
@@ -38,15 +39,13 @@ namespace NightHawkKiller.World
         private float _breathIn;
         private float _strikeTime;
         private int _thrown;
-        private bool _landed;
-        private Vector3 _dash;
         private float _speed;
 
         public int Id { get; private set; }
         public NinjaBrain Brain { get; private set; }
         public bool IsAlive => gameObject.activeSelf && _health.IsAlive;
         public bool SeesPlayer => _seesPlayer && IsAlive;
-        public Vector3 Chest => transform.position + Vector3.up * 1.2f;
+        public Vector3 Chest => transform.position + Vector3.up * 0.95f;
         public event Action<Ninja> Defeated;
         /// <summary>Raised once the body has completely vanished.</summary>
         public event Action<Ninja> Removed;
@@ -59,7 +58,7 @@ namespace NightHawkKiller.World
             _health.Died += OnDied;
         }
 
-        public void Appear(int id, NinjaSquad squad, NinjaBrain brain, Vector3 post, Material material, Mesh body)
+        public void Appear(int id, NinjaSquad squad, NinjaBrain brain, Vector3 post, Mesh body)
         {
             gameObject.SetActive(true); // Runs Awake the first time.
             Id = id;
@@ -80,40 +79,46 @@ namespace NightHawkKiller.World
             Vector3 facing = squad.Maze.Center(brain.Home) - post;
             if (facing.sqrMagnitude < 0.01f) facing = BuiltMaze.Direction(id & 3);
             transform.SetPositionAndRotation(post, Quaternion.LookRotation(facing));
-            rig.Dress(body, material, brain.Stats.Kind, id * 1.7f);
+            rig.Dress(body, brain.Stats.Kind, id * 1.7f);
         }
 
         public void Disappear() => gameObject.SetActive(false);
 
         private void OnDamaged()
         {
-            rig.Flinch();
+            rig.Splash(_health.HitColor, 0.3f + 0.6f * (1f - _health.Fraction));
+            if (_health.IsAlive) Say(NinjaSounds.Giggle(), 0.8f);
             Brain.Hurt(_squad.PlayerCell);
         }
 
         private void OnDied()
         {
-            // Off at once, so a falling body never blocks shots or movement.
+            // Off at once, so a tagged ninja never blocks balls or movement.
             foreach (Collider part in _colliders) part.enabled = false;
+            rig.Splash(_health.HitColor, 1f);
             Brain.Defeat();
-            Say(NinjaSounds.Vanish, 1f);
+            Say(NinjaSounds.Tagged, 1f);
             Defeated?.Invoke(this);
         }
 
         private void OnStateChanged(NinjaState from, NinjaState to)
         {
             if (to == NinjaState.Suspicious) Say(NinjaSounds.Notice, 1f);
-            if (to == NinjaState.Alert) Say(NinjaSounds.Alert, 1f);
+            if (to == NinjaState.Alert)
+            {
+                Say(NinjaSounds.Alert, 1f);
+                rig.Surprise();
+            }
             if (to == NinjaState.Attack)
             {
                 Say(NinjaSounds.Windup, 1f);
                 _thrown = 0;
-                _landed = false;
+                rig.TakeBall(PopColors.Any());
             }
             // Elites cover their escape with smoke.
             if (to == NinjaState.Retreat && Brain.Stats.Kind == NinjaKind.Elite)
             {
-                _squad.Smoke(transform.position + Vector3.up * 0.8f);
+                _squad.Smoke(transform.position + Vector3.up * 0.8f, Color.white);
                 Say(NinjaSounds.Vanish, 0.8f);
             }
         }
@@ -124,7 +129,7 @@ namespace NightHawkKiller.World
             if (dt <= 0f || Brain == null) return;
             if (!_health.IsAlive)
             {
-                if (!rig.Collapse(dt)) return;
+                if (!rig.Farewell(dt)) return;
                 Disappear();
                 Removed?.Invoke(this);
                 return;
@@ -147,7 +152,7 @@ namespace NightHawkKiller.World
             if (Brain.TakeStrike()) BeginStrike();
 
             Vector3 before = transform.position;
-            if (Brain.Phase == AttackPhase.Active) Strike(dt, toPlayer);
+            if (Brain.Phase == AttackPhase.Active) Strike(dt);
             else if (Brain.Phase == AttackPhase.None) Walk(dt, toPlayer);
             Vector3 moved = transform.position - before;
             _speed = moved.magnitude / dt;
@@ -171,7 +176,7 @@ namespace NightHawkKiller.World
         private bool CanSeePlayer()
         {
             if (!_squad.PlayerCanBeSeen) return false;
-            Vector3 eye = transform.position + Vector3.up * 1.6f, to = _squad.PlayerEye - eye;
+            Vector3 eye = transform.position + Vector3.up * EyeHeight, to = _squad.PlayerEye - eye;
             float distance = to.magnitude;
             if (distance > Brain.Stats.VisionRange) return false;
             // Once it is fighting it keeps track of the player all around, but still never through walls.
@@ -267,46 +272,17 @@ namespace NightHawkKiller.World
 
         // Attacks
 
-        private void BeginStrike()
-        {
-            _strikeTime = 0f;
-            Vector3 toPlayer = Flat(_squad.PlayerFeet - transform.position);
-            Say(Brain.Attack.Kind == AttackKind.Shuriken ? NinjaSounds.Throw : NinjaSounds.Slash, 1f);
-            // The direction is fixed here, so a sidestep during the dash avoids it.
-            _dash = toPlayer.normalized * Mathf.Min(toPlayer.magnitude + 0.6f, Brain.Attack.MaxRange + 0.5f);
-        }
+        private void BeginStrike() => _strikeTime = 0f;
 
-        private void Strike(float dt, Vector3 toPlayer)
+        private void Strike(float dt)
         {
             AttackSpec attack = Brain.Attack;
             _strikeTime += dt;
-            switch (attack.Kind)
-            {
-                case AttackKind.Shuriken:
-                    if (_thrown >= attack.Count || _strikeTime < attack.Active * _thrown / attack.Count) return;
-                    if (_thrown > 0) Say(NinjaSounds.Throw, 0.8f);
-                    _thrown++;
-                    if (_seesPlayer) _squad.Throw(hand.position, attack.Damage);
-                    break;
-                case AttackKind.Slash:
-                    if (_landed) return;
-                    _landed = true;
-                    if (toPlayer.magnitude <= attack.MaxRange + 0.3f && Vector3.Angle(transform.forward, toPlayer) < 60f) Hit(attack);
-                    break;
-                case AttackKind.Dash:
-                    Vector3 step = _dash * (dt / attack.Active);
-                    if (!Physics.SphereCast(transform.position + Vector3.up * 0.8f, 0.3f, step, out _, step.magnitude + 0.1f, SolidMask, QueryTriggerInteraction.Ignore))
-                        transform.position += step;
-                    if (_landed || toPlayer.magnitude > 1.3f) return;
-                    _landed = true;
-                    Hit(attack);
-                    break;
-            }
-        }
-
-        private void Hit(AttackSpec attack)
-        {
-            if (Clear(Chest, _squad.PlayerFeet + Vector3.up * 0.9f)) _squad.HurtPlayer(attack.Damage, transform.position);
+            if (_thrown >= attack.Count || _strikeTime < attack.Active * _thrown / attack.Count) return;
+            _thrown++;
+            Say(NinjaSounds.Throw, 1f);
+            if (_seesPlayer) _squad.Throw(hand.position, attack.Damage, rig.BallColor);
+            rig.TakeBall(PopColors.Any()); // Each ball of a volley has its own colour.
         }
 
         // Sound

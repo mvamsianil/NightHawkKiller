@@ -4,14 +4,78 @@ using UnityEngine.Rendering;
 
 namespace NightHawkKiller.World
 {
-    /// <summary>Collects boxes into one mesh. Texture coordinates follow world metres, so surfaces line up across boxes.</summary>
+    /// <summary>Collects boxes and ready-made shapes into one mesh. Texture coordinates follow world metres, so surfaces line up across boxes.</summary>
     internal sealed class MeshBatch
     {
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<Vector3> _normals = new List<Vector3>();
         private readonly List<Vector4> _tangents = new List<Vector4>();
         private readonly List<Vector2> _uvs = new List<Vector2>();
+        private readonly List<Color> _colors = new List<Color>();
         private readonly List<int> _triangles = new List<int>();
+
+        /// <summary>Copies a painted shape into the mesh.</summary>
+        public void Shape(Mesh shape, Matrix4x4 at)
+        {
+            int first = _vertices.Count;
+            Vector3[] vertices = shape.vertices, normals = shape.normals;
+            _colors.AddRange(shape.colors);
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                _vertices.Add(at.MultiplyPoint3x4(vertices[i]));
+                _normals.Add(at.MultiplyVector(normals[i]).normalized);
+                _tangents.Add(new Vector4(1f, 0f, 0f, -1f));
+                _uvs.Add(Vector2.zero);
+            }
+            foreach (int index in shape.triangles) _triangles.Add(first + index);
+        }
+
+        private static readonly float[] Bend = { 0f, 0.35f, 0.7f, 1f };
+
+        /// <summary>A box with soft edges, without its underside.</summary>
+        public void RoundBox(Vector3 center, Vector3 size, float round)
+        {
+            Vector3 core = size * 0.5f - Vector3.one * round;
+            for (int face = 0; face < 6; face++)
+            {
+                if (face == 3) continue;
+                int axis = face / 2, u = (axis + 1) % 3, v = (axis + 2) % 3, first = _vertices.Count;
+                float side = face % 2 == 0 ? 1f : -1f;
+                // Textures run along the ground on the sides, and flat on top.
+                int across = axis == 0 ? 2 : 0, along = axis == 1 ? 2 : 1;
+                for (int i = 0; i < 8; i++)
+                    for (int j = 0; j < 8; j++)
+                    {
+                        Vector3 way = default, point = default;
+                        way[axis] = side;
+                        way[u] = i < 4 ? Bend[i] - 1f : 1f - Bend[7 - i];
+                        way[v] = j < 4 ? Bend[j] - 1f : 1f - Bend[7 - j];
+                        way.Normalize();
+                        for (int k = 0; k < 3; k++)
+                        {
+                            bool high = k == axis ? side > 0f : k == u ? i >= 4 : j >= 4;
+                            point[k] = center[k] + (high ? core[k] : -core[k]) + way[k] * round;
+                        }
+                        _vertices.Add(point);
+                        _normals.Add(way);
+                        _tangents.Add(new Vector4(1f, 0f, 0f, -1f));
+                        _uvs.Add(new Vector2(point[across], point[along]));
+                    }
+                for (int i = 0; i < 7; i++)
+                    for (int j = 0; j < 7; j++)
+                    {
+                        int a = first + i * 8 + j, b = a + 8;
+                        if (side > 0f) Quad(a, b, b + 1, a + 1);
+                        else Quad(a, a + 1, b + 1, b);
+                    }
+            }
+
+            void Quad(int a, int b, int c, int d)
+            {
+                _triangles.Add(a); _triangles.Add(b); _triangles.Add(c);
+                _triangles.Add(a); _triangles.Add(c); _triangles.Add(d);
+            }
+        }
 
         /// <summary>Adds a box without its underside, unless it hangs above eye level.</summary>
         public void Box(Vector3 center, Vector3 size)
@@ -78,6 +142,7 @@ namespace NightHawkKiller.World
             mesh.SetNormals(_normals);
             mesh.SetTangents(_tangents);
             mesh.SetUVs(0, _uvs);
+            if (_colors.Count == _vertices.Count) mesh.SetColors(_colors);
             mesh.SetTriangles(_triangles, 0);
             mesh.UploadMeshData(true);
             return mesh;

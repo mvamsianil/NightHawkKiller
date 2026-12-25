@@ -12,24 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8714041e323312e45aa253feb33ad725, type: 3}
   m_Name: Sniper
   m_EditorClassIdentifier: NightHawkKiller.Gameplay::NightHawkKiller.Gameplay.WeaponDefinition
-  displayName: Sniper Rifle
+  displayName: Mega pop launcher
   damage: 130
-  roundsPerMinute: 45
+  roundsPerMinute: 50
   magazineSize: 5
-  reloadSeconds: 3
+  reloadSeconds: 2.4
   effectiveRange: 100
-  headshotMultiplier: 2
+  headshotMultiplier: 1.5
   automatic: 0
   startingReserve: 15
   pellets: 1
-  takesSilencer: 0
-  hipSpread: 4.5
+  noise: 16
+  sneaky: 0
+  hipSpread: 4
   aimSpread: 0.02
-  recoilPitch: 4
-  recoilYaw: 0.6
-  aimFov: 14
+  recoilPitch: 2.6
+  recoilYaw: 0.4
+  aimFov: 16
   scoped: 1
   shots:
-  - {fileID: 8300000, guid: 1e8eb202873202647ade6e63e92f4dc2, type: 3}
-  - {fileID: 8300000, guid: 538c4b5d6fd843942954bef55ccd9b87, type: 3}
-  reload: {fileID: 8300000, guid: 1fc8743c7d3ad8d46a222155f0b20ff5, type: 3}
+  - {fileID: 8300000, guid: e53afbbc1bf5bf14e954a5741bbf1622, type: 3}
+  - {fileID: 8300000, guid: c97f9b1097239a747933c592bf11d06d, type: 3}
+  reload: {fileID: 8300000, guid: 02cc945818ddb6f4bbf01bd7a544a890, type: 3}

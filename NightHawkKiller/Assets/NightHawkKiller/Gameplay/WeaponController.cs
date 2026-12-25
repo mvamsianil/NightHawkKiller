@@ -15,25 +15,26 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private PlayerController player;
         [SerializeField] private Transform view;
         [SerializeField] private Transform muzzle;
-        [SerializeField] private ImpactEffects impacts;
+        [SerializeField] private PopBalls balls;
         [SerializeField] private bool autoReload = true;
 
         private const float SwitchSeconds = 0.45f;
 
         private Weapon[] _carried;
         private Weapon _weapon;
-        private bool _wantsSilencer;
+        private int _color, _countedShot;
         private float _switching;
 
         public Weapon Weapon => _weapon;
         public WeaponKind Kind { get; private set; }
         public WeaponDefinition Definition => arsenal[(int)Kind];
-        public bool Silenced => _wantsSilencer && Definition.TakesSilencer;
+        /// <summary>The colour of the ball that comes out next.</summary>
+        public Color NextColor => PopColors.Rainbow[_color];
         /// <summary>1 just after a switch, falling to 0 when the new weapon is ready.</summary>
         public float SwitchProgress => _switching / SwitchSeconds;
         public int CarriedCount { get; private set; }
         /// <summary>How far a shot is heard, in metres of corridor.</summary>
-        public float ShotNoise => Silenced ? 5f : 30f;
+        public float ShotNoise => Definition.Noise;
         public int ShotsFired { get; private set; }
         public int ShotsHit { get; private set; }
 
@@ -42,13 +43,17 @@ namespace NightHawkKiller.Gameplay
         public event Action ReloadStarted;
         public event Action ReloadEnded;
         public event Action AmmoChanged;
-        public event Action SilencerChanged;
         public event Action WeaponChanged;
-        public event Action SilentKill;
-        /// <summary>Arguments: killed, headshot.</summary>
+        /// <summary>A ninja that had not noticed anything was tagged with one ball.</summary>
+        public event Action SneakyPop;
+        /// <summary>Arguments: tagged for good, on the head.</summary>
         public event Action<bool, bool> HitConfirmed;
 
-        private void Awake() => ResetForMission();
+        private void Awake()
+        {
+            balls.Landed += OnLanded;
+            ResetForMission();
+        }
 
         public bool Has(WeaponKind kind) => _carried[(int)kind] != null;
         public WeaponDefinition DefinitionOf(WeaponKind kind) => arsenal[(int)kind];
@@ -83,12 +88,6 @@ namespace NightHawkKiller.Gameplay
                 ReloadEnded?.Invoke();
             }
 
-            if (input.SilencerPressed)
-            {
-                _wantsSilencer = !_wantsSilencer;
-                SilencerChanged?.Invoke();
-            }
-
             if (_weapon.Stats.Automatic ? input.FireHeld || input.FirePressed : input.FirePressed) PullTrigger();
 
             bool wantsReload = input.ReloadPressed || (autoReload && _weapon.Magazine == 0);
@@ -100,7 +99,7 @@ namespace NightHawkKiller.Gameplay
         {
             _carried = new Weapon[arsenal.Length];
             _carried[0] = new Weapon(arsenal[0].CreateStats(), arsenal[0].StartingReserve);
-            Restore(WeaponKind.Pistol, 0, 0, false);
+            Restore(WeaponKind.Pistol, 0, 0);
         }
 
         /// <summary>The state a mission was left in.</summary>
@@ -111,7 +110,7 @@ namespace NightHawkKiller.Gameplay
             foreach (CarriedWeapon weapon in saved.weapons)
                 _carried[weapon.kind] = new Weapon(arsenal[weapon.kind].CreateStats(), weapon.magazine, weapon.reserve);
             var kind = (WeaponKind)saved.equipped;
-            Restore(Has(kind) ? kind : WeaponKind.Pistol, saved.shotsFired, saved.shotsHit, saved.silenced);
+            Restore(Has(kind) ? kind : WeaponKind.Pistol, saved.shotsFired, saved.shotsHit);
         }
 
         public void WriteTo(MissionSnapshot saved)
@@ -120,7 +119,6 @@ namespace NightHawkKiller.Gameplay
             saved.reserve = _carried[0].Reserve;
             saved.shotsFired = ShotsFired;
             saved.shotsHit = ShotsHit;
-            saved.silenced = _wantsSilencer;
             saved.equipped = (int)Kind;
             saved.weapons.Clear();
             for (int i = 0; i < _carried.Length; i++)
@@ -182,15 +180,15 @@ namespace NightHawkKiller.Gameplay
             _switching = takesTime ? SwitchSeconds : 0f;
             player.AimFov = Definition.AimFov;
             WeaponChanged?.Invoke();
-            SilencerChanged?.Invoke();
             AmmoChanged?.Invoke();
         }
 
-        private void Restore(WeaponKind kind, int fired, int hit, bool silenced)
+        private void Restore(WeaponKind kind, int fired, int hit)
         {
             ShotsFired = fired;
             ShotsHit = hit;
-            _wantsSilencer = silenced;
+            _countedShot = 0;
+            balls.Clear();
             CarriedCount = 0;
             foreach (Weapon weapon in _carried) if (weapon != null) CarriedCount++;
             player.StopAiming();
@@ -218,34 +216,37 @@ namespace NightHawkKiller.Gameplay
         {
             ShotsFired++;
             float spread = player.IsAiming ? Definition.AimSpread : Definition.HipSpread;
-            bool landed = false, killed = false, head = false, silentKill = false;
             for (int pellet = 0; pellet < Definition.Pellets; pellet++)
             {
                 Vector2 offset = UnityEngine.Random.insideUnitCircle * spread;
                 Vector3 direction = view.rotation * Quaternion.Euler(-offset.y, offset.x, 0f) * Vector3.forward;
-                if (!TryHit(direction, out RaycastHit hit)) continue;
-                bool target = hit.collider.TryGetComponent(out Hitbox box);
-                if (target && box.Owner.IsAlive)
+                bool lands = TryHit(direction, out RaycastHit hit);
+                Hitbox box = null;
+                if (lands) hit.collider.TryGetComponent(out box);
+                var cargo = new PopBalls.Cargo { Target = box, Shot = ShotsFired, Color = NextColor };
+                if (box != null)
                 {
-                    float distance = Vector3.Distance(view.position, hit.point);
-                    bool silent = Silenced && box.Owner.Unaware;
-                    bool down = box.Owner.ApplyDamage(silent ? box.Owner.Health : _weapon.Stats.DamageAt(distance, box.IsHead));
-                    landed = true;
-                    killed |= down;
-                    head |= box.IsHead;
-                    silentKill |= down && silent;
+                    // Decided now: it does not help to notice the ball while it is already on its way.
+                    cargo.Sneaky = Definition.Sneaky && box.Owner.Unaware;
+                    cargo.Paint = cargo.Sneaky ? float.MaxValue : _weapon.Stats.DamageAt(Vector3.Distance(view.position, hit.point), box.IsHead);
                 }
-                if (impacts != null) impacts.Play(hit.point, hit.normal, target);
-            }
-            if (landed)
-            {
-                ShotsHit++; // A shot counts once, however many pellets land.
-                HitConfirmed?.Invoke(killed, head);
-                if (silentKill) SilentKill?.Invoke();
+                balls.Launch(muzzle.position, lands ? hit.point : muzzle.position + direction, hit.normal, lands, cargo);
+                _color = (_color + 1) % PopColors.Rainbow.Length;
             }
 
             player.AddRecoil(Definition.RecoilPitch, UnityEngine.Random.Range(-Definition.RecoilYaw, Definition.RecoilYaw));
             Fired?.Invoke();
+            AmmoChanged?.Invoke();
+        }
+
+        private void OnLanded(PopBalls.Cargo ball)
+        {
+            if (ball.Target == null || !ball.Target.Owner.IsAlive) return;
+            if (_countedShot != ball.Shot) ShotsHit++; // A shot counts once, however many of its balls land.
+            _countedShot = ball.Shot;
+            bool tagged = ball.Target.Owner.ApplyDamage(ball.Paint, ball.Color);
+            HitConfirmed?.Invoke(tagged, ball.Target.IsHead);
+            if (tagged && ball.Sneaky) SneakyPop?.Invoke();
             AmmoChanged?.Invoke();
         }
 

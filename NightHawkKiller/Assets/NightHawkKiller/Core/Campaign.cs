@@ -11,8 +11,8 @@ namespace NightHawkKiller.Core
         // Last level of each difficulty.
         private static readonly int[] Ends = { 10, 22, 32, Levels };
 
-        // Neighbouring levels never look alike.
-        private static readonly Theme[] Tour = { Theme.Garden, Theme.Villa, Theme.Factory, Theme.Mall, Theme.Fortress };
+        // Only the garden has its cartoon look so far. The other places join when theirs are ready.
+        private static readonly Theme[] Tour = { Theme.Garden };
 
         public static Theme ThemeOf(int level) => Tour[(level - 1) % Tour.Length];
 

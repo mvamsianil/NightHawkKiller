@@ -22,9 +22,10 @@ namespace NightHawkKiller.Editor
         private const float WallHeight = 3.2f;
         private const int PlayerLayer = 2; // Ignore Raycast, so the player never blocks their own shots.
 
-        private static readonly Color Paper = new Color(0.96f, 0.93f, 0.86f);
-        private static Material _stone, _wood, _floor, _target, _targetHead, _metal, _lamp, _flash, _spark, _mark, _steel;
+        private static Material _stone, _wood, _floor, _target, _targetHead, _lamp, _puff, _drop;
+        private static Material[] _splats;
         private static Sprite _disc, _ring, _arc, _vignette, _white;
+        private static bool _overWorld; // Whether words are being placed straight over the 3D picture, where they need an edge.
         private static Font _font, _bodyFont, _titleFont;
 
         [MenuItem("NightHawkKiller/Build Test Arena")]
@@ -56,14 +57,27 @@ namespace NightHawkKiller.Editor
             _floor = Lit("Floor", new Color(0.2f, 0.21f, 0.23f), 0.35f);
             _target = Lit("Target", new Color(0.62f, 0.12f, 0.1f), 0.2f);
             _targetHead = Lit("TargetHead", new Color(0.92f, 0.78f, 0.5f), 0.2f);
-            CreateGunSurfaces();
-            _metal = _gunSurfaces[GunMesh.Metal];
-            _steel = Lit("Steel", new Color(0.72f, 0.75f, 0.8f), 0.55f, 0.3f);
             _lamp = Unlit("Lamp", new Color(1f, 0.72f, 0.36f), null);
             Texture2D discTexture = Circle("Disc", false);
-            _flash = Unlit("MuzzleFlash", new Color(1f, 0.82f, 0.45f), discTexture);
-            _mark = Unlit("BulletMark", new Color(0.05f, 0.05f, 0.05f), discTexture);
-            _spark = SaveMaterial("Spark", "Universal Render Pipeline/Particles/Unlit", m => m.SetColor("_BaseColor", Color.white));
+            _puff = Unlit("PopPuff", Color.white, discTexture);
+            _drop = SaveMaterial("PaintDrop", "Universal Render Pipeline/Particles/Unlit", m =>
+            {
+                m.SetTexture("_BaseMap", discTexture);
+                m.SetColor("_BaseColor", Color.white);
+                m.SetFloat("_AlphaClip", 1f);
+                m.SetFloat("_Cutoff", 0.5f);
+                m.EnableKeyword("_ALPHATEST_ON");
+                m.renderQueue = (int)RenderQueue.AlphaTest;
+            });
+            _splats = new Material[4];
+            for (int i = 0; i < _splats.Length; i++)
+            {
+                Texture2D picture = KidsArt("Splat" + (i + 1));
+                _splats[i] = SaveMaterial("Splat" + (i + 1), "NightHawkKiller/Splat", m => m.SetTexture("_BaseMap", picture));
+            }
+            CreateBalls();
+            CreatePlastic();
+            CreateGarden();
             _disc = SpriteOf("Disc");
             Circle("Ring", true);
             _ring = SpriteOf("Ring");
@@ -73,15 +87,21 @@ namespace NightHawkKiller.Editor
                 float thickness = Mathf.Lerp(0.07f, 0.015f, angle / 16f);
                 return Mathf.Clamp01((thickness - Mathf.Abs(d - 0.9f)) * 60f) * Mathf.Clamp01((16f - angle) * 0.6f);
             });
-            _vignette = Shape("Vignette", (x, y) => Mathf.SmoothStep(0f, 1f, (Mathf.Sqrt(x * x + y * y) - 0.55f) / 0.8f));
+            // Paint that has run in from the edges of the screen.
+            _vignette = Shape("SplashEdge", (x, y) =>
+            {
+                float angle = Mathf.Atan2(y, x), wave = 0.07f * Mathf.Sin(angle * 9f) + 0.05f * Mathf.Sin(angle * 17f + 1f) + 0.04f * Mathf.Sin(angle * 5f + 2f);
+                float edge = Mathf.Pow(Mathf.Pow(Mathf.Abs(x), 4f) + Mathf.Pow(Mathf.Abs(y), 4f), 0.25f);
+                return Mathf.SmoothStep(0f, 1f, (edge + wave - 0.94f) / 0.05f);
+            });
             _white = Shape("White", (x, y) => 1f);
-            _font = Typeface("SemiBold");
-            _bodyFont = Typeface("Medium");
-            _titleFont = Typeface("ExtraBoldItalic");
+            _font = Typeface("LilitaOne-Regular");
+            _bodyFont = Typeface("BalsamiqSans-Bold");
+            _titleFont = Typeface("LilitaOne-Regular");
         }
 
-        private static Font Typeface(string weight) =>
-            AssetDatabase.LoadAssetAtPath<Font>($"{Root}/Art/Fonts/BarlowCondensed-{weight}.ttf") ?? throw new Exception("Missing font " + weight);
+        private static Font Typeface(string name) =>
+            AssetDatabase.LoadAssetAtPath<Font>($"{Root}/Art/Fonts/{name}.ttf") ?? throw new Exception("Missing font " + name);
 
         private static Material Lit(string name, Color color, float smoothness, float metallic = 0f) =>
             SaveMaterial(name, "Universal Render Pipeline/Lit", m =>
@@ -348,28 +368,21 @@ namespace NightHawkKiller.Editor
 
             Transform gun = new GameObject("Weapon") { layer = PlayerLayer }.transform;
             gun.SetParent(camera.transform, false);
-            UnityEngine.Object[] models = HeldGuns(gun);
+            UnityEngine.Object[] models = HeldToys(gun);
 
             Transform muzzle = new GameObject("Muzzle") { layer = PlayerLayer }.transform;
             muzzle.SetParent(gun, false);
             muzzle.localPosition = new Vector3(0f, 0.045f, 0.15f);
 
-            GameObject flash = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            flash.name = "Flash";
-            flash.layer = PlayerLayer;
-            UnityEngine.Object.DestroyImmediate(flash.GetComponent<Collider>());
-            flash.transform.SetParent(muzzle, false);
-            flash.transform.localPosition = new Vector3(0f, 0f, 0.03f);
-            flash.transform.localScale = new Vector3(0.13f, 0.08f, 1f);
-            var flashRenderer = flash.GetComponent<Renderer>();
-            flashRenderer.sharedMaterial = _flash;
-            flashRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            var flashLight = new GameObject("FlashLight").AddComponent<Light>();
-            flashLight.transform.SetParent(muzzle, false);
-            flashLight.type = LightType.Point;
-            flashLight.color = new Color(1f, 0.75f, 0.4f);
-            flashLight.range = 7f;
-            flashLight.intensity = 5f;
+            GameObject puff = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            puff.name = "Puff";
+            puff.layer = PlayerLayer;
+            UnityEngine.Object.DestroyImmediate(puff.GetComponent<Collider>());
+            puff.transform.SetParent(muzzle, false);
+            puff.transform.localPosition = new Vector3(0f, 0f, 0.05f);
+            var puffRenderer = puff.GetComponent<Renderer>();
+            puffRenderer.sharedMaterial = _puff;
+            puffRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
             var weapon = root.AddComponent<WeaponController>();
             SetArray(weapon, "arsenal", Arsenal());
@@ -377,28 +390,16 @@ namespace NightHawkKiller.Editor
             Set(weapon, "player", player);
             Set(weapon, "view", camera.transform);
             Set(weapon, "muzzle", muzzle);
-            ImpactEffects impacts = BuildImpacts();
-            Set(weapon, "impacts", impacts);
+            PaintSplats splats = BuildSplats();
+            Set(weapon, "balls", BuildPopBalls(splats));
 
             var weaponView = gun.gameObject.AddComponent<WeaponView>();
             Set(weaponView, "weapon", weapon);
             Set(weaponView, "player", player);
             Set(weaponView, "view", camera.transform);
-            Set(weaponView, "flashLight", flashLight);
-            Set(weaponView, "flash", flashRenderer);
+            Set(weaponView, "puff", puffRenderer);
             Set(weaponView, "muzzle", muzzle);
             SetArray(weaponView, "models", models);
-            GameObject silencer = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            silencer.name = "Silencer";
-            silencer.layer = PlayerLayer;
-            UnityEngine.Object.DestroyImmediate(silencer.GetComponent<Collider>());
-            silencer.transform.SetParent(gun, false);
-            silencer.transform.localPosition = new Vector3(0f, 0.045f, 0.205f);
-            silencer.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            silencer.transform.localScale = new Vector3(0.032f, 0.07f, 0.032f);
-            silencer.GetComponent<Renderer>().sharedMaterial = _metal;
-            silencer.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            Set(weaponView, "silencer", silencer);
 
             AudioSource Speaker()
             {
@@ -415,11 +416,8 @@ namespace NightHawkKiller.Editor
             Set(audio, "feet", Speaker());
             Set(audio, "ambience", ambience);
             SetArray(audio, "steps", Clips("StepStone", 6));
-            Set(audio, "silenced", Clip("Silenced"));
-            Set(audio, "dry", Clip("Dry"));
-            Set(audio, "change", Clip("Switch"));
-            Set(audio, "pickup", Clip("Pickup"));
-            Set(audio, "heal", Clip("Heal"));
+            foreach ((string field, string clip) in new[] { ("dry", "EmptyToy"), ("change", "SwapToy"), ("pickup", "PickupToy"), ("heal", "Towel"), ("hit", "TagDing"), ("hurt", "SplatOnMe"), ("tap", "Tap"), ("win", "Hooray") })
+                Set(audio, field, Clip(clip));
             Set(audio, "weapon", weapon);
             Set(audio, "player", player);
 
@@ -435,52 +433,96 @@ namespace NightHawkKiller.Editor
                 Set(maze, "input", input);
                 Set(maze, "weapon", weapon);
                 Set(maze, "sounds", audio);
-                Set(maze, "impacts", impacts);
+                Set(maze, "splats", splats);
+                Set(maze, "butterflies", Butterflies()[0]);
                 var health = root.AddComponent<PlayerHealth>();
                 Set(health, "weapon", weapon);
                 Set(maze, "health", health);
-                Set(maze, "squad", BuildSquad(player, health, weapon, camera.transform, body, impacts));
+                Set(maze, "squad", BuildSquad(player, health, weapon, camera.transform, body, splats));
             }
             BuildHud(input, player, weapon, performance, maze);
         }
 
-        private static ImpactEffects BuildImpacts()
+        private static PopBalls BuildPopBalls(PaintSplats splats)
         {
-            var root = new GameObject("Impacts");
-            var particles = new GameObject("Sparks").AddComponent<ParticleSystem>();
-            particles.transform.SetParent(root.transform);
-            ParticleSystem.MainModule main = particles.main;
+            var root = new GameObject("PopBalls");
+            var balls = new UnityEngine.Object[28];
+            for (int i = 0; i < balls.Length; i++) balls[i] = ColorBall("PopBall", root.transform, 0.13f, 0);
+            var pool = root.AddComponent<PopBalls>();
+            SetArray(pool, "balls", balls);
+            Set(pool, "splats", splats);
+            return pool;
+        }
+
+        /// <summary>Round specks of colour that get smaller until they are gone.</summary>
+        private static ParticleSystem Specks(string name, Transform parent, int most, float gravity)
+        {
+            var specks = new GameObject(name).AddComponent<ParticleSystem>();
+            specks.transform.SetParent(parent);
+            ParticleSystem.MainModule main = specks.main;
             main.playOnAwake = false;
             main.loop = false;
-            main.startLifetime = 0.28f;
-            main.startSize = 0.035f;
-            main.gravityModifier = 0.8f;
-            main.maxParticles = 128;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
+            main.gravityModifier = gravity;
+            main.maxParticles = most;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            ParticleSystem.EmissionModule emission = particles.emission;
+            ParticleSystem.EmissionModule emission = specks.emission;
             emission.enabled = false;
-            ParticleSystem.ShapeModule shape = particles.shape;
+            ParticleSystem.ShapeModule shape = specks.shape;
             shape.enabled = false;
-            particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = _spark;
+            ParticleSystem.SizeOverLifetimeModule size = specks.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.2f, 1f), new Keyframe(1f, 0f)));
+            specks.GetComponent<ParticleSystemRenderer>().sharedMaterial = _drop;
+            return specks;
+        }
 
-            var marks = new UnityEngine.Object[24];
+        /// <summary>The cloud of colour in which a tagged ninja vanishes.</summary>
+        private static ParticleSystem Puff()
+        {
+            ParticleSystem puff = Specks("Puff", null, 260, -0.12f);
+            ParticleSystem.MainModule main = puff.main;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 2.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.42f);
+            ParticleSystem.ShapeModule shape = puff.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.35f;
+            return puff;
+        }
+
+        private static PaintSplats BuildSplats()
+        {
+            var root = new GameObject("PaintSplats");
+            var marks = new UnityEngine.Object[48];
             for (int i = 0; i < marks.Length; i++)
             {
                 GameObject mark = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                mark.name = "Mark";
+                mark.name = "Splat";
                 UnityEngine.Object.DestroyImmediate(mark.GetComponent<Collider>());
                 mark.transform.SetParent(root.transform);
-                mark.transform.localScale = Vector3.one * 0.07f;
                 var renderer = mark.GetComponent<Renderer>();
-                renderer.sharedMaterial = _mark;
+                renderer.sharedMaterial = _splats[0];
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
-                marks[i] = mark.transform;
+                marks[i] = renderer;
             }
+            var speaker = new GameObject("Speaker").AddComponent<AudioSource>();
+            speaker.transform.SetParent(root.transform);
+            speaker.playOnAwake = false;
+            speaker.spatialBlend = 1f;
+            speaker.minDistance = 3f;
+            speaker.maxDistance = 30f;
+            speaker.rolloffMode = AudioRolloffMode.Linear;
+            speaker.dopplerLevel = 0f;
+            speaker.volume = 0.6f;
 
-            var impacts = root.AddComponent<ImpactEffects>();
-            Set(impacts, "sparks", particles);
-            SetArray(impacts, "marks", marks);
-            return impacts;
+            var splats = root.AddComponent<PaintSplats>();
+            Set(splats, "drops", Specks("Drops", root.transform, 200, 1.2f));
+            SetArray(splats, "marks", marks);
+            SetArray(splats, "shapes", _splats);
+            Set(splats, "speaker", speaker);
+            SetArray(splats, "sounds", Clips("Splat", 3));
+            return splats;
         }
 
         // HUD
@@ -496,14 +538,15 @@ namespace NightHawkKiller.Editor
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 1f;
 
+            _overWorld = true;
             GameObject scope = Scope(canvas.transform);
 
             // The crosshair stays at the true screen centre, outside the safe area.
             RectTransform center = Rect("Crosshair", canvas.transform, Half, Half, Vector2.zero, Vector2.zero);
             var lines = new UnityEngine.Object[4];
             for (int i = 0; i < 4; i++)
-                lines[i] = Picture("Line", center, null, Paper, Half, Vector2.zero,
-                    i < 2 ? new Vector2(3f, 14f) : new Vector2(14f, 3f)).rectTransform;
+                lines[i] = Picture("Line", center, _white, White, Half, Vector2.zero,
+                    i < 2 ? new Vector2(6f, 16f) : new Vector2(16f, 6f)).rectTransform;
 
             RectTransform marker = Rect("HitMarker", center, Half, Half, Vector2.zero, Vector2.zero);
             var markerGroup = marker.gameObject.AddComponent<CanvasGroup>();
@@ -517,7 +560,7 @@ namespace NightHawkKiller.Editor
                 parts[i] = part;
             }
 
-            Image ring = Picture("ReloadRing", center, _ring, Paper, Half, Vector2.zero, Vector2.one * 96f);
+            Image ring = Picture("ReloadRing", center, _ring, Sunny, Half, Vector2.zero, Vector2.one * 96f);
             ring.type = Image.Type.Filled;
             ring.fillMethod = Image.FillMethod.Radial360;
             ring.fillOrigin = (int)Image.Origin360.Top;
@@ -532,16 +575,16 @@ namespace NightHawkKiller.Editor
             Text magazine = Label("Magazine", safe, "", 80, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(120f, 20f), new Vector2(160f, 84f));
             Text reserve = Label("Reserve", safe, "", 42, TextAnchor.LowerLeft, new Vector2(0.5f, 0f), new Vector2(290f, 26f), new Vector2(150f, 48f));
 
-            Image stick = Picture("Stick", safe, _ring, new Color(1f, 1f, 1f, 0.35f), Vector2.zero, new Vector2(300f, 270f), Vector2.one * 270f);
-            Image knob = Picture("Knob", stick.transform, _disc, new Color(1f, 1f, 1f, 0.4f), Half, Vector2.zero, Vector2.one * 110f);
+            Image stick = Picture("Stick", safe, _ring, new Color(1f, 1f, 1f, 0.7f), Vector2.zero, new Vector2(300f, 270f), Vector2.one * 270f);
+            Image knob = Picture("Knob", stick.transform, _disc, new Color(1f, 1f, 1f, 0.75f), Half, Vector2.zero, Vector2.one * 110f);
 
             var corner = new Vector2(1f, 0f);
             var buttons = new List<UnityEngine.Object>
             {
-                Button("FIRE", safe, TouchControl.Fire, corner, new Vector2(-270f, 280f), 210f, true),
-                Button("AIM\nZOOM", safe, TouchControl.Aim, corner, new Vector2(-120f, 470f), 150f, true),
-                Button("RELOAD", safe, TouchControl.Reload, corner, new Vector2(-480f, 180f), 140f, false),
-                Button("CROUCH", safe, TouchControl.Crouch, corner, new Vector2(-110f, 110f), 140f, false)
+                Button("POP!", safe, TouchControl.Fire, corner, new Vector2(-270f, 280f), 210f, true),
+                Button("AIM", safe, TouchControl.Aim, corner, new Vector2(-120f, 470f), 150f, true),
+                Button("REFILL", safe, TouchControl.Reload, corner, new Vector2(-480f, 180f), 140f, false),
+                Button("HIDE", safe, TouchControl.Crouch, corner, new Vector2(-110f, 110f), 140f, false)
             };
 
             if (maze != null) BuildMazeHud(maze, canvasObject, safe, player.GetComponent<PlayerHealth>(), weapon,
@@ -555,6 +598,7 @@ namespace NightHawkKiller.Editor
             Set(controls, "stickKnob", knob.rectTransform);
             SetArray(controls, "buttons", buttons.ToArray());
 
+            _overWorld = false;
             if (maze != null) BuildMenus(maze, weapon, player.GetComponent<PlayerHealth>(), canvasObject, controls);
 
             var hud = canvasObject.AddComponent<ArenaHud>();
@@ -595,12 +639,25 @@ namespace NightHawkKiller.Editor
 
         private static readonly Vector2 Half = new Vector2(0.5f, 0.5f);
 
+        private static Color ColorOf(TouchControl control) => control switch
+        {
+            TouchControl.Fire => Pink,
+            TouchControl.Aim => SkyBlue,
+            TouchControl.Reload => Tangerine,
+            TouchControl.Crouch => Lilac,
+            TouchControl.Switch => Aqua,
+            TouchControl.Heal => Rgb(88, 190, 80),
+            _ => SkyBlue
+        };
+
         private static TouchButton Button(string label, Transform parent, TouchControl control, Vector2 anchor,
             Vector2 position, float size, bool turnsCamera)
         {
-            Image image = Picture(label, parent, _disc, new Color(0.08f, 0.09f, 0.12f, 0.5f), anchor, position, Vector2.one * size);
-            Picture("Edge", image.transform, _ring, new Color(Paper.r, Paper.g, Paper.b, 0.6f), Half, Vector2.zero, Vector2.one * size);
-            Label("Label", image.transform, label, size > 200f ? 50 : 32, TextAnchor.MiddleCenter, Half, Vector2.zero, Vector2.one * size);
+            Color color = ColorOf(control);
+            color.a = 0.72f;
+            Image image = Picture(label, parent, _disc, color, anchor, position, Vector2.one * size);
+            Picture("Edge", image.transform, _ring, White, Half, Vector2.zero, Vector2.one * size);
+            Label("Label", image.transform, label, size > 200f ? 62 : size > 140f ? 42 : 32, TextAnchor.MiddleCenter, Half, Vector2.zero, Vector2.one * size);
             var button = image.gameObject.AddComponent<TouchButton>();
             Set(button, "control", control);
             Set(button, "image", image);
@@ -640,11 +697,20 @@ namespace NightHawkKiller.Editor
             text.text = content;
             text.fontSize = size;
             text.alignment = align;
-            text.color = Paper;
+            text.color = _overWorld ? White : Palette.Words;
+            if (_overWorld) Edged(text, size > 60 ? 4f : 2.5f);
             text.raycastTarget = false;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             return text;
+        }
+
+        /// <summary>A dark line round every letter, so that it can be read over anything.</summary>
+        private static void Edged(Graphic text, float width)
+        {
+            var edge = text.gameObject.AddComponent<Outline>();
+            edge.effectColor = Palette.Words;
+            edge.effectDistance = Vector2.one * width;
         }
 
         // Private field wiring. Throws on a typo instead of silently leaving a reference empty.

@@ -145,8 +145,18 @@ namespace NightHawkKiller.World
             Vector3 Size(float l, float h, float t) => alongX ? new Vector3(l, h, t) : new Vector3(t, h, l);
 
             Chunk chunk = ChunkAt(center);
-            Solid(chunk, _look.Wall, center + Vector3.up * (WallHeight * 0.5f), Size(length, WallHeight, WallThickness));
-            if (_look.LeafyWalls) return;
+            Vector3 middleOf = center + Vector3.up * (WallHeight * 0.5f), size = Size(length, WallHeight, WallThickness);
+            if (_look.LeafyWalls)
+            {
+                Vector3 leafy = size + new Vector3(0.06f, 0.1f, 0.06f);
+                chunk.Of(_look.Wall).RoundBox(middleOf, leafy, 0.17f);
+                Collide(chunk, middleOf, leafy); // Exactly as thick as it looks, or paint would land inside the leaves.
+                // Clipped balls sit on some corners, where a hedge begins.
+                if (_rng.Chance(45))
+                    chunk.Of(_look.Trim).Shape(Pick(_look.Toppers), Matrix4x4.Translate(center - Size(length * 0.5f - 0.2f, 0f, 0f) + Vector3.up * (WallHeight + 0.04f)));
+                return;
+            }
+            Solid(chunk, _look.Wall, middleOf, size);
             MeshBatch trim = chunk.Of(_look.Trim);
             // Under a ceiling the top edge is a moulding; in the open it is a cap.
             if (Enclosed) trim.Box(center + Vector3.up * (WallHeight - 0.07f), Size(length + 0.1f, 0.14f, WallThickness + 0.1f));
@@ -184,17 +194,7 @@ namespace NightHawkKiller.World
             switch (_look.CoverStyle)
             {
                 case CoverStyle.Planter:
-                    Part(body, 0f, 0.1f, width);
-                    Part(body, 0.1f, 0.55f, width - 0.12f);
-                    Part(body, 0.55f, 0.66f, width);
-                    Part(chunk.Of(_look.Hedge), 0.66f, height, width - 0.24f);
-                    for (int i = 0; i < 14; i++)
-                    {
-                        float angle = _rng.Next(360);
-                        Vector3 way = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
-                        Vector3 up = (Vector3.up + way * 0.5f).normalized;
-                        AddSprig(chunk, at + way * (width * 0.36f) + Vector3.up * Between(0.8f, 1.2f), i % 3 == 0 ? up : way, 0.6f, true);
-                    }
+                    chunk.Of(_look.Cover).Shape(Pick(_look.Planters), Matrix4x4.TRS(at, Quaternion.Euler(0f, _rng.Next(4) * 90f, 0f), new Vector3(width / CrateSize, 1f, width / CrateSize)));
                     break;
                 case CoverStyle.Cabinet:
                     Part(trim, 0f, 0.08f, width - 0.1f);
@@ -346,11 +346,15 @@ namespace NightHawkKiller.World
                     Chunk chunk = ChunkAt(Center(cell));
                     if (_look.LeafyWalls)
                     {
+                        // Something small at the foot of the hedge, but never in the way.
+                        if (!taken.Contains(cell * 4 + dir) && _rng.Chance(42))
+                            chunk.Of(_look.Trim).Shape(Pick(_look.Ornaments), Matrix4x4.TRS(face + across * Between(-1.5f, 1.5f) - way * 0.24f,
+                                Quaternion.LookRotation(-way) * Quaternion.Euler(0f, Between(-35f, 35f), 0f), Vector3.one * Between(0.85f, 1.2f)));
                         for (int i = 0; i < 9; i++)
                         {
                             bool top = i >= 6;
-                            Vector3 at = face + across * Between(-1.9f, 1.9f) + Vector3.up * (top ? WallHeight + Between(-0.1f, 0.12f) : Between(0.35f, 2.9f));
-                            AddSprig(chunk, at + way * (top ? Between(0f, 0.3f) : 0.02f), -way, Between(0.7f, 1f), _rng.Chance(16));
+                            Vector3 at = face + across * Between(-1.9f, 1.9f) + Vector3.up * (top ? WallHeight + Between(-0.35f, -0.2f) : Between(0.35f, 2.8f));
+                            AddSprig(chunk, at + way * -0.075f, -way, Between(0.42f, 0.62f), _rng.Chance(45));
                         }
                         continue;
                     }
@@ -368,16 +372,22 @@ namespace NightHawkKiller.World
         /// <summary>A tuft of leaves at a slight angle to the surface, so a hedge never looks like a box.</summary>
         private void AddSprig(Chunk chunk, Vector3 at, Vector3 facing, float size, bool flowers)
         {
-            Quaternion turn = Quaternion.LookRotation(-facing) * Quaternion.Euler(Between(-38f, 38f), Between(-38f, 38f), _rng.Next(360));
-            int picture = _rng.Next(2);
-            // The two in flower are in the lower half of the sheet.
-            var part = new Rect(picture * 0.5f, flowers ? 0f : 0.5f, 0.5f, 0.5f);
+            Quaternion turn = Quaternion.LookRotation(-facing) * Quaternion.Euler(Between(-16f, 16f), Between(-16f, 16f), _rng.Next(360));
+            // Four of leaves above, and four in flower below.
+            var part = new Rect(_rng.Next(4) * 0.25f, flowers ? 0f : 0.5f, 0.25f, 0.5f);
             chunk.Of(_look.Sprigs).Picture(at, turn * Vector3.right * size, turn * Vector3.up * size, facing, part);
         }
+
+        private Mesh Pick(Mesh[] shapes) => shapes[_rng.Next(shapes.Length)];
 
         private static void Solid(Chunk chunk, Material material, Vector3 center, Vector3 size)
         {
             chunk.Of(material).Box(center, size);
+            Collide(chunk, center, size);
+        }
+
+        private static void Collide(Chunk chunk, Vector3 center, Vector3 size)
+        {
             var collider = chunk.Root.AddComponent<BoxCollider>();
             collider.center = center;
             collider.size = size;

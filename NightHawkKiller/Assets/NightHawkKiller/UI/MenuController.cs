@@ -19,15 +19,8 @@ namespace NightHawkKiller.UI
         private const float HomeAfterSeconds = 12f;
         private const float ArriveSeconds = 0.25f, HomeArriveSeconds = 0.6f, HomeSlide = 60f; // Short enough that nothing starts beyond the edge of the screen.
 
-        private static readonly Color Paper = new Color(0.96f, 0.93f, 0.86f);
-        private static readonly Color Ink = new Color(0.07f, 0.075f, 0.11f, 0.88f);
-        private static readonly Color Vermilion = new Color(0.84f, 0.23f, 0.14f, 0.97f);
-        private static readonly Color Done = new Color(0.07f, 0.19f, 0.15f, 0.96f);
-        private static readonly Color Quiet = new Color(0.1f, 0.09f, 0.12f, 0.9f);
-
         [SerializeField] private MazeGame game;
         [SerializeField] private WeaponController weapon;
-        [SerializeField] private PlayerHealth health;
         [SerializeField] private PlayerAudio sounds;
         [SerializeField] private GameObject hud;
         [SerializeField] private TouchControls controls;
@@ -223,7 +216,7 @@ namespace NightHawkKiller.UI
                     Refresh();
                     break;
                 case MenuAction.Feedback:
-                    OpenLink("mailto:" + contact + "?subject=" + Uri.EscapeDataString("NightHawkKiller " + Application.version + " feedback"));
+                    OpenLink("mailto:" + contact + "?subject=" + Uri.EscapeDataString(Application.productName + " " + Application.version + " feedback"));
                     break;
                 case MenuAction.Confirm: SayYes(); break;
                 case MenuAction.Back: Open(_below); break;
@@ -280,24 +273,24 @@ namespace NightHawkKiller.UI
                     if (shown && Current == Screens.Result) button.Label.text = Won ? "HOME (" + Mathf.CeilToInt(_homeIn) + ")" : "HOME";
                     break;
                 case MenuAction.Skip: button.gameObject.SetActive(!Won && game.Level < Campaign.Levels); break;
-                case MenuAction.Section: button.Face.color = button.Level == Section ? Vermilion : Quiet; break;
-                case MenuAction.Graphics: button.Face.color = button.Level == progress.graphics ? Vermilion : Ink; break;
+                case MenuAction.Section: button.Face.color = button.Level == Section ? Palette.Chosen : Palette.Quiet; break;
+                case MenuAction.Graphics: button.Face.color = button.Level == progress.graphics ? Palette.Chosen : Palette.Card; break;
                 case MenuAction.Level:
                     bool open = progress.IsUnlocked(button.Level), done = progress.IsCompleted(button.Level);
                     button.Button.interactable = open;
-                    button.Label.color = open ? Paper : new Color(1f, 1f, 1f, 0.28f);
-                    button.Face.color = button.Level == progress.currentLevel ? Vermilion : done ? Done : Ink;
+                    button.Label.color = open ? Palette.Words : Palette.Faint;
+                    button.Face.color = button.Level == progress.currentLevel ? Palette.Chosen : done ? Palette.Done : Palette.Card;
                     button.Mark.enabled = done || !open;
                     button.Mark.sprite = done ? tick : padlock;
-                    button.Mark.color = done ? Paper : new Color(1f, 1f, 1f, 0.28f);
+                    button.Mark.color = done ? Palette.Words : Palette.Faint;
                     break;
             }
         }
 
         private void ShowHome(GameProgress progress)
         {
-            playInfo.text = "MISSION " + progress.currentLevel + "  ·  " + (progress.hasMission ? Saved(progress)
-                : game.PlaceOf(progress.currentLevel).ToUpperInvariant() + "  ·  " + Name(Campaign.DifficultyOf(progress.currentLevel)));
+            playInfo.text = ("MISSION " + progress.currentLevel + "  ·  " + (progress.hasMission ? Saved(progress)
+                : game.PlaceOf(progress.currentLevel).ToUpperInvariant() + "  ·  " + Name(Campaign.DifficultyOf(progress.currentLevel)))).Replace(' ', '\u00a0');
             completedText.text = Completed(progress);
             completedBar.fillAmount = progress.completed.Count / (float)Campaign.Levels;
         }
@@ -326,41 +319,39 @@ namespace NightHawkKiller.UI
 
         private void ShowQuestion(GameProgress progress)
         {
-            const string fresh = "ALL TEN NINJAS COME BACK, AND YOU START WITH THREE LIVES.";
+            const string fresh = "ALL TEN NINJAS COME BACK TO PLAY.";
             (confirmTitle.text, confirmInfo.text) = _question switch
             {
-                Question.Restart => ("RESTART THIS MISSION?", fresh),
+                Question.Restart => ("START AGAIN?", fresh),
                 Question.StartOver => ("START MISSION " + _askedLevel + " AGAIN?", fresh),
-                Question.Replace => ("PLAY MISSION " + _askedLevel + " INSTEAD?", "MISSION " + progress.mission.level + " IS IN PROGRESS. ITS PROGRESS WILL BE LOST."),
-                _ => ("LEAVE THIS MISSION?", "YOUR PROGRESS IS SAVED. YOU CAN RESUME FROM THE HOME PAGE.")
+                Question.Replace => ("PLAY MISSION " + _askedLevel + " INSTEAD?", "MISSION " + progress.mission.level + " IS IN PROGRESS. IT WILL START FROM THE BEGINNING NEXT TIME."),
+                _ => ("LEAVE THIS MISSION?", "YOUR GAME IS SAVED. GO ON ANY TIME FROM THE HOME PAGE.")
             };
         }
 
         private void ShowPause()
         {
             pauseTitle.text = "PAUSED";
-            pauseInfo.text = Title() + "   ·   " + game.Flow.Defeated + " OF " + MissionPlan.EnemyCount + " NINJAS DOWN";
+            pauseInfo.text = Title() + "   ·   " + game.Flow.Defeated + " OF " + MissionPlan.EnemyCount + " NINJAS TAGGED";
         }
 
         private void ShowResult()
         {
-            resultTitle.text = Won ? "MISSION COMPLETE" : "GAME OVER";
-            resultTitle.color = Won ? new Color(0.45f, 1f, 0.65f) : new Color(0.95f, 0.25f, 0.16f);
+            resultTitle.text = "HOORAY!";
+            resultTitle.color = Palette.Pink;
             int seconds = Mathf.FloorToInt(game.Seconds);
             int accuracy = weapon.ShotsFired == 0 ? 0 : Mathf.RoundToInt(100f * weapon.ShotsHit / weapon.ShotsFired);
-            resultInfo.text = (Won ? "WELL DONE! YOU CLEARED MISSION " + game.Level + " AND GOT OUT ALIVE." : Title())
-                + "\n\nNINJAS ELIMINATED   " + game.Flow.Defeated + "/" + MissionPlan.EnemyCount
-                + "\nTIME   " + seconds / 60 + ":" + (seconds % 60).ToString("00")
-                + "\nACCURACY   " + accuracy + "%     SHOTS   " + weapon.ShotsFired
-                + "\nLIVES LEFT   " + game.Flow.Lives + "     DAMAGE TAKEN   " + Mathf.RoundToInt(health.DamageTaken);
+            resultInfo.text = "YOU TAGGED ALL TEN AND FOUND THE RAINBOW IN MISSION " + game.Level
+                + "\n\nTIME   " + seconds / 60 + ":" + (seconds % 60).ToString("00")
+                + "\nCOLOR BALLS   " + weapon.ShotsFired + "     ON TARGET   " + accuracy + "%"
+                + "\n" + (game.Flow.Splashes == 0 ? "YOU WERE NEVER COVERED IN PAINT!" : "COVERED IN PAINT   " + game.Flow.Splashes + (game.Flow.Splashes == 1 ? " TIME" : " TIMES"));
         }
 
         private string Title() => "MISSION " + game.Level + " OF " + Campaign.Levels;
 
-        private static string Saved(GameProgress progress) => progress.mission.defeated.Count + " OF " + MissionPlan.EnemyCount + " NINJAS DOWN  ·  "
-            + progress.mission.lives + (progress.mission.lives == 1 ? " LIFE LEFT" : " LIVES LEFT");
+        private static string Saved(GameProgress progress) => progress.mission.defeated.Count + " OF " + MissionPlan.EnemyCount + " NINJAS TAGGED";
 
-        private static string Completed(GameProgress progress) => progress.completed.Count + " OF " + Campaign.Levels + " MISSIONS COMPLETED";
+        private static string Completed(GameProgress progress) => progress.completed.Count + " OF " + Campaign.Levels + " MISSIONS DONE";
 
         private static string Name(Difficulty difficulty) => difficulty.ToString().ToUpperInvariant();
     }

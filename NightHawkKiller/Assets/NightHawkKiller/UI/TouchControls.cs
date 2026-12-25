@@ -35,7 +35,7 @@ namespace NightHawkKiller.UI
         private Vector2 _stickOrigin;
         private Vector2 _stickHome;
         private Vector2 _pendingLook;
-        private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch, _pendingSilencer, _pendingPause;
+        private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch, _pendingPause;
         private bool _pendingJump, _pendingSwitch, _pendingHeal, _pendingRestart, _pendingExit;
         private float _crouchTappedAt = float.NegativeInfinity;
 
@@ -87,7 +87,6 @@ namespace NightHawkKiller.UI
                 case TouchControl.Heal: _pendingHeal = true; break;
                 case TouchControl.Restart: _pendingRestart = true; break;
                 case TouchControl.Exit: _pendingExit = true; break;
-                case TouchControl.Silencer: _pendingSilencer = true; break;
                 case TouchControl.Pause: _pendingPause = true; break;
             }
         }
@@ -127,7 +126,7 @@ namespace NightHawkKiller.UI
         private void ClearPending()
         {
             _pendingLook = Vector2.zero;
-            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingSilencer = _pendingPause = false;
+            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingPause = false;
             _pendingJump = _pendingSwitch = _pendingHeal = _pendingRestart = _pendingExit = false;
         }
 
@@ -205,7 +204,6 @@ namespace NightHawkKiller.UI
             input.AimPressed = _pendingAim;
             input.ReloadPressed = _pendingReload;
             input.CrouchPressed = _pendingCrouch;
-            input.SilencerPressed = _pendingSilencer;
             input.PausePressed = _pendingPause;
 
             ClearPending();
@@ -229,8 +227,7 @@ namespace NightHawkKiller.UI
             {
                 TouchButton button = buttons[i];
                 bool active = (button.Control == TouchControl.Aim && player.IsAiming)
-                    || (button.Control == TouchControl.Crouch && player.IsCrouching)
-                    || (button.Control == TouchControl.Silencer && weapon.Silenced);
+                    || (button.Control == TouchControl.Crouch && player.IsCrouching);
                 button.Show(_router.IsHeld(button.Control), active);
             }
         }
@@ -248,7 +245,6 @@ namespace NightHawkKiller.UI
                 input.Sprint |= keys.leftShiftKey.isPressed;
                 input.ReloadPressed |= keys.rKey.wasPressedThisFrame;
                 input.CrouchPressed |= keys.cKey.wasPressedThisFrame;
-                input.SilencerPressed |= keys.nKey.wasPressedThisFrame;
                 input.JumpPressed |= keys.spaceKey.wasPressedThisFrame;
                 input.SwitchPressed |= keys.qKey.wasPressedThisFrame;
                 input.HealPressed |= keys.hKey.wasPressedThisFrame;

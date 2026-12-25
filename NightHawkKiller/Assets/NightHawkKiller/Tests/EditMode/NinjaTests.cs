@@ -130,7 +130,7 @@ namespace NightHawkKiller.Tests
         {
             foreach (NinjaKind kind in Enum.GetValues(typeof(NinjaKind)))
             foreach (AttackSpec attack in NinjaStats.For(kind).Attacks)
-                Assert.GreaterOrEqual(attack.Windup, 0.45f, kind + " " + attack.Kind);
+                Assert.GreaterOrEqual(attack.Windup, 0.6f, kind.ToString());
         }
 
         [Test]
@@ -173,16 +173,18 @@ namespace NightHawkKiller.Tests
         }
 
         [Test]
-        public void ThirdDeath_EndsTheMission()
+        public void ThereIsNoLimitOnTries()
         {
             var flow = new MissionFlow(10);
-            flow.PlayerDied(); flow.Respawned();
-            flow.PlayerDied(); flow.Respawned();
-            Assert.AreEqual(1, flow.Lives);
-            flow.PlayerDied();
-            Assert.AreEqual(MissionState.GameOver, flow.State);
-            Assert.IsFalse(flow.Respawned());
-            Assert.IsFalse(flow.Defeat(0));
+            flow.Defeat(0);
+            for (int i = 1; i <= 25; i++)
+            {
+                Assert.IsTrue(flow.PlayerDied());
+                Assert.AreEqual(i, flow.Splashes);
+                Assert.IsTrue(flow.Respawned());
+                Assert.AreEqual(MissionState.Hunting, flow.State);
+            }
+            Assert.AreEqual(1, flow.Defeated, "the tagged stay tagged");
         }
     }
 }

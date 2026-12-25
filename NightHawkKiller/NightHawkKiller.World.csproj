@@ -56,15 +56,16 @@
     <Compile Include="Assets\NightHawkKiller\World\MazeGame.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MazeExit.cs" />
     <Compile Include="Assets\NightHawkKiller\World\BuiltMaze.cs" />
-    <Compile Include="Assets\NightHawkKiller\World\ShurikenPool.cs" />
     <Compile Include="Assets\NightHawkKiller\World\Ninja.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MenuStage.cs" />
     <Compile Include="Assets\NightHawkKiller\World\NinjaSounds.cs" />
     <Compile Include="Assets\NightHawkKiller\World\PickupField.cs" />
+    <Compile Include="Assets\NightHawkKiller\World\Butterflies.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MeshBatch.cs" />
     <Compile Include="Assets\NightHawkKiller\World\NinjaSquad.cs" />
     <Compile Include="Assets\NightHawkKiller\World\SceneryDefinition.cs" />
     <Compile Include="Assets\NightHawkKiller\World\NinjaRig.cs" />
+    <Compile Include="Assets\NightHawkKiller\World\NinjaBalls.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\NightHawkKiller\World\NightHawkKiller.World.asmdef" />

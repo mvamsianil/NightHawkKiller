@@ -14,15 +14,14 @@ namespace NightHawkKiller.World
 
         [SerializeField] private Ninja[] ninjas;
         [Tooltip("Scout, Ambush, Hunter, Elite")]
-        [SerializeField] private Material[] outfits;
-        [Tooltip("In the same order")]
         [SerializeField] private Mesh[] bodies;
         [SerializeField] private PlayerController player;
         [SerializeField] private PlayerHealth health;
         [SerializeField] private WeaponController weapon;
         [SerializeField] private Transform view;
-        [SerializeField] private ShurikenPool shuriken;
-        [SerializeField] private ParticleSystem ash;
+        [SerializeField] private NinjaBalls balls;
+        [SerializeField] private ParticleSystem puff;
+        [SerializeField] private NinjaSounds sounds;
 
         private SquadBoard _board;
         private int[] _fromPlayer, _queue;
@@ -48,11 +47,14 @@ namespace NightHawkKiller.World
 
         private void Awake()
         {
-            NinjaSounds.Prepare();
+            sounds.Use();
             foreach (Ninja ninja in ninjas)
             {
                 ninja.Defeated += n => { _quiet = 0f; Defeated?.Invoke(n); };
-                ninja.Removed += n => Smoke(n.transform.position + Vector3.up * 0.3f);
+                ninja.Removed += n =>
+                {
+                    foreach (Color color in PopColors.Rainbow) Smoke(n.transform.position + Vector3.up * 0.8f, color, 6);
+                };
             }
         }
 
@@ -77,12 +79,12 @@ namespace NightHawkKiller.World
             PlayerCell = -1;
             _quiet = _huntIn = 0f;
             _cueIn = 20f;
-            shuriken.Clear();
+            balls.Clear();
             for (int i = 0; i < ninjas.Length; i++)
             {
                 NinjaStats stats = NinjaStats.For(plan.Kinds[i]);
                 var brain = new NinjaBrain(stats, _board, plan.Spawns[i], plan.PatrolEnds[i], Rng.Stream(plan.Seed, 1000u + (uint)i));
-                ninjas[i].Appear(i, this, brain, Post(plan, i), outfits[(int)stats.Kind], bodies[(int)stats.Kind]);
+                ninjas[i].Appear(i, this, brain, Post(plan, i), bodies[(int)stats.Kind]);
                 if (!flow.IsDefeated(i)) continue;
                 brain.Defeat();
                 ninjas[i].Disappear();
@@ -180,14 +182,14 @@ namespace NightHawkKiller.World
         public void Withdraw()
         {
             Maze = null;
-            shuriken.Clear();
+            balls.Clear();
             foreach (Ninja ninja in ninjas) ninja.Disappear();
         }
 
         /// <summary>After a respawn nobody knows where the player is.</summary>
         public void LoseTrack()
         {
-            shuriken.Clear();
+            balls.Clear();
             foreach (Ninja ninja in ninjas) if (ninja.IsAlive) ninja.Brain.LoseTrack();
         }
 
@@ -206,14 +208,13 @@ namespace NightHawkKiller.World
             return false;
         }
 
-        public void Throw(Vector3 from, float damage) => shuriken.Throw(from, PlayerEye + Vector3.down * 0.35f, damage);
+        public void Throw(Vector3 from, float damage, Color color) => balls.Throw(from, PlayerEye + Vector3.down * 0.35f, damage, color);
 
-        public void HurtPlayer(float damage, Vector3 from) => health.Damage(damage, from);
-
-        public void Smoke(Vector3 at)
+        /// <summary>A soft cloud of coloured smoke.</summary>
+        public void Smoke(Vector3 at, Color color, int count = 24)
         {
-            ash.transform.position = at;
-            ash.Emit(24);
+            puff.transform.position = at;
+            puff.Emit(new ParticleSystem.EmitParams { startColor = color, applyShapeToPosition = true }, count);
         }
     }
 }

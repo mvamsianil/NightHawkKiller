@@ -13,19 +13,34 @@ MonoBehaviour:
   m_Name: SceneryGarden
   m_EditorClassIdentifier: NightHawkKiller.World::NightHawkKiller.World.SceneryDefinition
   theme: 11
-  title: Hedge garden
-  wall: {fileID: 2100000, guid: 3f27a5ce2aa0b88498794a1a20ef0ec9, type: 2}
-  trim: {fileID: 2100000, guid: a4a95c763c2db1241bfe89bc0719b835, type: 2}
-  floor: {fileID: 2100000, guid: 2a0d09ab052b7c349973d31e28f1206f, type: 2}
+  title: Sunny garden
+  wall: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
+  trim: {fileID: 2100000, guid: 1f95ac5c6618f8445b93c83b391a089c, type: 2}
+  floor: {fileID: 2100000, guid: cfcf0df650719c444aea0338afe1d1af, type: 2}
   ceiling: {fileID: 0}
   ceilingHeight: 0
-  cover: {fileID: 2100000, guid: d0d535c635210df42aef05a0f8af2a04, type: 2}
+  cover: {fileID: 2100000, guid: 1f95ac5c6618f8445b93c83b391a089c, type: 2}
   coverStyle: 1
   lamp: {fileID: 0}
   lampStyle: 0
-  sprigs: {fileID: 2100000, guid: 126fcdf27a736714f931cd3fb239f342, type: 2}
-  hedge: {fileID: 2100000, guid: 3f27a5ce2aa0b88498794a1a20ef0ec9, type: 2}
+  sprigs: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
+  hedge: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
   leafyWalls: 1
+  planters:
+  - {fileID: 4300000, guid: 665c59770abafb14ca7ae9cae1fae75a, type: 2}
+  - {fileID: 4300000, guid: 367e6d7026be8f543b32d99141f18b29, type: 2}
+  - {fileID: 4300000, guid: ff481d70629fe3346a1bba2e17d9200b, type: 2}
+  ornaments:
+  - {fileID: 4300000, guid: b82913babac847e4cb6ea2082a72d46c, type: 2}
+  - {fileID: 4300000, guid: 38141bc4cf402514fbfd537a847f6b12, type: 2}
+  - {fileID: 4300000, guid: 8f1b299092ca34241b7fa0b78cdd66e8, type: 2}
+  - {fileID: 4300000, guid: 63976c64a654d1b419c9edfe658081a6, type: 2}
+  - {fileID: 4300000, guid: 0e6070aaf41141a4cba3c0e9ab82c678, type: 2}
+  - {fileID: 4300000, guid: fbc2ac49916f7fc4f8813dfb2517c47f, type: 2}
+  - {fileID: 4300000, guid: 6a64a7edd98ace346adf26ac8f88ab2f, type: 2}
+  toppers:
+  - {fileID: 4300000, guid: d23aaffa2d01d0a4e938b0f6e42f4727, type: 2}
+  - {fileID: 4300000, guid: 4756911583c88994a922c0a5eee402a1, type: 2}
   panels: {fileID: 0}
   innerPanels:
     chance: 0
@@ -39,15 +54,15 @@ MonoBehaviour:
     pictures: 0
     size: {x: 0, y: 0}
     height: 0
-  sunColor: {r: 1, g: 0.93, b: 0.78, a: 1}
-  sunIntensity: 1.9
-  sunAngles: {x: 48, y: 32}
-  skyLight: {r: 0.5, g: 0.6, b: 0.74, a: 1}
-  sideLight: {r: 0.42, g: 0.46, b: 0.42, a: 1}
-  groundLight: {r: 0.28, g: 0.27, b: 0.2, a: 1}
-  fogColor: {r: 0.7, g: 0.8, b: 0.9, a: 1}
-  fogDensity: 0.008
-  skybox: {fileID: 2100000, guid: 85299042be5175f4a9c5829c2bb6d77b, type: 2}
+  sunColor: {r: 1, g: 0.97, b: 0.88, a: 1}
+  sunIntensity: 1
+  sunAngles: {x: 46, y: 32}
+  skyLight: {r: 1, g: 1, b: 1, a: 1}
+  sideLight: {r: 1, g: 1, b: 1, a: 1}
+  groundLight: {r: 1, g: 1, b: 1, a: 1}
+  fogColor: {r: 0.75, g: 0.92, b: 1, a: 1}
+  fogDensity: 0
+  skybox: {fileID: 2100000, guid: 15d40c141a899b74eb4973e94b2cd8ad, type: 2}
   lampColor: {r: 1, g: 1, b: 1, a: 1}
   lampIntensity: 0
   lampRange: 1

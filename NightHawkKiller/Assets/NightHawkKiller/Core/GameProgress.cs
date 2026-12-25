@@ -16,7 +16,8 @@ namespace NightHawkKiller.Core
     public sealed class MissionSnapshot
     {
         public int level;
-        public int lives;
+        /// <summary>How often the player has been covered in paint so far.</summary>
+        public int splashes;
         public List<int> defeated = new List<int>();
         public float health;
         public float damageTaken;
@@ -24,7 +25,6 @@ namespace NightHawkKiller.Core
         public int reserve;
         public int shotsFired;
         public int shotsHit;
-        public bool silenced;
         public float seconds;
         public int cell;
         public float yaw;
@@ -106,7 +106,8 @@ namespace NightHawkKiller.Core
             mission.equipped = Clamp(mission.equipped, 0, last);
             mission.magazine = Math.Max(0, mission.magazine);
             mission.reserve = Math.Max(0, mission.reserve);
-            if (!IsUnlocked(mission.level) || mission.lives < 1 || mission.lives > MissionFlow.StartingLives) hasMission = false;
+            if (!IsUnlocked(mission.level)) hasMission = false;
+            mission.splashes = Math.Max(0, mission.splashes);
         }
 
         private static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));

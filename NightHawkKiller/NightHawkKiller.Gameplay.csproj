@@ -54,17 +54,19 @@
   <ItemGroup>
     <Compile Include="Assets\NightHawkKiller\Gameplay\AimAssist.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\PictureQuality.cs" />
+    <Compile Include="Assets\NightHawkKiller\Gameplay\PaintSplats.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\PerformanceLog.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\PlayerHealth.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\Haptics.cs" />
-    <Compile Include="Assets\NightHawkKiller\Gameplay\ImpactEffects.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\PlayerController.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\WeaponView.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\WeaponController.cs" />
+    <Compile Include="Assets\NightHawkKiller\Gameplay\PopColors.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\TargetDummy.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\TestArena.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\Hitbox.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\PlayerInputState.cs" />
+    <Compile Include="Assets\NightHawkKiller\Gameplay\PopBalls.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\WeaponDefinition.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\SaveStore.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\AimTarget.cs" />

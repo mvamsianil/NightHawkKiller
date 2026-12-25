@@ -57,9 +57,9 @@
     <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.cs" />
     <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.Ninja.cs" />
     <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.Menus.cs" />
-    <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.Guns.cs" />
     <Compile Include="Assets\NightHawkKiller\Editor\AndroidBuild.cs" />
-    <Compile Include="Assets\NightHawkKiller\Editor\GunMesh.cs" />
+    <Compile Include="Assets\NightHawkKiller\Editor\ToyMesh.cs" />
+    <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.Toys.cs" />
     <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.Scenery.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -61,6 +61,7 @@
     <Compile Include="Assets\NightHawkKiller\UI\MenuButton.cs" />
     <Compile Include="Assets\NightHawkKiller\UI\TouchButton.cs" />
     <Compile Include="Assets\NightHawkKiller\UI\MazeHud.cs" />
+    <Compile Include="Assets\NightHawkKiller\UI\Palette.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\NightHawkKiller\UI\NightHawkKiller.UI.asmdef" />
