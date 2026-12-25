@@ -21,7 +21,7 @@ namespace NightHawkKiller.Gameplay
 
         private Weapon[] _carried;
         private Weapon _weapon;
-        private int _color, _countedShot;
+        private int _color;
         private float _switching;
 
         public Weapon Weapon => _weapon;
@@ -162,7 +162,6 @@ namespace NightHawkKiller.Gameplay
         {
             ShotsFired = fired;
             ShotsHit = hit;
-            _countedShot = 0;
             balls.Clear();
             CarriedCount = 0;
             foreach (Weapon weapon in _carried) if (weapon != null) CarriedCount++;
@@ -181,23 +180,20 @@ namespace NightHawkKiller.Gameplay
         private void Shoot()
         {
             ShotsFired++;
-            for (int pellet = 0; pellet < Definition.Pellets; pellet++)
+            Vector2 offset = UnityEngine.Random.insideUnitCircle * Definition.Spread;
+            Vector3 direction = view.rotation * Quaternion.Euler(-offset.y, offset.x, 0f) * Vector3.forward;
+            bool lands = TryHit(direction, out RaycastHit hit);
+            Hitbox box = null;
+            if (lands) hit.collider.TryGetComponent(out box);
+            var cargo = new PopBalls.Cargo { Target = box, Color = NextColor };
+            if (box != null)
             {
-                Vector2 offset = UnityEngine.Random.insideUnitCircle * Definition.Spread;
-                Vector3 direction = view.rotation * Quaternion.Euler(-offset.y, offset.x, 0f) * Vector3.forward;
-                bool lands = TryHit(direction, out RaycastHit hit);
-                Hitbox box = null;
-                if (lands) hit.collider.TryGetComponent(out box);
-                var cargo = new PopBalls.Cargo { Target = box, Shot = ShotsFired, Color = NextColor };
-                if (box != null)
-                {
-                    // Decided now: it does not help to notice the ball while it is already on its way.
-                    cargo.Sneaky = Definition.Sneaky && box.Owner.Unaware;
-                    cargo.Paint = cargo.Sneaky ? float.MaxValue : _weapon.Stats.DamageAt(Vector3.Distance(view.position, hit.point), box.IsHead);
-                }
-                balls.Launch(muzzle.position, lands ? hit.point : muzzle.position + direction, hit.normal, lands, cargo);
-                _color = (_color + 1) % PopColors.Rainbow.Length;
+                // Decided now: it does not help to notice the ball while it is already on its way.
+                cargo.Sneaky = Definition.Sneaky && box.Owner.Unaware;
+                cargo.Paint = cargo.Sneaky ? float.MaxValue : _weapon.Stats.DamageAt(Vector3.Distance(view.position, hit.point), box.IsHead);
             }
+            balls.Launch(muzzle.position, lands ? hit.point : muzzle.position + direction, hit.normal, lands, cargo);
+            _color = (_color + 1) % PopColors.Rainbow.Length;
 
             player.AddRecoil(Definition.RecoilPitch, UnityEngine.Random.Range(-Definition.RecoilYaw, Definition.RecoilYaw));
             Fired?.Invoke();
@@ -207,8 +203,7 @@ namespace NightHawkKiller.Gameplay
         private void OnLanded(PopBalls.Cargo ball)
         {
             if (ball.Target == null || !ball.Target.Owner.IsAlive) return;
-            if (_countedShot != ball.Shot) ShotsHit++; // A shot counts once, however many of its balls land.
-            _countedShot = ball.Shot;
+            ShotsHit++;
             bool tagged = ball.Target.Owner.ApplyDamage(ball.Paint, ball.Color);
             HitConfirmed?.Invoke(tagged, ball.Target.IsHead);
             if (tagged && ball.Sneaky) SneakyPop?.Invoke();

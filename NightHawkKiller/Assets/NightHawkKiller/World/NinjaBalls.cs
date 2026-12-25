@@ -6,7 +6,6 @@ namespace NightHawkKiller.World
     /// <summary>The colour balls that ninjas throw: big, bright and slow enough to step aside. Reused from a fixed pool.</summary>
     public sealed class NinjaBalls : MonoBehaviour
     {
-        private const float Speed = 9f;
         private const float Life = 3f;
         private const float PlayerRadius = 0.42f;
 
@@ -14,6 +13,9 @@ namespace NightHawkKiller.World
         [SerializeField] private PlayerHealth health;
         [SerializeField] private CharacterController body;
         [SerializeField] private PaintSplats splats;
+
+        /// <summary>Metres a second. Higher missions throw faster.</summary>
+        public float Speed { get; set; } = 9f;
 
         private struct Flight { public Vector3 Velocity, Origin; public float Left, Damage; public Color Color; }
 

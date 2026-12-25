@@ -187,6 +187,77 @@ namespace NightHawkKiller.Editor
             return this;
         }
 
+        /// <summary>
+        /// A plate cut to an outline, with soft edges. The outline is pairs of z and y, seen from the side, and x is the thickness.
+        /// Corners sharper than 40 degrees stay sharp.
+        /// </summary>
+        public ToyMesh Slab(Color color, float x, float halfWidth, float round, params float[] outline)
+        {
+            int count = outline.Length / 2;
+            var line = new Vector2[count];
+            float area = 0f;
+            for (int i = 0; i < count; i++) line[i] = new Vector2(outline[i * 2], outline[i * 2 + 1]);
+            for (int i = 0; i < count; i++) area += line[i].x * line[(i + 1) % count].y - line[(i + 1) % count].x * line[i].y;
+            if (area < 0f) Array.Reverse(line); // Always the same way round.
+
+            Vector2 Outward(int edge) // Of the edge that starts here.
+            {
+                Vector2 step = (line[(edge + 1) % count] - line[(edge + count) % count]).normalized;
+                return new Vector2(step.y, -step.x);
+            }
+            var inner = new Vector2[count];
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 a = Outward(i - 1 + count), b = Outward(i), way = (a + b).normalized;
+                inner[i] = line[i] - way * (round / Mathf.Max(0.5f, Vector2.Dot(way, a)));
+            }
+            Vector3 At(Vector2 p, float across) => new Vector3(x + across, p.y, p.x);
+
+            // Around the edge: from one flat side, over the soft corner, to the other.
+            const int bends = 4;
+            for (int i = 0; i < count; i++)
+            {
+                int j = (i + 1) % count, first = _vertices.Count;
+                Vector2 own = Outward(i), before = Outward(i - 1 + count), after = Outward(j);
+                Vector2 from = Vector2.Dot(own, before) > 0.76f ? (own + before).normalized : own, to = Vector2.Dot(own, after) > 0.76f ? (own + after).normalized : own;
+                for (int side = -1; side <= 1; side += 2)
+                    for (int b = 0; b < bends; b++)
+                    {
+                        float a = Mathf.PI * 0.5f * (side < 0 ? b : bends - 1 - b) / (bends - 1), outward = Mathf.Sin(a), flat = Mathf.Cos(a) * side;
+                        float across = side * (halfWidth - round) + flat * round;
+                        Add(color, At(Vector2.Lerp(inner[i], line[i], outward), across), new Vector3(flat, from.y * outward, from.x * outward));
+                        Add(color, At(Vector2.Lerp(inner[j], line[j], outward), across), new Vector3(flat, to.y * outward, to.x * outward));
+                    }
+                Sheet(_triangles, first, bends * 2, 2);
+            }
+
+            // The flat sides: corners are cut off one by one until nothing is left.
+            float Cross(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            var left = new List<int>();
+            for (int i = 0; i < count; i++) left.Add(i);
+            int start = _vertices.Count;
+            for (int side = -1; side <= 1; side += 2)
+                foreach (Vector2 p in inner) Add(color, At(p, side * halfWidth), Vector3.right * side);
+            while (left.Count > 2)
+            {
+                int cut = -1;
+                for (int i = 0; i < left.Count && cut < 0; i++)
+                {
+                    int a = left[(i + left.Count - 1) % left.Count], b = left[i], c = left[(i + 1) % left.Count];
+                    if (Cross(inner[a], inner[b], inner[c]) <= 1e-9f) continue;
+                    bool clear = left.TrueForAll(p => p == a || p == b || p == c
+                        || Cross(inner[a], inner[b], inner[p]) < 0f || Cross(inner[b], inner[c], inner[p]) < 0f || Cross(inner[c], inner[a], inner[p]) < 0f);
+                    if (clear) cut = i;
+                }
+                if (cut < 0) cut = 0; // Only a corner without an area is left.
+                int u = left[(cut + left.Count - 1) % left.Count], v = left[cut], w = left[(cut + 1) % left.Count];
+                Emit(_triangles, start + u, start + v, start + w);
+                Emit(_triangles, start + count + u, start + count + v, start + count + w);
+                left.RemoveAt(cut);
+            }
+            return this;
+        }
+
         /// <summary>A block with rounded edges.</summary>
         public ToyMesh Block(Color color, Vector3 center, Vector3 size, float round, Quaternion? turn = null)
         {
@@ -271,6 +342,27 @@ namespace NightHawkKiller.Editor
             into.Add(front ? c : b);
         }
 
+        /// <summary>At a sharp corner several surfaces share a point. The line around the shape goes between them, or it would break open there.</summary>
+        private List<Vector3> LineWays()
+        {
+            var shared = new Dictionary<Vector3Int, List<Vector3>>();
+            Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * 20000f);
+            for (int i = 0; i < _vertices.Count; i++)
+            {
+                if (!shared.TryGetValue(Key(_vertices[i]), out List<Vector3> ways)) shared[Key(_vertices[i])] = ways = new List<Vector3>();
+                Vector3 normal = _normals[i].normalized;
+                if (!ways.Exists(w => Vector3.Dot(w, normal) > 0.99f)) ways.Add(normal);
+            }
+            var lines = new List<Vector3>(_vertices.Count);
+            foreach (Vector3 point in _vertices)
+            {
+                Vector3 sum = Vector3.zero;
+                foreach (Vector3 way in shared[Key(point)]) sum += way;
+                lines.Add(sum.normalized);
+            }
+            return lines;
+        }
+
         public Mesh Build(Vector3[] joints = null)
         {
             var mesh = new Mesh();
@@ -279,6 +371,7 @@ namespace NightHawkKiller.Editor
             mesh.SetColors(_colors);
             mesh.SetUVs(0, _uvs);
             mesh.SetUVs(1, _vertices);
+            if (joints == null) mesh.SetUVs(2, LineWays());
             bool pictured = _pictureTriangles.Count > 0;
             mesh.subMeshCount = pictured ? 2 : 1;
             mesh.SetTriangles(_triangles, 0);

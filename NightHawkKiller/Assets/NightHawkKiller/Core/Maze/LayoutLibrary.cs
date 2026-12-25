@@ -71,6 +71,17 @@ namespace NightHawkKiller.Core
             return new LayoutLibrary(entries);
         }
 
+        /// <summary>A new valid layout for a mission beyond the library.</summary>
+        public static LayoutEntry Fresh(int number, int size, Rng rng)
+        {
+            int families = Enum.GetValues(typeof(MazeFamily)).Length;
+            while (true)
+            {
+                var entry = new LayoutEntry(number, (MazeFamily)rng.Next(families), size, (uint)rng.Next(int.MaxValue), 0, 0);
+                if (MissionValidator.CheckLayout(entry.Generate()) == null) return entry;
+            }
+        }
+
         public string Write()
         {
             var text = new StringBuilder();

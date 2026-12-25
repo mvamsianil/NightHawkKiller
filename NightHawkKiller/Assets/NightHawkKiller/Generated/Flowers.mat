@@ -14,6 +14,7 @@ Material:
   m_ValidKeywords:
   - _ALPHATEST_ON
   m_InvalidKeywords:
+  - _FOOT_ON
   - _SOFT_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -34,6 +35,7 @@ Material:
     m_Floats:
     - _Cull: 0
     - _Cutoff: 0.45
+    - _Foot: 1
     - _OutlineWidth: 0
     - _Paint: 0
     - _Shine: 0

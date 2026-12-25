@@ -9,12 +9,12 @@ namespace NightHawkKiller.Core
         private readonly List<NinjaBrain> _members = new List<NinjaBrain>();
         private readonly HashSet<NinjaBrain> _attackers = new HashSet<NinjaBrain>();
 
-        public DifficultyRules Rules { get; }
+        public LevelRules Rules { get; }
         public MazeLayout Maze { get; }
         public int Attackers => _attackers.Count;
         public IReadOnlyList<NinjaBrain> Members => _members;
 
-        public SquadBoard(MazeLayout maze, DifficultyRules rules)
+        public SquadBoard(MazeLayout maze, LevelRules rules)
         {
             Maze = maze;
             Rules = rules;

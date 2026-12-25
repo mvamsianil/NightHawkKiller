@@ -272,7 +272,7 @@ namespace NightHawkKiller.Core
                     Phase = AttackPhase.Recover;
                     break;
                 default:
-                    _cooldown = 0.5f + _rng.Next(100) * 0.01f;
+                    _cooldown = (0.5f + _rng.Next(100) * 0.01f) * _board.Rules.Rest;
                     bool slipAway = _rng.Chance(_health < 0.35f ? Math.Max(60, Stats.RetreatChance) : Stats.RetreatChance);
                     int refuge = slipAway && senses.Distance < 7f ? FindRefuge(LastKnown) : -1;
                     if (refuge < 0) Enter(NinjaState.Chase);

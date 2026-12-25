@@ -41,8 +41,11 @@ namespace NightHawkKiller.World
         [SerializeField] private Material sprigs;
         [SerializeField] private Material hedge;
         [SerializeField] private bool leafyWalls;
+        [Tooltip("The bed along a hedge, and the stones around it")]
+        [SerializeField] private Material lawn, edging;
         [Tooltip("Painted things: what to hide behind, what stands at the walls and what sits on top of them")]
         [SerializeField] private Mesh[] planters, ornaments, toppers;
+        [SerializeField] private Mesh tree, smallTree;
         [SerializeField] private Material panels;
         [SerializeField] private PanelStyle innerPanels, outerPanels;
 
@@ -78,6 +81,10 @@ namespace NightHawkKiller.World
         public Material Sprigs => sprigs;
         public Material Hedge => hedge;
         public bool LeafyWalls => leafyWalls;
+        public Material Lawn => lawn;
+        public Material Edging => edging;
+        public Mesh Tree => tree;
+        public Mesh SmallTree => smallTree;
         public Mesh[] Planters => planters;
         public Mesh[] Ornaments => ornaments;
         public Mesh[] Toppers => toppers;

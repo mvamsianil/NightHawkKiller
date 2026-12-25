@@ -56,11 +56,11 @@ namespace NightHawkKiller.Editor
         private static NinjaSquad BuildSquad(PlayerController player, PlayerHealth health, WeaponController weapon,
             Transform view, CharacterController body, PaintSplats splats)
         {
-            var ninjas = new Object[MissionPlan.EnemyCount];
+            var ninjas = new Object[LevelRules.MostNinjas];
             for (int i = 0; i < ninjas.Length; i++) ninjas[i] = BuildNinja();
 
             var root = new GameObject("NinjaSquad");
-            var balls = new Object[16];
+            var balls = new Object[36]; // Four volleys of four, twice over.
             for (int i = 0; i < balls.Length; i++) balls[i] = ColorBall("NinjaBall", root.transform, 0.24f, 0);
             var pool = root.AddComponent<NinjaBalls>();
             SetArray(pool, "balls", balls);
@@ -69,7 +69,7 @@ namespace NightHawkKiller.Editor
             Set(pool, "splats", splats);
 
             var squad = root.AddComponent<NinjaSquad>();
-            SetArray(squad, "ninjas", ninjas);
+            SetArray(squad, "pool", ninjas);
             SetArray(squad, "bodies", _bodies);
             Set(squad, "player", player);
             Set(squad, "health", health);

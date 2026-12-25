@@ -154,7 +154,7 @@ namespace NightHawkKiller.Tests
             touch.enabled = false;
             var weapon = player.GetComponent<WeaponController>();
             int face = (dir + 1) % 4;
-            foreach (WeaponKind kind in new[] { WeaponKind.Pistol, WeaponKind.Uzi, WeaponKind.AssaultRifle, WeaponKind.Shotgun, WeaponKind.Sniper })
+            foreach (WeaponKind kind in new[] { WeaponKind.Pistol, WeaponKind.Blaster })
             {
                 if (kind != WeaponKind.Pistol) weapon.Collect(kind);
                 yield return new WaitForSeconds(0.6f);

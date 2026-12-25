@@ -34,6 +34,7 @@ Material:
     m_Floats:
     - _Cull: 2
     - _Cutoff: 0.5
+    - _Foot: 0
     - _OutlineWidth: 0
     - _Paint: 0
     - _Shine: 0

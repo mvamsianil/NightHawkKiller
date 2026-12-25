@@ -9,6 +9,7 @@ Shader "NightHawkKiller/Toon"
         [Toggle] _VertexColor("Use the colours of the mesh", Float) = 0
         _Shine("Shine", Range(0,1)) = 0
         [Toggle] _Soft("Soft natural light instead of two tones", Float) = 0
+        [Toggle] _Foot("Darker near the ground", Float) = 0
         _OutlineColor("Line", Color) = (0.2,0.17,0.4,1)
         _OutlineWidth("Line width in metres", Float) = 0.012
         _PaintColor("Paint", Color) = (1,0.4,0.7,1)
@@ -28,7 +29,7 @@ Shader "NightHawkKiller/Toon"
             float4 _BaseMap_ST;
             half4 _BaseColor, _ShadeColor, _OutlineColor, _PaintColor;
             float _OutlineWidth;
-            half _VertexColor, _Shine, _Soft, _Paint, _Cutoff;
+            half _VertexColor, _Shine, _Soft, _Foot, _Paint, _Cutoff;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
@@ -39,6 +40,7 @@ Shader "NightHawkKiller/Toon"
             half4 color : COLOR;
             float2 uv : TEXCOORD0;
             float3 rest : TEXCOORD1; // Where the point is on the body at rest, so paint stays put while it moves.
+            float3 way : TEXCOORD2; // Where the line goes at a sharp corner. Zero where the surface is smooth.
         };
         ENDHLSL
 
@@ -101,7 +103,7 @@ Shader "NightHawkKiller/Toon"
                     base.rgb = lerp(base.rgb, _PaintColor.rgb, wet);
                 }
 
-                half3 color = base.rgb * lerp(_ShadeColor.rgb, half3(1, 1, 1), lit) * slope;
+                half3 color = base.rgb * lerp(_ShadeColor.rgb, half3(1, 1, 1), lit) * slope * lerp(1, lerp(0.62, 1, smoothstep(0, 0.9, i.world.y)), _Foot);
                 half3 view = GetWorldSpaceNormalizeViewDir(i.world);
                 half gloss = dot(normal, normalize(view + sun.direction));
                 color += smoothstep(0.965, 0.98, gloss) * lit * max(_Shine, wet * 0.6) * 0.75;
@@ -123,7 +125,7 @@ Shader "NightHawkKiller/Toon"
             float4 Vert(Attributes i) : SV_POSITION
             {
                 float3 world = TransformObjectToWorld(i.position.xyz);
-                float3 normal = TransformObjectToWorldNormal(i.normal);
+                float3 normal = TransformObjectToWorldNormal(dot(i.way, i.way) > 0.25 ? i.way : i.normal);
                 float away = distance(world, _WorldSpaceCameraPos);
                 // Small details have no line of their own: their colour has no alpha.
                 float width = _OutlineWidth * lerp(1.0, i.color.a, _VertexColor);

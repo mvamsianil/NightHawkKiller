@@ -21,7 +21,6 @@ namespace NightHawkKiller.Gameplay
             public Hitbox Target;
             public float Paint;
             public bool Sneaky;
-            public int Shot;
             public Color Color;
         }
 

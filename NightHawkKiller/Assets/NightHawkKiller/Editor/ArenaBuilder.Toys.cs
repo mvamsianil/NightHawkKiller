@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace NightHawkKiller.Editor
 {
-    /// <summary>The five pop toys, with their rules and models, and what lies in the maze to be picked up.</summary>
+    /// <summary>The two pop toys, with their rules and models, and what lies in the maze to be picked up.</summary>
     public static partial class ArenaBuilder
     {
         private static readonly Color Pink = Rgb(255, 104, 164), Sunny = Rgb(255, 212, 58), Aqua = Rgb(38, 198, 210), Tangerine = Rgb(255, 144, 44),
@@ -25,16 +25,23 @@ namespace NightHawkKiller.Editor
             public WeaponKind Kind;
             public string Name;
             public float Damage, PerMinute, Range, Headshot = 1.5f, Spread, Pitch, Yaw, Noise = 8f;
-            public int Balls, Bucket, Pellets = 1;
+            public int Balls, Bucket;
             public bool Automatic, Sneaky;
             public string Sound;
             // Model: x is the width, y is up and z runs to the mouth of the barrel.
             public readonly ToyMesh Body = new ToyMesh(5f), Slide = new ToyMesh(5f);
             public Vector3 Muzzle, Hip, Cup;
-            public float Travel;
+            public float Travel, BallSize;
         }
 
-        private static Toy[] Toys() => new[] { PopPistol(), BubblePopper(), ColorBlaster(), RainbowBurst(), MegaPopLauncher() };
+        private static Toy[] Toys() => new[] { PopPistol(), ColorBlaster() };
+
+        // Deep, rich colours for the body and one hot accent, like good sports gear. The orange mouth is what marks a toy.
+        private static readonly Color Royal = Rgb(44, 92, 206), Indigo = Rgb(58, 62, 132), IndigoDark = Rgb(40, 42, 92), Ember = Rgb(255, 112, 40), EmberDark = Rgb(214, 78, 24),
+            Teal = Rgb(20, 168, 180), TealDark = Rgb(12, 122, 140), Pearl = Rgb(238, 242, 250);
+
+        /// <summary>The same colour for a small detail that needs no line around it.</summary>
+        private static Color Fine(Color color) => new Color(color.r, color.g, color.b, 0f);
 
         private static Toy PopPistol()
         {
@@ -42,30 +49,32 @@ namespace NightHawkKiller.Editor
             {
                 Kind = WeaponKind.Pistol, Name = "Pop pistol", Damage = 25f, PerMinute = 260f, Balls = 60, Bucket = 15, Range = 30f, Sneaky = true,
                 Spread = 0.6f, Pitch = 1.1f, Yaw = 0.3f, Sound = "PopPistol",
-                Muzzle = new Vector3(0f, 0.045f, 0.225f), Hip = new Vector3(0.18f, -0.175f, 0.42f), Cup = new Vector3(0f, 0.122f, 0.01f), Travel = 0.03f
+                Muzzle = new Vector3(0f, 0.058f, 0.185f), Hip = new Vector3(0.165f, -0.165f, 0.4f), Cup = new Vector3(0f, 0.081f, 0.028f), BallSize = 0.5f, Travel = 0.03f
             };
-            Handle(t.Body, Pink, -0.055f);
-            t.Body.Block(Aqua, new Vector3(0f, 0.045f, -0.005f), new Vector3(0.082f, 0.088f, 0.2f), 0.036f).Ball(Sunny, new Vector3(0f, 0.045f, -0.105f), new Vector3(0.03f, 0.03f, 0.02f));
-            Barrel(t.Body, Sunny, 0.045f, 0.08f, 0.225f, 0.034f, 0.05f);
-            Holder(t.Body, t.Cup);
-            for (int side = -1; side <= 1; side += 2) t.Body.Ball(White, new Vector3(side * 0.04f, 0.05f, 0.03f), new Vector3(0.006f, 0.02f, 0.02f)).Ball(Pink, new Vector3(side * 0.04f, 0.05f, -0.03f), new Vector3(0.006f, 0.014f, 0.014f));
-            t.Slide.Band(Tangerine, new Vector3(0f, 0.045f, 0.125f), 0.038f, 0.038f, 0.016f, 0.012f, Forward);
-            return t;
-        }
-
-        private static Toy BubblePopper()
-        {
-            var t = new Toy
+            // The handle, with a grip panel on each side and a foot.
+            t.Body.Slab(Indigo, 0f, 0.021f, 0.008f, -0.012f, 0.012f, -0.022f, -0.03f, -0.042f, -0.112f, -0.098f, -0.112f, -0.088f, -0.05f, -0.092f, -0.012f, -0.112f, 0.004f, -0.106f, 0.014f)
+                .Slab(Ember, 0f, 0.0235f, 0.007f, -0.038f, -0.112f, -0.042f, -0.126f, -0.106f, -0.126f, -0.104f, -0.112f);
+            for (int side = -1; side <= 1; side += 2)
             {
-                Kind = WeaponKind.Uzi, Name = "Bubble popper", Damage = 15f, PerMinute = 480f, Balls = 90, Bucket = 30, Range = 20f, Automatic = true, Sneaky = true,
-                Spread = 1.4f, Pitch = 0.5f, Yaw = 0.35f, Sound = "PopBubble",
-                Muzzle = new Vector3(0f, 0.04f, 0.27f), Hip = new Vector3(0.18f, -0.18f, 0.38f), Cup = new Vector3(0f, 0.12f, 0.06f), Travel = 0.03f
-            };
-            Handle(t.Body, Sunny, -0.03f);
-            t.Body.Block(Pink, new Vector3(0f, 0.04f, 0.02f), new Vector3(0.078f, 0.084f, 0.24f), 0.034f).Ball(Aqua, new Vector3(0f, 0.05f, -0.13f), 0.066f).Band(White, new Vector3(0f, 0.05f, -0.13f), 0.064f, 0.064f, 0.01f, 0.006f, Forward);
-            Barrel(t.Body, Aqua, 0.04f, 0.13f, 0.27f, 0.028f, 0.058f);
-            Holder(t.Body, t.Cup);
-            t.Slide.Ball(Sunny, new Vector3(0f, 0.09f, -0.02f), 0.02f);
+                t.Body.Slab(IndigoDark, side * 0.02f, 0.004f, 0.002f, -0.034f, -0.022f, -0.05f, -0.098f, -0.088f, -0.098f, -0.078f, -0.046f, -0.08f, -0.022f);
+                for (int i = 0; i < 5; i++) t.Body.Slab(Fine(Royal), side * 0.0235f, 0.0018f, 0.001f, -0.041f - i * 0.0036f, -0.036f - i * 0.013f, -0.078f - i * 0.0016f, -0.036f - i * 0.013f, -0.078f - i * 0.0016f, -0.041f - i * 0.013f, -0.041f - i * 0.0036f, -0.041f - i * 0.013f);
+            }
+            // The frame under the slide, the guard and the trigger.
+            t.Body.Slab(Indigo, 0f, 0.02f, 0.006f, 0.142f, 0.036f, 0.142f, 0.018f, 0.128f, 0.01f, 0.055f, 0.008f, -0.02f, 0.002f, -0.1f, 0.006f, -0.1f, 0.036f)
+                .Slab(Fine(Royal), 0f, 0.0212f, 0.001f, 0.132f, 0.021f, 0.132f, 0.016f, 0.066f, 0.014f, 0.066f, 0.019f);
+            Guard(t.Body, Indigo, new Vector2(0.056f, 0.008f), new Vector2(0.058f, -0.022f), new Vector2(0.044f, -0.036f), new Vector2(0.004f, -0.038f), new Vector2(-0.022f, -0.03f));
+            t.Body.Slab(Ember, 0f, 0.0055f, 0.002f, 0.022f, 0.004f, 0.012f, -0.012f, 0.018f, -0.027f, 0.011f, -0.029f, 0.002f, -0.012f, 0.006f, 0.004f);
+            Tube(t.Body, Ember, 0.058f, 0.11f, 0.185f, 0.0165f, 0.0105f);
+            // The slide, with a window for the next ball, grooves at the back and three sights.
+            t.Slide.Slab(Royal, 0f, 0.0225f, 0.008f, 0.158f, 0.04f, 0.158f, 0.068f, 0.146f, 0.082f, -0.098f, 0.082f, -0.106f, 0.074f, -0.106f, 0.036f, 0.15f, 0.036f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                t.Slide.Slab(Fine(Pearl), side * 0.0222f, 0.0012f, 0.0006f, 0.148f, 0.052f, 0.152f, 0.056f, -0.044f, 0.056f, -0.044f, 0.052f);
+                for (int i = 0; i < 6; i++) t.Slide.Slab(Fine(IndigoDark), side * 0.0222f, 0.0014f, 0.0007f, -0.056f - i * 0.0075f, 0.042f, -0.052f - i * 0.0075f, 0.073f, -0.055f - i * 0.0075f, 0.073f, -0.059f - i * 0.0075f, 0.042f);
+                t.Slide.Slab(IndigoDark, side * 0.0095f, 0.005f, 0.0015f, -0.084f, 0.08f, -0.084f, 0.095f, -0.098f, 0.095f, -0.1f, 0.08f).Ball(Fine(Pearl), new Vector3(side * 0.0095f, 0.0885f, -0.0985f), new Vector3(0.0028f, 0.0028f, 0.0014f));
+            }
+            t.Slide.Slab(IndigoDark, 0f, 0.0035f, 0.0012f, 0.142f, 0.08f, 0.138f, 0.095f, 0.128f, 0.093f, 0.122f, 0.08f).Ball(Fine(Ember), new Vector3(0f, 0.09f, 0.1265f), new Vector3(0.0032f, 0.0032f, 0.002f));
+            Port(t.Slide, t.Cup, IndigoDark, 0.0165f);
             return t;
         }
 
@@ -73,73 +82,74 @@ namespace NightHawkKiller.Editor
         {
             var t = new Toy
             {
-                Kind = WeaponKind.AssaultRifle, Name = "Color blaster", Damage = 24f, PerMinute = 400f, Balls = 90, Bucket = 30, Range = 35f, Automatic = true, Noise = 14f,
+                Kind = WeaponKind.Blaster, Name = "Color blaster", Damage = 24f, PerMinute = 400f, Balls = 90, Bucket = 30, Range = 35f, Automatic = true, Noise = 14f,
                 Spread = 1f, Pitch = 0.8f, Yaw = 0.4f, Sound = "PopBlaster",
-                Muzzle = new Vector3(0f, 0.045f, 0.46f), Hip = new Vector3(0.2f, -0.22f, 0.42f), Cup = new Vector3(0f, 0.13f, 0.06f), Travel = 0.04f
+                Muzzle = new Vector3(0f, 0.046f, 0.49f), Hip = new Vector3(0.17f, -0.2f, 0.36f), Cup = new Vector3(0f, 0.09f, 0.022f), BallSize = 0.52f, Travel = 0.045f
             };
-            Handle(t.Body, Lilac, -0.04f);
-            t.Body.Block(Lime, new Vector3(0f, 0.045f, 0.03f), new Vector3(0.086f, 0.096f, 0.28f), 0.036f).Limb(Lilac, new Vector3(0f, 0.03f, -0.13f), new Vector3(0f, -0.01f, -0.25f), 0.034f, 0.05f);
-            for (int side = -1; side <= 1; side += 2) t.Body.Limb(side < 0 ? Pink : SkyBlue, new Vector3(side * 0.055f, 0.03f, -0.05f), new Vector3(side * 0.055f, 0.03f, 0.1f), 0.03f);
-            Barrel(t.Body, Tangerine, 0.045f, 0.16f, 0.46f, 0.032f, 0.052f);
-            Holder(t.Body, t.Cup);
-            t.Slide.Band(Sunny, new Vector3(0f, 0.045f, 0.24f), 0.037f, 0.037f, 0.03f, 0.013f, Forward).Band(Sunny, new Vector3(0f, 0.045f, 0.34f), 0.037f, 0.037f, 0.016f, 0.01f, Forward);
-            return t;
-        }
-
-        private static Toy RainbowBurst()
-        {
-            var t = new Toy
+            // The shoulder stock, thinner at the neck.
+            t.Body.Slab(Ember, 0f, 0.019f, 0.009f, -0.115f, 0.052f, -0.16f, 0.048f, -0.275f, 0.036f, -0.28f, -0.066f, -0.262f, -0.07f, -0.17f, 0f, -0.115f, 0.006f)
+                .Slab(IndigoDark, 0f, 0.0205f, 0.006f, -0.274f, 0.04f, -0.292f, 0.038f, -0.296f, -0.07f, -0.276f, -0.07f);
+            for (int side = -1; side <= 1; side += 2) t.Body.Slab(Fine(EmberDark), side * 0.0186f, 0.0012f, 0.0006f, -0.176f, 0.032f, -0.258f, 0.022f, -0.26f, -0.034f, -0.25f, -0.036f, -0.184f, 0.012f);
+            // The body, a ribbed cover on top and the selector on its side.
+            t.Body.Slab(Indigo, 0f, 0.0215f, 0.005f, 0.112f, 0.062f, 0.112f, 0.004f, -0.05f, 0.002f, -0.124f, 0.01f, -0.124f, 0.062f)
+                .Slab(Royal, 0f, 0.0195f, 0.012f, 0.078f, 0.058f, 0.078f, 0.084f, 0.066f, 0.091f, -0.1f, 0.089f, -0.12f, 0.078f, -0.124f, 0.058f);
+            for (int i = 0; i < 4; i++) t.Body.Slab(Fine(Indigo), 0f, 0.0208f, 0.012f, -0.03f - i * 0.02f, 0.05f, -0.03f - i * 0.02f, 0.0922f, -0.036f - i * 0.02f, 0.0922f, -0.036f - i * 0.02f, 0.05f);
+            for (int side = -1; side <= 1; side += 2)
+                t.Body.Slab(Fine(Pearl), side * 0.0213f, 0.0012f, 0.0006f, 0.1f, 0.05f, 0.1f, 0.045f, -0.112f, 0.045f, -0.112f, 0.05f).Slab(IndigoDark, side * 0.022f, 0.002f, 0.001f, -0.03f, 0.034f, -0.034f, 0.024f, -0.1f, 0.02f, -0.106f, 0.028f, -0.1f, 0.036f)
+                    .Ball(Fine(Ember), new Vector3(side * 0.0232f, 0.028f, -0.095f), new Vector3(0.002f, 0.005f, 0.005f));
+            // The handle, the guard and the trigger.
+            t.Body.Slab(Ember, 0f, 0.0185f, 0.009f, -0.046f, 0.008f, -0.062f, -0.03f, -0.092f, -0.108f, -0.132f, -0.102f, -0.106f, -0.03f, -0.1f, 0.008f);
+            for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 4; i++) t.Body.Slab(Fine(EmberDark), side * 0.0182f, 0.0014f, 0.0007f, -0.074f - i * 0.0058f, -0.034f - i * 0.0155f, -0.101f - i * 0.0056f, -0.029f - i * 0.0155f, -0.103f - i * 0.0056f, -0.034f - i * 0.0155f, -0.076f - i * 0.0058f, -0.039f - i * 0.0155f);
+            Guard(t.Body, IndigoDark, new Vector2(0.034f, 0.004f), new Vector2(0.032f, -0.026f), new Vector2(0.018f, -0.036f), new Vector2(-0.044f, -0.036f), new Vector2(-0.066f, -0.028f));
+            t.Body.Slab(Pearl, 0f, 0.0055f, 0.002f, -0.012f, 0.004f, -0.02f, -0.012f, -0.014f, -0.026f, -0.021f, -0.028f, -0.031f, -0.012f, -0.028f, 0.004f);
+            // The curved magazine, which everyone knows this shape by.
+            var curve = new List<float>();
+            Vector2 Bend(float along, bool front)
             {
-                Kind = WeaponKind.Shotgun, Name = "Rainbow burst", Damage = 14f, Pellets = 7, PerMinute = 75f, Balls = 24, Bucket = 6, Range = 10f, Headshot = 1.2f, Noise = 14f,
-                Spread = 3.4f, Pitch = 2.6f, Yaw = 0.6f, Sound = "PopBurst",
-                Muzzle = new Vector3(0f, 0.045f, 0.4f), Hip = new Vector3(0.2f, -0.22f, 0.42f), Cup = new Vector3(0f, 0.126f, 0.02f), Travel = 0.05f
-            };
-            Handle(t.Body, SkyBlue, -0.045f);
-            t.Body.Block(White, new Vector3(0f, 0.045f, 0.01f), new Vector3(0.09f, 0.092f, 0.22f), 0.038f);
-            for (int i = 0; i < 6; i++) t.Body.Band(PopColors.Rainbow[i], new Vector3(0f, 0.045f, 0.13f + i * 0.036f), 0.036f + i * 0.0045f, 0.036f + i * 0.0045f, 0.019f, 0.014f, Forward);
-            Barrel(t.Body, Pink, 0.045f, 0.34f, 0.4f, 0.056f, 0.09f);
-            Holder(t.Body, t.Cup);
-            t.Slide.Limb(Sunny, new Vector3(0f, -0.03f, 0.15f), new Vector3(0f, -0.03f, 0.26f), 0.026f);
+                float a = along * 0.92f, radius = front ? 0.205f : 0.262f; // Around a point far in front of it.
+                return new Vector2(0.302f - radius * Mathf.Cos(a), 0.006f - radius * Mathf.Sin(a) * 0.92f);
+            }
+            for (int i = 0; i <= 8; i++) { Vector2 p = Bend(i / 8f, true); curve.Add(p.x); curve.Add(p.y); }
+            for (int i = 8; i >= 0; i--) { Vector2 p = Bend(i / 8f, false); curve.Add(p.x); curve.Add(p.y); }
+            t.Body.Slab(Teal, 0f, 0.0155f, 0.006f, curve.ToArray());
+            for (int side = -1; side <= 1; side += 2)
+                for (int i = 1; i < 6; i++)
+                {
+                    Vector2 a = Vector2.Lerp(Bend(i / 6.4f + 0.06f, true), Bend(i / 6.4f + 0.06f, false), 0.14f), b = Vector2.Lerp(Bend(i / 6.4f + 0.06f, true), Bend(i / 6.4f + 0.06f, false), 0.86f);
+                    t.Body.Limb(Fine(TealDark), new Vector3(side * 0.0152f, a.y, a.x), new Vector3(side * 0.0152f, b.y, b.x), 0.0026f);
+                }
+            // The front handguard in two halves, the barrel, the sights and the mouth.
+            t.Body.Slab(Ember, 0f, 0.0245f, 0.011f, 0.112f, 0.052f, 0.112f, 0.004f, 0.15f, -0.004f, 0.25f, 0.002f, 0.268f, 0.012f, 0.268f, 0.052f).Slab(Ember, 0f, 0.0175f, 0.009f, 0.128f, 0.06f, 0.128f, 0.088f, 0.248f, 0.084f, 0.248f, 0.06f);
+            for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 3; i++) t.Body.Slab(Fine(EmberDark), side * 0.0244f, 0.0014f, 0.0007f, 0.14f, 0.038f - i * 0.0125f, 0.248f, 0.038f - i * 0.0125f, 0.248f, 0.033f - i * 0.0125f, 0.14f, 0.033f - i * 0.0125f);
+            t.Body.Slab(IndigoDark, 0f, 0.0205f, 0.004f, 0.106f, 0.06f, 0.106f, 0.09f, 0.112f, 0.1f, 0.124f, 0.1f, 0.13f, 0.06f).Slab(IndigoDark, 0f, 0.021f, 0.005f, 0.262f, 0.008f, 0.262f, 0.086f, 0.282f, 0.08f, 0.284f, 0.012f)
+                .Limb(Indigo, new Vector3(0f, 0.046f, 0.27f), new Vector3(0f, 0.046f, 0.45f), 0.0125f).Limb(Royal, new Vector3(0f, 0.072f, 0.27f), new Vector3(0f, 0.072f, 0.34f), 0.0095f)
+                .Slab(IndigoDark, 0f, 0.013f, 0.004f, 0.33f, 0.032f, 0.33f, 0.082f, 0.345f, 0.082f, 0.352f, 0.032f)
+                .Slab(IndigoDark, 0f, 0.0145f, 0.004f, 0.4f, 0.03f, 0.402f, 0.07f, 0.41f, 0.096f, 0.42f, 0.096f, 0.428f, 0.07f, 0.43f, 0.03f).Ball(Fine(Pearl), new Vector3(0f, 0.09f, 0.4095f), new Vector3(0.004f, 0.004f, 0.002f));
+            for (int side = -1; side <= 1; side += 2) t.Body.Slab(IndigoDark, side * 0.013f, 0.0028f, 0.0012f, 0.106f, 0.096f, 0.108f, 0.108f, 0.12f, 0.108f, 0.124f, 0.096f);
+            Tube(t.Body, Ember, 0.046f, 0.436f, 0.49f, 0.0195f, 0.012f);
+            Port(t.Body, t.Cup, IndigoDark, 0.0175f);
+            // The handle on the right that jumps back with every ball.
+            t.Slide.Limb(Pearl, new Vector3(0.018f, 0.06f, 0.05f), new Vector3(0.044f, 0.063f, 0.052f), 0.0065f);
             return t;
         }
 
-        private static Toy MegaPopLauncher()
+        /// <summary>The loop in front of the trigger.</summary>
+        private static void Guard(ToyMesh toy, Color color, params Vector2[] line)
         {
-            var t = new Toy
-            {
-                Kind = WeaponKind.Sniper, Name = "Mega pop launcher", Damage = 130f, PerMinute = 50f, Balls = 20, Bucket = 5, Range = 100f, Noise = 16f,
-                Spread = 0.1f, Pitch = 2.6f, Yaw = 0.4f, Sound = "PopMega",
-                Muzzle = new Vector3(0f, 0.045f, 0.52f), Hip = new Vector3(0.24f, -0.27f, 0.52f), Cup = new Vector3(0f, 0.14f, -0.1f), Travel = 0.06f
-            };
-            Handle(t.Body, Tangerine, -0.045f);
-            t.Body.Limb(Lilac, new Vector3(0f, 0.045f, -0.2f), new Vector3(0f, 0.045f, 0.2f), 0.06f).Band(Sunny, new Vector3(0f, 0.045f, -0.14f), 0.058f, 0.058f, 0.018f, 0.01f, Forward).Band(Sunny, new Vector3(0f, 0.045f, 0.1f), 0.058f, 0.058f, 0.018f, 0.01f, Forward);
-            Barrel(t.Body, Pink, 0.045f, 0.2f, 0.52f, 0.052f, 0.082f);
-            // A little telescope.
-            t.Body.Limb(Aqua, new Vector3(0f, 0.15f, 0f), new Vector3(0f, 0.15f, 0.12f), 0.026f, 0.034f).Limb(White, new Vector3(0f, 0.11f, 0.05f), new Vector3(0f, 0.13f, 0.05f), 0.014f);
-            Holder(t.Body, t.Cup);
-            t.Slide.Band(Aqua, new Vector3(0f, 0.045f, 0.3f), 0.056f, 0.056f, 0.02f, 0.013f, Forward);
-            return t;
+            for (int i = 0; i + 1 < line.Length; i++) toy.Limb(color, new Vector3(0f, line[i].y, line[i].x), new Vector3(0f, line[i + 1].y, line[i + 1].x), 0.0052f);
         }
 
-        /// <summary>Turns a band so that it goes round the barrel.</summary>
-        private static readonly Quaternion Forward = Quaternion.Euler(90f, 0f, 0f);
-
-        private static void Handle(ToyMesh toy, Color color, float z) => toy
-            .Block(color, new Vector3(0f, -0.05f, z), new Vector3(0.056f, 0.14f, 0.066f), 0.026f, Quaternion.Euler(14f, 0f, 0f))
-            .Limb(White, new Vector3(0f, -0.004f, z + 0.062f), new Vector3(0f, -0.032f, z + 0.054f), 0.0095f)
-            .Band(color, new Vector3(0f, -0.016f, z + 0.062f), 0.034f, 0.026f, 0.009f, 0.008f, Quaternion.Euler(0f, 0f, 90f));
-
-        /// <summary>A fat tube with a trumpet mouth, open at the front.</summary>
-        private static void Barrel(ToyMesh toy, Color color, float y, float from, float to, float radius, float mouth)
+        /// <summary>A mouth with a rim, open at the front.</summary>
+        private static void Tube(ToyMesh toy, Color color, float y, float from, float to, float radius, float inside)
         {
-            float length = to - from, inside = mouth * 0.74f;
-            toy.Turned(color, new Vector3(0f, y, from), Vector3.forward, 0f, 0f, 0f, radius, length - 0.045f, radius, length - 0.012f, mouth, length, mouth, length, inside, length - 0.02f, inside * 0.8f);
-            toy.Turned(Navy, new Vector3(0f, y, to - 0.02f), Vector3.forward, 0f, inside * 0.82f, 0f, 0f);
+            float length = to - from;
+            toy.Turned(color, new Vector3(0f, y, from), Vector3.forward, 0f, 0f, 0f, radius, length - 0.003f, radius, length, radius - 0.003f, length, inside, length - 0.03f, inside)
+                .Turned(Fine(IndigoDark), new Vector3(0f, y, to - 0.028f), Vector3.forward, 0f, inside, 0f, 0f);
         }
 
-        /// <summary>A cup on top, in which the next ball sits.</summary>
-        private static void Holder(ToyMesh toy, Vector3 cup) => toy
-            .Turned(White, cup + Vector3.down * 0.045f, Vector3.up, 0f, 0f, 0f, 0.018f, 0.022f, 0.022f, 0.036f, 0.036f, 0.046f, 0.036f, 0.046f, 0.026f, 0.03f, 0f);
+        /// <summary>A round window in the top, in which half of the next ball can be seen.</summary>
+        private static void Port(ToyMesh toy, Vector3 at, Color color, float radius) =>
+            toy.Turned(color, at + Vector3.down * 0.004f, Vector3.up, 0f, radius + 0.003f, 0.006f, radius + 0.002f, 0.0072f, radius, 0.0072f, radius - 0.0025f, 0.003f, radius - 0.003f, 0.003f, 0f);
 
         private static GameObject ToyPart(string name, Transform parent, Mesh mesh, int layer)
         {
@@ -154,8 +164,9 @@ namespace NightHawkKiller.Editor
 
         private static void CreatePlastic() => _plastic = Toon("ToyPlastic", m =>
         {
-            m.SetFloat("_Shine", 0.8f);
-            m.SetFloat("_OutlineWidth", 0.0042f);
+            m.SetFloat("_Shine", 0.55f);
+            m.SetFloat("_Soft", 0.55f);
+            m.SetFloat("_OutlineWidth", 0.0024f);
         });
 
         /// <summary>Replaces the contents of an existing mesh file, so everything that points at it stays connected.</summary>
@@ -184,7 +195,7 @@ namespace NightHawkKiller.Editor
             into.normals = from.normals;
             into.colors = from.colors;
             var coordinates = new List<Vector3>();
-            for (int channel = 0; channel < 2; channel++)
+            for (int channel = 0; channel < 3; channel++)
             {
                 from.GetUVs(channel, coordinates);
                 into.SetUVs(channel, coordinates);
@@ -205,6 +216,7 @@ namespace NightHawkKiller.Editor
             Transform slide = ToyPart("Slide", root, SaveMesh(toy.Slide.Build(), "Toy" + toy.Kind + "Slide"), layer).transform;
             Renderer ball = ColorBall("NextBall", root, 0.062f, layer);
             ball.transform.localPosition = toy.Cup;
+            ball.transform.localScale *= toy.BallSize;
             ball.sharedMaterial = _smallBall;
             return (root, slide, ball);
         }
@@ -240,7 +252,6 @@ namespace NightHawkKiller.Editor
             Set(weapon, "automatic", t.Automatic);
             Set(weapon, "balls", t.Balls);
             Set(weapon, "bucket", t.Bucket);
-            Set(weapon, "pellets", t.Pellets);
             Set(weapon, "noise", t.Noise);
             Set(weapon, "sneaky", t.Sneaky);
             Set(weapon, "spread", t.Spread);
@@ -316,15 +327,16 @@ namespace NightHawkKiller.Editor
                 return floating;
             }
 
-            Object[] toys = Toys().Select(toy =>
+            Object Blaster()
             {
+                Toy toy = ColorBlaster();
                 Transform floating = Spot(toy.Name, amber);
                 (Transform model, _, _) = ToyModel(toy, floating, 0);
-                float scale = toy.Kind == WeaponKind.Pistol || toy.Kind == WeaponKind.Uzi ? 2.2f : 1.6f;
+                const float scale = 1.7f;
                 model.localScale = Vector3.one * scale;
                 model.localPosition = Vector3.back * (toy.Muzzle.z * 0.4f * scale);
-                return (Object)floating.parent;
-            }).ToArray();
+                return floating.parent;
+            }
 
             // A bucket full of balls.
             var bucket = new ToyMesh().Turned(Aqua, new Vector3(0f, -0.17f, 0f), Vector3.up, 0f, 0f, 0f, 0.14f, 0.26f, 0.19f, 0.26f, 0.21f, 0.3f, 0.21f, 0.3f, 0.18f, 0.24f, 0.17f, 0.24f, 0f)
@@ -354,9 +366,9 @@ namespace NightHawkKiller.Editor
             }
 
             var field = root.AddComponent<PickupField>();
-            SetArray(field, "weapons", toys);
-            SetArray(field, "ammo", Things(MissionPlan.AmmoCount, "Color balls", amber, balls));
-            SetArray(field, "medkits", Things(MissionPlan.MedkitCount, "Towel", green, towel));
+            Set(field, "blaster", Blaster());
+            SetArray(field, "ammo", Things(LevelRules.MostBuckets, "Color balls", amber, balls));
+            SetArray(field, "medkits", Things(LevelRules.MostTowels, "Towel", green, towel));
             return field;
         }
     }

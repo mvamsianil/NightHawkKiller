@@ -26,20 +26,19 @@ MonoBehaviour:
   sprigs: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
   hedge: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
   leafyWalls: 1
+  lawn: {fileID: 2100000, guid: f324be18ed2af5c4186418cad75e502c, type: 2}
+  edging: {fileID: 2100000, guid: 8838af2470fc47542aacd0b2e964c47f, type: 2}
   planters:
   - {fileID: 4300000, guid: 665c59770abafb14ca7ae9cae1fae75a, type: 2}
   - {fileID: 4300000, guid: 367e6d7026be8f543b32d99141f18b29, type: 2}
   - {fileID: 4300000, guid: ff481d70629fe3346a1bba2e17d9200b, type: 2}
   ornaments:
-  - {fileID: 4300000, guid: b82913babac847e4cb6ea2082a72d46c, type: 2}
-  - {fileID: 4300000, guid: 3bf3449b685b17c418e64bda4bcd207e, type: 2}
-  - {fileID: 4300000, guid: 38141bc4cf402514fbfd537a847f6b12, type: 2}
-  - {fileID: 4300000, guid: 8f1b299092ca34241b7fa0b78cdd66e8, type: 2}
   - {fileID: 4300000, guid: 6a64a7edd98ace346adf26ac8f88ab2f, type: 2}
-  - {fileID: 4300000, guid: 63976c64a654d1b419c9edfe658081a6, type: 2}
   toppers:
   - {fileID: 4300000, guid: d23aaffa2d01d0a4e938b0f6e42f4727, type: 2}
   - {fileID: 4300000, guid: 4756911583c88994a922c0a5eee402a1, type: 2}
+  tree: {fileID: 4300000, guid: 686321a45b060d94cad8f9c38a4bc889, type: 2}
+  smallTree: {fileID: 4300000, guid: 67c3f9a8d178efa4483de3f58e218be4, type: 2}
   panels: {fileID: 0}
   innerPanels:
     chance: 0

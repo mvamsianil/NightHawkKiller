@@ -41,7 +41,7 @@ namespace NightHawkKiller.Editor
             Set(menus, "contact", AndroidBuild.Contact);
             SetArray(menus, "panels", new Object[]
             {
-                HomePage(menus, canvas.transform), MissionsPage(menus, canvas.transform, game), SettingsPage(menus, canvas.transform),
+                HomePage(menus, canvas.transform), MissionsPage(menus, canvas.transform), SettingsPage(menus, canvas.transform),
                 PausePage(menus, canvas.transform), ResultPage(menus, canvas.transform), ExitPage(canvas.transform), ConfirmPage(menus, canvas.transform)
             });
         }
@@ -63,11 +63,8 @@ namespace NightHawkKiller.Editor
             Edged(second, 5f);
             Label("Version", column, "v" + AndroidBuild.Version, 32, TextAnchor.LowerLeft, Left, new Vector2(690f, 122f), new Vector2(200f, 44f));
 
-            Text completed = Label("Completed", column, "", 30, TextAnchor.MiddleLeft, Left, new Vector2(92f, 60f), new Vector2(560f, 40f));
+            Text completed = Label("Completed", column, "", 36, TextAnchor.MiddleLeft, Left, new Vector2(92f, 28f), new Vector2(560f, 48f));
             _overWorld = false;
-            Box(Picture("Track", column, null, White, Left, new Vector2(384f, 14f), new Vector2(600f, 34f)), "Panel", White);
-            Image bar = Picture("Done", column, _white, Palette.Orange, Left, new Vector2(384f, 14f), new Vector2(572f, 14f));
-            Fill(bar);
 
             MenuButton play = Item(MenuAction.Play, Rect("Play", column, Left, Left, new Vector2(384f, -118f), new Vector2(600f, 178f)), "PLAY", 88, "Panel", true);
             Place(play.Label.rectTransform, Left, new Vector2(170f, 24f), new Vector2(400f, 90f));
@@ -87,13 +84,12 @@ namespace NightHawkKiller.Editor
             Set(menus, "homeColumn", column);
             Set(menus, "playInfo", info);
             Set(menus, "completedText", completed);
-            Set(menus, "completedBar", bar);
             return page;
         }
 
         // Missions
 
-        private static CanvasGroup MissionsPage(MenuController menus, Transform canvas, MazeGame game)
+        private static CanvasGroup MissionsPage(MenuController menus, Transform canvas)
         {
             CanvasGroup page = Panel("Levels", canvas, Full);
             Transform safe = SafeArea(page.transform);
@@ -113,27 +109,27 @@ namespace NightHawkKiller.Editor
             Text hint = Label("Hint", safe, "FINISH OR SKIP A MISSION TO OPEN THE NEXT ONE!", 34, TextAnchor.MiddleLeft, TopLeft, new Vector2(74f, -200f), new Vector2(1200f, 50f));
             hint.color = Palette.Soft;
 
-            const int columns = 8, rows = Campaign.Levels / columns;
+            // Large cards for the newest missions only. What they say is decided when the page opens.
+            const int columns = 5, rows = 2;
             RectTransform grid = Rect("Grid", safe, Vector2.zero, Vector2.one, new Vector2(0f, -134f), new Vector2(-128f, -340f));
-            for (int i = 0; i < Campaign.Levels; i++)
+            var cards = new Object[columns * rows];
+            for (int i = 0; i < cards.Length; i++)
             {
-                int level = i + 1, x = i % columns, y = rows - 1 - i / columns;
-                RectTransform cell = Rect("Mission" + level, grid, new Vector2(x / (float)columns, y / (float)rows), new Vector2((x + 1f) / columns, (y + 1f) / rows), Vector2.zero, new Vector2(-14f, -14f));
-                MenuButton item = Item(MenuAction.Level, cell, level.ToString(), 58, "Panel");
+                int x = i % columns, y = rows - 1 - i / columns;
+                RectTransform cell = Rect("Mission", grid, new Vector2(x / (float)columns, y / (float)rows), new Vector2((x + 1f) / columns, (y + 1f) / rows), Vector2.zero, new Vector2(-20f, -20f));
+                MenuButton item = Item(MenuAction.Level, cell, "", 128, "Panel");
                 item.Label.font = _titleFont;
                 item.Label.alignment = TextAnchor.MiddleLeft;
-                Place(item.Label.rectTransform, Left, new Vector2(22f, 16f), new Vector2(90f, 60f));
-                Image mark = Picture("Mark", cell, MenuSprite("IconTick"), Palette.Words, Vector2.one, new Vector2(-32f, -34f), Vector2.one * 34f);
-                Text place = Label("Place", cell, game.PlaceOf(level).ToUpperInvariant().Replace(' ', '\u00a0'), 23, TextAnchor.MiddleLeft, Vector2.zero, Vector2.zero, Vector2.zero);
-                place.rectTransform.anchorMax = Vector2.right; // As wide as the card, on one line, with smaller letters where that is not enough.
-                place.rectTransform.anchoredPosition = new Vector2(24f, 12f);
-                place.rectTransform.sizeDelta = new Vector2(-36f, 28f);
-                FitOneLine(place, 14, 23);
-                place.color = Palette.Soft;
-                Set(item, "level", level);
+                Place(item.Label.rectTransform, Left, new Vector2(38f, 26f), new Vector2(260f, 130f));
+                Image mark = Picture("Mark", cell, MenuSprite("IconTick"), Palette.Words, Vector2.one, new Vector2(-54f, -56f), Vector2.one * 56f);
+                Text note = Label("Note", cell, "", 34, TextAnchor.MiddleLeft, Vector2.zero, new Vector2(42f, 28f), new Vector2(260f, 44f));
+                note.color = Palette.Soft;
                 Set(item, "mark", mark);
+                Set(item, "note", note);
+                cards[i] = item;
             }
 
+            SetArray(menus, "missionCards", cards);
             Set(menus, "savedBar", saved.gameObject);
             Set(menus, "savedInfo", info);
             Set(menus, "levelsHint", hint);
@@ -238,13 +234,14 @@ namespace NightHawkKiller.Editor
 
         private static string Topic(string title, string text) => "<color=#" + ColorUtility.ToHtmlStringRGB(Palette.Pink) + ">" + title + "</color>\n" + text + "\n\n";
 
-        private static string GameInfo => Topic("THE GAME", "Ten cheeky ninjas are hiding in the garden maze. Tag all ten with color pop balls, and the rainbow gate wakes up. Then run to the rainbow!")
+        private static string GameInfo => Topic("THE GAME", "Cheeky ninjas are hiding in the garden maze. Tag them all with color pop balls, and the rainbow gate wakes up. Then run to the rainbow!")
             + Topic("MOVING", "Slide your left thumb to walk, and push all the way forward to run. Slide your right thumb to look around. Tap HIDE once to duck or stand, and twice quickly to jump. Ninjas hear running from further away.")
             + Topic("POPPING", "Hold POP! to shoot color balls. The number shows how many are left. Tag a ninja that has not noticed you with a single ball, and it is a SNEAKY POP! That does not work on ninjas with a purple headband.")
             + Topic("PAINT ON YOU", "The ninjas throw color balls too. Step aside! Every ball that hits you takes some of the ALL CLEAN bar, and it does not fill up again by itself. When it is empty you are covered in paint, and the mission starts from the beginning.")
-            + Topic("TOYS", "You start with the Pop pistol. Three more toys lie in every maze. Walk over one to take it, and tap SWAP TOY to change. A bucket has color balls for every toy. There is nothing to refill.")
-            + Topic("TOWELS", "There are two in every maze. Tap TOWEL to wipe all the paint off and fill the ALL CLEAN bar. Save them for when you need them!")
-            + Topic("THE MAP", "At the top left. You are the dark arrow, ninjas are pink dots, toys are orange, towels are blue crosses and the rainbow gate is the purple ring.")
+            + Topic("MISSIONS", "There is always a next one, and it is a little harder. You start with 10 ninjas in a small maze. From mission 20 there are 15. They notice you sooner, help each other and throw faster, while there are fewer buckets and towels.")
+            + Topic("TOYS", "You start with the Pop pistol. The Color blaster lies somewhere in every maze: it is faster, but loud. Walk over it to take it, and tap SWAP TOY to change. A bucket has color balls for both. There is nothing to refill.")
+            + Topic("TOWELS", "Tap TOWEL to wipe all the paint off and fill the ALL CLEAN bar. The first missions have two, later ones have one, and from mission 25 you must do without. Save them for when you need them!")
+            + Topic("THE MAP", "At the top left. You are the dark arrow, ninjas are pink dots, the Color blaster is orange, towels are blue crosses and the rainbow gate is the purple ring.")
             + Topic("STOPPING", "Your game is saved as you play. Stop whenever you like, and tap RESUME on the home page to go on.")
             + Topic("VERSION", AndroidBuild.Product + " " + AndroidBuild.Version);
 
@@ -287,7 +284,7 @@ namespace NightHawkKiller.Editor
             Set(menus, "resultInfo", info);
             MenuItem(MenuAction.Skip, "SKIP MISSION", safe, new Vector2(0f, -168f), new Vector2(560f, 110f));
             MenuItem(MenuAction.Retry, "PLAY AGAIN", safe, new Vector2(-250f, -310f), new Vector2(460f, 112f));
-            MenuItem(MenuAction.SaveAndQuit, "HOME", safe, new Vector2(250f, -310f), new Vector2(460f, 112f), true);
+            MenuItem(MenuAction.SaveAndQuit, "HOME", safe, new Vector2(250f, -310f), new Vector2(460f, 112f));
             return page;
         }
 

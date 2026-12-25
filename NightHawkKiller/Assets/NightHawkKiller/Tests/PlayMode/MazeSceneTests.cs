@@ -59,10 +59,10 @@ namespace NightHawkKiller.Tests
             SaveStore.Folder = null;
         }
 
-        /// <summary>Another campaign level, going round all four difficulties and never repeating within 40.</summary>
+        /// <summary>Another campaign level, going round all four difficulties and never repeating.</summary>
         private void NextMaze()
         {
-            int[] first = { 1, 11, 23, 33 }, count = { 10, 12, 10, 8 };
+            int[] first = { 1, 6, 13, 21 }, count = { 5, 7, 8, 32 };
             int tier = _round % 4;
             _game.Load(Campaign.Create(first[tier] + _round / 4 % count[tier], _game.Library));
             _round++;
@@ -177,7 +177,7 @@ namespace NightHawkKiller.Tests
         }
 
         [UnityTest]
-        public IEnumerator Exit_StaysSealedUntilTen_ThenWins_AndNextMazeStartsFresh()
+        public IEnumerator Exit_StaysSealedUntilTheLastNinja_ThenWins_AndNextMazeStartsFresh()
         {
             Vector3 exit = _game.Maze.Center(_game.Plan.Exit) + Vector3.up * 0.05f;
             for (int i = 0; i < 9; i++) Kill(_game.Squad.Ninjas[i]);
@@ -201,7 +201,7 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(0, _game.Flow.Defeated);
             Assert.IsFalse(_game.Exit.IsOpen);
             Assert.IsFalse(_player.Frozen);
-            Assert.AreEqual(10, _game.Squad.Ninjas.Count(n => n.IsAlive));
+            Assert.AreEqual(_game.Plan.Rules.Ninjas, _game.Squad.Ninjas.Count(n => n.IsAlive));
             Assert.IsTrue(old == null, "old maze must be destroyed");
         }
 
@@ -322,7 +322,7 @@ namespace NightHawkKiller.Tests
             CollectionAssert.AreEquivalent(new[] { MenuAction.Play, MenuAction.Levels, MenuAction.Settings },
                 _menus.GetComponentsInChildren<MenuButton>().Select(b => b.Action), "the home page has nothing else");
             Assert.IsTrue(Texts().Any(t => t.StartsWith("MISSION\u00a01\u00a0")));
-            CollectionAssert.Contains(Texts(), "0 OF 40 MISSIONS DONE");
+            CollectionAssert.Contains(Texts(), "0 MISSIONS DONE");
             CollectionAssert.Contains(Texts(), "v" + Application.version);
             Assert.IsFalse(_game.Squad.Ninjas.Any(n => n.IsAlive), "no ninja may hunt behind the menu");
             yield return Tap(MenuAction.Levels);
@@ -378,7 +378,7 @@ namespace NightHawkKiller.Tests
             yield return Tap(MenuAction.Graphics, (int)GraphicsLevel.High);
 
             yield return OpenSection("GAME INFO");
-            Assert.IsTrue(Texts().Any(t => t.Contains(Application.version) && t.Contains("Pop pistol")));
+            Assert.IsTrue(Texts().Any(t => t.Contains(Application.version) && t.Contains("Color blaster")));
             yield return OpenSection("PRIVACY");
             Assert.IsTrue(Texts().Any(t => t.Contains("mvamsianil@gmail.com") && t.Contains("It has no accounts")));
             yield return OpenSection("DEVELOPER INFO");
@@ -610,7 +610,7 @@ namespace NightHawkKiller.Tests
         {
             var input = _player.GetComponent<PlayerInputState>();
             var touch = Object.FindAnyObjectByType<TouchControls>();
-            foreach (WeaponKind kind in new[] { WeaponKind.Pistol, WeaponKind.AssaultRifle })
+            foreach (WeaponKind kind in new[] { WeaponKind.Pistol, WeaponKind.Blaster })
             {
                 _game.PlayLevel(1);
                 touch.enabled = false; // The test drives the input itself. Starting a mission switches this on.
@@ -655,7 +655,7 @@ namespace NightHawkKiller.Tests
         [UnityTest]
         public IEnumerator Garden_IsComplete_AndSunny()
         {
-            for (int level = 1; level <= 5; level++)
+            foreach (int level in new[] { 1, 6, 13, 21, 80 })
             {
                 _game.Load(Campaign.Create(level, _game.Library));
                 yield return null;
@@ -692,8 +692,8 @@ namespace NightHawkKiller.Tests
         public IEnumerator Pickups_GiveWeaponsAndMedkits_AndSurviveARestart()
         {
             foreach (Ninja ninja in _game.Squad.Ninjas) ninja.Disappear();
-            WeaponKind found = _game.Plan.WeaponKinds[0];
-            yield return StandOn(_game.Plan.WeaponPickups[0]);
+            const WeaponKind found = WeaponKind.Blaster;
+            yield return StandOn(_game.Plan.Blaster);
             Assert.AreEqual(found, _weapon.Kind, "a new weapon goes straight into the hands");
             Assert.AreEqual(2, _weapon.CarriedCount);
             int balls = _weapon.Weapon.Balls;
@@ -731,11 +731,64 @@ namespace NightHawkKiller.Tests
         }
 
         [UnityTest]
+        public IEnumerator HardestMission_HasFifteenNinjas_FewHelps_AndIsFollowedByAnother()
+        {
+            _game.Progress.unlocked = 41;
+            _game.PlayLevel(41); // Beyond the forty there used to be.
+            yield return null;
+            yield return null;
+            Assert.AreEqual((15, 15), (_game.Squad.Ninjas.Count(n => n.IsAlive), Object.FindAnyObjectByType<MiniMap>().GetComponentsInChildren<RectTransform>().Count(m => m.name == "Ninja")));
+            string[] hud = Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None).Select(t => t.text).ToArray();
+            CollectionAssert.Contains(hud, "NINJAS TAGGED 0/15");
+            Assert.IsTrue(hud.Any(t => t.StartsWith("MISSION 41\n")));
+            Assert.AreEqual((1, 2, 0), (_game.Pickups.Items.Count(i => i.Kind == PickupKind.Weapon), _game.Pickups.Items.Count(i => i.Kind == PickupKind.Ammo), _game.Pickups.Items.Count(i => i.Kind == PickupKind.Medkit)));
+            for (int i = 0; i < 14; i++) Kill(_game.Squad.Ninjas[i]);
+            yield return StandOn(_game.Plan.Exit);
+            Assert.AreEqual(MissionState.Hunting, _game.Flow.State, "fourteen are not enough");
+            Kill(_game.Squad.Ninjas[14]);
+            yield return StandOn(_game.Plan.Exit);
+            Assert.AreEqual(MissionState.Victory, _game.Flow.State);
+            yield return new WaitForSecondsRealtime(0.4f);
+            CollectionAssert.Contains(Texts(), "NEXT MISSION");
+            yield return Tap(MenuAction.Skip);
+            yield return null;
+            Assert.AreEqual((GameMode.Playing, 42, true), (_game.Mode, _game.Level, _game.Progress.IsCompleted(41)));
+            Assert.IsEmpty(_game.Progress.skipped);
+
+            _game.PlayLevel(1); // Back to fewer: nothing of the other five may stay behind.
+            yield return null;
+            yield return null;
+            Assert.AreEqual((10, 10), (_game.Squad.Ninjas.Count, Object.FindObjectsByType<Ninja>(FindObjectsSortMode.None).Length));
+        }
+
+        [UnityTest]
+        public IEnumerator MissionsPage_ShowsOnlyTheNewest_AndOneThatIsStillLocked()
+        {
+            _game.ShowMenu();
+            foreach ((int unlocked, int first, int last) in new[] { (1, 1, 2), (6, 1, 7), (57, 49, 58) })
+            {
+                _game.Progress.unlocked = unlocked;
+                yield return Tap(MenuAction.Levels);
+                MenuButton[] cards = _menus.GetComponentsInChildren<MenuButton>().Where(b => b.Action == MenuAction.Level).OrderBy(b => b.Level).ToArray();
+                CollectionAssert.AreEqual(Enumerable.Range(first, last - first + 1), cards.Select(b => b.Level));
+                CollectionAssert.AreEqual(cards.Select(b => b.Level.ToString()), cards.Select(b => b.Label.text));
+                Assert.IsTrue(cards.All(b => b.Button.interactable == b.Level <= unlocked), "only the last one is locked");
+                Assert.AreEqual(LevelRules.For(last).Ninjas + " NINJAS", cards[cards.Length - 1].Note.text);
+                yield return Tap(MenuAction.Back);
+            }
+            yield return Tap(MenuAction.Levels);
+            yield return Tap(MenuAction.Level, 50);
+            yield return Tap(MenuAction.Confirm); // Mission 1 is still in progress.
+            yield return null;
+            Assert.AreEqual((GameMode.Playing, 50), (_game.Mode, _game.Level));
+        }
+
+        [UnityTest]
         public IEnumerator EveryWeapon_FiresAndHurts()
         {
             var input = _player.GetComponent<PlayerInputState>();
             var touch = Object.FindAnyObjectByType<TouchControls>();
-            foreach (WeaponKind kind in new[] { WeaponKind.Pistol, WeaponKind.Uzi, WeaponKind.AssaultRifle, WeaponKind.Shotgun, WeaponKind.Sniper })
+            foreach (WeaponKind kind in new[] { WeaponKind.Pistol, WeaponKind.Blaster })
             {
                 _game.PlayLevel(1);
                 touch.enabled = false;

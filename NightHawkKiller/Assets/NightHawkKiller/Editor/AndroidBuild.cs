@@ -11,12 +11,12 @@ namespace NightHawkKiller.Editor
     /// <summary>Applies the project's Android settings and produces repeatable builds.</summary>
     public static class AndroidBuild
     {
-        public const string Version = "4.0.0";
+        public const string Version = "4.1.0";
         /// <summary>A working name. The final one is not chosen yet.</summary>
         public const string Product = "Color Pop Ninjas";
         public const string Developer = "Vamsi Anil Modali";
         public const string Contact = "mvamsianil@gmail.com";
-        private const int VersionCode = 40000;
+        private const int VersionCode = 40100;
         private const string PackageId = "com.colorpopninjas.game";
         private const string DefaultOutput = "Builds/ColorPopNinjas-dev.apk";
         private const int MinApi = 26;

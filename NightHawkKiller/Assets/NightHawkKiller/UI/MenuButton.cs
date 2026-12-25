@@ -22,13 +22,16 @@ namespace NightHawkKiller.UI
         [SerializeField] private Text label;
         [SerializeField] private Image face;
         [SerializeField] private Image mark;
+        [SerializeField] private Text note;
 
         public MenuAction Action => action;
-        public int Level => level;
+        public int Level { get => level; set => level = value; }
         public Text Label => label;
         public Image Face => face;
         /// <summary>A small picture on the button. Empty on most.</summary>
         public Image Mark => mark;
+        /// <summary>A second, smaller line of words. Empty on most.</summary>
+        public Text Note => note;
         public Button Button => GetComponent<Button>();
 
         private void OnDisable() => transform.localScale = Vector3.one;

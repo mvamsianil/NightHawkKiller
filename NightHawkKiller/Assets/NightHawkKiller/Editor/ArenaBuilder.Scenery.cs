@@ -41,7 +41,7 @@ namespace NightHawkKiller.Editor
 
         private static Object[] BuildScenery()
         {
-            Material hedge = Pattern("Hedge", 0.6f);
+            Material hedge = Hedge();
             Object garden = Place(Theme.Garden, "Sunny garden", p =>
             {
                 p("wall", hedge);
@@ -53,6 +53,10 @@ namespace NightHawkKiller.Editor
                 p("leafyWalls", true);
                 p("hedge", hedge);
                 p("sprigs", Flowers());
+                p("lawn", Pattern("Grass", 0.5f, true, "Bed"));
+                p("edging", Pattern("Edging", 1f));
+                p("tree", Tree());
+                p("smallTree", SmallTree());
                 Lighting(p, new Color(1f, 0.97f, 0.88f), 1f, SunAngles, Color.white, Color.white, Color.white, new Color(0.75f, 0.92f, 1f), 0f);
                 p("skybox", Sky("SunnySky", 0f));
                 Lamps(p, Color.white, 0f, 1f);
@@ -102,7 +106,7 @@ namespace NightHawkKiller.Editor
         {
             string path = $"{Root}/Art/Kids/{name}.png";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter ?? throw new Exception("Missing picture " + name);
-            bool repeats = name == "Hedge" || name == "Path" || name == "Grass", cutout = name == "Faces" || name == "Flowers" || name == "Heart";
+            bool repeats = name == "Hedge" || name == "Path" || name == "Grass" || name == "Edging", cutout = name == "Faces" || name == "Flowers" || name == "Heart";
             importer.textureType = TextureImporterType.Default;
             // The sky must join up at its sides.
             importer.wrapModeU = repeats || name == "Sky" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
@@ -118,26 +122,31 @@ namespace NightHawkKiller.Editor
         }
 
         /// <summary>A surface that repeats, measured in tiles per metre.</summary>
-        private static Material Pattern(string name, float tilesPerMetre)
+        private static Material Pattern(string name, float tilesPerMetre, bool foot = false, string called = null)
         {
             Texture2D picture = KidsArt(name);
-            return Toon("Pattern" + name, m =>
+            return Toon("Pattern" + (called ?? name), m =>
             {
                 m.SetTexture("_BaseMap", picture);
                 m.SetTextureScale("_BaseMap", Vector2.one * tilesPerMetre);
                 m.SetFloat("_VertexColor", 0f);
+                m.SetFloat("_Foot", foot ? 1f : 0f);
                 Natural(m);
             });
         }
 
-        private static Material Flowers()
+        /// <summary>Darker near the ground, where little light gets in between the leaves.</summary>
+        private static Material Hedge() => Pattern("Hedge", 0.6f, true);
+
+        private static Material Flowers(bool foot = true)
         {
             Texture2D sheet = KidsArt("Flowers");
-            return Toon("Flowers", m =>
+            return Toon(foot ? "Flowers" : "Meadow", m =>
             {
                 m.SetTexture("_BaseMap", sheet);
                 m.SetFloat("_VertexColor", 0f);
                 Natural(m);
+                m.SetFloat("_Foot", foot ? 1f : 0f);
                 m.EnableKeyword("_ALPHATEST_ON");
                 m.SetFloat("_Cutoff", 0.45f);
                 m.SetFloat("_Cull", (float)CullMode.Off);
@@ -166,40 +175,24 @@ namespace NightHawkKiller.Editor
             .Block(pot, new Vector3(0f, 0.3f, 0f), new Vector3(1.08f, 0.62f, 1.08f), 0.05f).Block(rim, new Vector3(0f, 0.6f, 0f), new Vector3(1.2f, 0.13f, 1.2f), 0.035f)
             .Block(Rgb(96, 70, 50), new Vector3(0f, 0.63f, 0f), new Vector3(1.02f, 0.1f, 1.02f), 0.02f).Ball(LeafDark, new Vector3(0f, 0.8f, 0f), new Vector3(0.36f, 0.32f, 0.36f)));
 
-        /// <summary>A flower head that looks along the z axis of its turn.</summary>
-        private static void Blossom(ToyMesh m, Vector3 at, Quaternion turn, float size, Color petals)
+        /// <summary>Small things that lie at the foot of a hedge, out of the way.</summary>
+        private static Object[] Ornaments() => new Object[]
         {
-            for (int k = 0; k < 5; k++)
-                m.Ball(petals, at + turn * Quaternion.Euler(0f, 0f, k * 72f) * new Vector3(0f, size * 0.72f, 0f), new Vector3(size * 0.5f, size * 0.62f, size * 0.24f), turn * Quaternion.Euler(0f, 0f, k * 72f));
-            m.Ball(petals == Sunny ? Tangerine : Sunny, at + turn * Vector3.forward * (size * 0.1f), new Vector3(size * 0.42f, size * 0.42f, size * 0.32f), turn);
+            Prop("Stones", new ToyMesh().Ball(Rgb(164, 162, 156), new Vector3(0f, 0.05f, 0f), new Vector3(0.15f, 0.1f, 0.12f)).Ball(Rgb(186, 182, 172), new Vector3(0.17f, 0.03f, 0.04f), new Vector3(0.09f, 0.06f, 0.07f)).Ball(Rgb(150, 148, 144), new Vector3(-0.15f, 0.025f, 0.03f), new Vector3(0.07f, 0.05f, 0.06f)))
+        };
+
+        private static readonly Color Bark = Rgb(116, 88, 66);
+
+        /// <summary>The wood of a tree. It stands behind the hedges, so it needs little detail.</summary>
+        private static Mesh Tree()
+        {
+            var m = new ToyMesh(0.1f).Limb(Bark, Vector3.zero, new Vector3(0f, 3.6f, 0f), 0.2f, 0.12f);
+            foreach (Vector4 ball in Greenery.Crown) m.Limb(Bark, new Vector3(0f, 2.6f, 0f), ball, 0.09f, 0.05f);
+            return Prop("Tree", m);
         }
 
-        /// <summary>Small things that stand at the foot of a hedge, out of the way.</summary>
-        private static Object[] Ornaments()
-        {
-            Mesh Tall(string name, Color petals, float height, float size)
-            {
-                var m = new ToyMesh();
-                for (int i = 0; i < 4; i++) // A small clump, no two of the same height.
-                {
-                    Vector3 foot = Quaternion.Euler(0f, i * 100f, 0f) * new Vector3(0f, 0f, 0.05f * i), head = foot * 1.7f + new Vector3(0f, height * (1f - 0.13f * i), 0f);
-                    m.Limb(LeafDark, foot, head, 0.007f).Ball(Leaf, Vector3.Lerp(foot, head, 0.35f) + Vector3.right * 0.035f, new Vector3(0.05f, 0.008f, 0.016f), Quaternion.Euler(0f, i * 80f, 32f));
-                    Blossom(m, head + Vector3.forward * 0.01f, Quaternion.Euler(-28f, i * 25f - 35f, 0f), size, petals);
-                }
-                return Prop(name, m);
-            }
-            var stones = new ToyMesh().Ball(Rgb(164, 162, 156), new Vector3(0f, 0.06f, 0f), new Vector3(0.17f, 0.1f, 0.13f)).Ball(Rgb(186, 182, 172), new Vector3(0.18f, 0.035f, 0.05f), new Vector3(0.1f, 0.06f, 0.08f)).Ball(Rgb(150, 148, 144), new Vector3(-0.16f, 0.03f, 0.04f), new Vector3(0.08f, 0.05f, 0.07f));
-            var tuft = new ToyMesh();
-            for (int i = 0; i < 11; i++) // Grass.
-            {
-                Vector3 way = Quaternion.Euler(0f, i * 137f, 0f) * Vector3.forward;
-                tuft.Limb(i % 2 == 0 ? Leaf : LeafLight, way * 0.03f, way * (0.08f + 0.012f * i) + Vector3.up * (0.34f - 0.014f * i), 0.011f, 0.003f);
-            }
-            return new Object[]
-            {
-                Tall("FlowerPink", Rgb(240, 130, 168), 0.42f, 0.055f), Prop("Tuft", tuft), Tall("FlowerSunny", Rgb(250, 204, 74), 0.34f, 0.05f), Tall("FlowerWhite", Rgb(250, 248, 240), 0.3f, 0.05f), Prop("Stones", stones), Tall("FlowerLilac", Rgb(172, 142, 226), 0.46f, 0.055f)
-            };
-        }
+        /// <summary>The stem and the inside of a small tree that stands in a pot.</summary>
+        private static Mesh SmallTree() => Prop("SmallTree", new ToyMesh(0.4f).Limb(Bark, new Vector3(0f, 0.7f, 0f), new Vector3(0.02f, 2.2f, 0f), 0.045f, 0.035f).Ball(LeafDark, new Vector3(0f, 2.4f, 0f), 0.36f));
 
         /// <summary>A clipped ball of leaves on top of a hedge.</summary>
         private static Mesh Bush(string name, float height) => Prop(name, new ToyMesh().Ball(LeafDark, new Vector3(0f, 0.02f, 0f), new Vector3(0.3f, 0.12f, 0.3f)).Ball(LeafDark, new Vector3(0f, 0.3f * height, 0f), new Vector3(0.3f, 0.3f * height, 0.3f)));

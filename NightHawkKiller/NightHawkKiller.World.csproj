@@ -55,6 +55,7 @@
     <Compile Include="Assets\NightHawkKiller\World\LanternLights.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MazeGame.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MazeExit.cs" />
+    <Compile Include="Assets\NightHawkKiller\World\Greenery.cs" />
     <Compile Include="Assets\NightHawkKiller\World\BuiltMaze.cs" />
     <Compile Include="Assets\NightHawkKiller\World\Ninja.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MenuStage.cs" />

@@ -16,8 +16,6 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private int balls = 60;
         [Tooltip("Color balls for this toy in every bucket")]
         [SerializeField] private int bucket = 15;
-        [Tooltip("Above 1 for a shotgun. Damage is per pellet.")]
-        [SerializeField] private int pellets = 1;
         [Tooltip("How far it is heard, in metres of corridor")]
         [SerializeField] private float noise = 8f;
         [Tooltip("One ball is enough for a ninja that has not noticed anything")]
@@ -32,7 +30,6 @@ namespace NightHawkKiller.Gameplay
         public string DisplayName => displayName;
         public int Balls => balls;
         public int Bucket => bucket;
-        public int Pellets => pellets;
         public float Noise => noise;
         public bool Sneaky => sneaky;
         public float Spread => spread;

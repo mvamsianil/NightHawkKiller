@@ -6,13 +6,14 @@ using UnityEngine;
 
 namespace NightHawkKiller.World
 {
-    /// <summary>Runs all ten ninjas: what they can know about the player, noise, and the pressure of the final hunt.</summary>
+    /// <summary>Runs all the ninjas: what they can know about the player, noise, and the pressure of the final hunt.</summary>
     [DefaultExecutionOrder(5)]
     public sealed class NinjaSquad : MonoBehaviour
     {
         private const float QuietLimit = 90f;
 
-        [SerializeField] private Ninja[] ninjas;
+        [Tooltip("As many as the hardest mission has")]
+        [SerializeField] private Ninja[] pool;
         [Tooltip("Scout, Ambush, Hunter, Elite")]
         [SerializeField] private Mesh[] bodies;
         [SerializeField] private PlayerController player;
@@ -23,6 +24,7 @@ namespace NightHawkKiller.World
         [SerializeField] private ParticleSystem puff;
         [SerializeField] private NinjaSounds sounds;
 
+        private Ninja[] _ninjas = Array.Empty<Ninja>();
         private SquadBoard _board;
         private int[] _fromPlayer, _queue;
         private bool[] _lit;
@@ -32,7 +34,8 @@ namespace NightHawkKiller.World
         private float _huntIn;
         private float _cueIn;
 
-        public IReadOnlyList<Ninja> Ninjas => ninjas;
+        /// <summary>Only those that take part in this mission.</summary>
+        public IReadOnlyList<Ninja> Ninjas => _ninjas;
         public BuiltMaze Maze { get; private set; }
         public int PlayerCell { get; private set; } = -1;
         public Vector3 PlayerFeet => player.transform.position;
@@ -48,7 +51,7 @@ namespace NightHawkKiller.World
         private void Awake()
         {
             sounds.Use();
-            foreach (Ninja ninja in ninjas)
+            foreach (Ninja ninja in pool)
             {
                 ninja.Defeated += n => { _quiet = 0f; Defeated?.Invoke(n); };
                 ninja.Removed += n =>
@@ -64,9 +67,11 @@ namespace NightHawkKiller.World
         public void Deploy(MissionPlan plan, BuiltMaze maze, MissionFlow flow, bool shadesHide)
         {
             _shadesHide = shadesHide;
-            if (ninjas.Length != plan.Spawns.Count) throw new InvalidOperationException("Ninja count does not match the plan.");
+            foreach (Ninja ninja in pool) ninja.Disappear();
+            _ninjas = new Ninja[plan.Spawns.Count];
+            Array.Copy(pool, _ninjas, _ninjas.Length);
             Maze = maze;
-            _board = new SquadBoard(plan.Maze, DifficultyRules.For(plan.Difficulty));
+            _board = new SquadBoard(plan.Maze, plan.Rules);
             _fromPlayer = new int[plan.Maze.Count];
             _queue = new int[plan.Maze.Count];
             _lit = new bool[plan.Maze.Count];
@@ -80,14 +85,15 @@ namespace NightHawkKiller.World
             _quiet = _huntIn = 0f;
             _cueIn = 20f;
             balls.Clear();
-            for (int i = 0; i < ninjas.Length; i++)
+            balls.Speed = plan.Rules.BallSpeed;
+            for (int i = 0; i < _ninjas.Length; i++)
             {
                 NinjaStats stats = NinjaStats.For(plan.Kinds[i]);
                 var brain = new NinjaBrain(stats, _board, plan.Spawns[i], plan.PatrolEnds[i], Rng.Stream(plan.Seed, 1000u + (uint)i));
-                ninjas[i].Appear(i, this, brain, Post(plan, i), bodies[(int)stats.Kind]);
+                _ninjas[i].Appear(i, this, brain, Post(plan, i), bodies[(int)stats.Kind]);
                 if (!flow.IsDefeated(i)) continue;
                 brain.Defeat();
-                ninjas[i].Disappear();
+                _ninjas[i].Disappear();
             }
         }
 
@@ -135,7 +141,7 @@ namespace NightHawkKiller.World
         private void Noise(float radius)
         {
             if (Maze == null || PlayerCell < 0) return;
-            foreach (Ninja ninja in ninjas)
+            foreach (Ninja ninja in _ninjas)
                 if (ninja.IsAlive && StepsFromPlayer(Maze.CellAt(ninja.transform.position)) * BuiltMaze.CellSize <= radius)
                     ninja.Brain.Hear(PlayerCell);
         }
@@ -147,7 +153,7 @@ namespace NightHawkKiller.World
             int alive = 0;
             Ninja nearest = null;
             bool contact = false;
-            foreach (Ninja ninja in ninjas)
+            foreach (Ninja ninja in _ninjas)
             {
                 if (!ninja.IsAlive) continue;
                 alive++;
@@ -183,14 +189,14 @@ namespace NightHawkKiller.World
         {
             Maze = null;
             balls.Clear();
-            foreach (Ninja ninja in ninjas) ninja.Disappear();
+            foreach (Ninja ninja in _ninjas) ninja.Disappear();
         }
 
         /// <summary>After a respawn nobody knows where the player is.</summary>
         public void LoseTrack()
         {
             balls.Clear();
-            foreach (Ninja ninja in ninjas) if (ninja.IsAlive) ninja.Brain.LoseTrack();
+            foreach (Ninja ninja in _ninjas) if (ninja.IsAlive) ninja.Brain.LoseTrack();
         }
 
         // Services for the ninjas
@@ -199,7 +205,7 @@ namespace NightHawkKiller.World
         public bool IsBlockedByFriend(Ninja ninja, Vector3 target)
         {
             Vector3 ahead = (target - ninja.transform.position).normalized;
-            foreach (Ninja other in ninjas)
+            foreach (Ninja other in _ninjas)
             {
                 if (other.Id >= ninja.Id || !other.IsAlive) continue;
                 Vector3 to = other.transform.position - ninja.transform.position;

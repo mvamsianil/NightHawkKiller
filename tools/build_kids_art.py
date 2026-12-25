@@ -216,13 +216,32 @@ def grass():
     write(Image.fromarray((low + (high - low) * t).astype(np.uint8)), "Grass")
 
 
+def edging():
+    """A row of stones around a flower bed, one metre long: their fronts below, their tops above."""
+    ss, w, h = 2, 1024, 256
+    rng = np.random.default_rng(12)
+    grain = natural("Gravel_Color.jpg").astype(float).mean(axis=2)
+    grain = (grain - gaussian_filter(grain, 30, mode="wrap"))[:h, :w] / 160
+    image = Image.new("RGB", (w * ss, h * ss), (92, 88, 74))
+    draw = ImageDraw.Draw(image)
+    ends = [0, 0.19, 0.42, 0.6, 0.81, 1]
+    for a, b in zip(ends, ends[1:]):
+        tone = mix((206, 194, 170), (178, 172, 160), rng.random())
+        box = [(a * w + 5) * ss, 5 * ss, (b * w - 5) * ss, (h - 1) * ss]
+        draw.rounded_rectangle(box, 22 * ss, fill=mix(tone, (120, 112, 100), 0.35))
+        draw.rounded_rectangle([box[0] + 9 * ss, box[1] + 9 * ss, box[2] - 9 * ss, 0.585 * h * ss], 16 * ss, fill=tone)  # The top gets more light.
+    pixels = np.asarray(image.resize((w, h), Image.LANCZOS), float) * (1 + grain[..., None])
+    write(Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8)), "Edging")
+
+
 # Tufts that stand out of the hedge: leaves above, in flower below
 
 def flowers():
     sheet = Image.open(ART / "Textures/Sprigs_Color.png").convert("RGBA")
     cell = 512
     parts = [sheet.crop((x * cell, y * cell, (x + 1) * cell, (y + 1) * cell)) for y in range(2) for x in range(2)]
-    out = Image.new("RGBA", (cell * 4, cell * 2))
+    out = Image.new("RGBA", (cell * 4, cell * 4))
+    done = []
     flip = Image.Transpose.FLIP_LEFT_RIGHT
     plan = [(0, None, False), (1, None, False), (0, None, True), (1, None, True), (2, (250, 142, 176), False), (3, (255, 252, 244), False), (2, (255, 214, 92), True), (3, (190, 160, 244), True)]
     for index, (source, petals, mirrored) in enumerate(plan):
@@ -237,8 +256,70 @@ def flowers():
             tone = np.array(petals, float) * (0.45 + 0.55 * np.clip(strength, 0, 1))[..., None]
             leaf = np.where(bloom[..., None], tone, leaf)
         picture = Image.fromarray(np.dstack([np.clip(leaf, 0, 255), alpha]).astype(np.uint8), "RGBA")
+        done.append(picture)
         out.paste(picture, (index % 4 * cell, index // 4 * cell))
+    # Below: grass and meadow flowers that stand on the ground, then foliage of trees and climbing roses.
+    for x, bloom in enumerate((None, (255, 255, 250), (236, 92, 96), (150, 126, 232))):
+        out.paste(tussock(cell, 60 + x, bloom), (x * cell, 2 * cell))
+    for x, blooms in enumerate((None, None, done[4], done[5])):
+        out.paste(foliage(cell, 70 + x, done[:4], blooms), (x * cell, 3 * cell))
     write(out, "Flowers")
+
+
+def tussock(size, seed, bloom):
+    """Grass that grows from the lower edge, with small flowers between the blades."""
+    rng, ss = np.random.default_rng(seed), 2
+    n = size * ss
+    image = Image.new("RGBA", (n, n), (96, 140, 58, 0))
+    draw = ImageDraw.Draw(image)
+    low, high = (70, 112, 40), [(126, 172, 70), (150, 192, 86), (106, 154, 58)]
+    count = 110
+    for k in range(count):
+        depth = k / count  # The first ones stand at the back and are darker.
+        middle = rng.normal(0, 0.16)
+        foot, tall = 0.5 + np.clip(middle, -0.36, 0.36), rng.uniform(0.42, 0.95) * (1 - 1.1 * abs(middle))
+        lean, wide, tip = middle * 0.55 + rng.normal(0, 0.09), rng.uniform(0.006, 0.0125), high[rng.integers(3)]
+        tip = mix(low, tip, 0.45 + 0.55 * depth)
+        steps = 14
+        for i in range(steps):
+            a, b = i / steps, (i + 1) / steps
+            def at(t):
+                return (foot + lean * t * t) * n, n * (1 - tall * t * (1 - 0.12 * abs(lean) * t))
+            (xa, ya), (xb, yb), wa, wb = at(a), at(b), wide * n * (1 - a ** 2), wide * n * (1 - b ** 2)
+            draw.polygon([(xa - wa, ya + 1), (xa + wa, ya + 1), (xb + wb, yb), (xb - wb, yb)], fill=mix(mix(low, (40, 66, 28), 0.4), tip, 0.15 + 0.85 * b) + (255,))
+    if bloom:
+        for k in range(9):
+            x, y, r = n * (0.5 + rng.uniform(-0.3, 0.3)), n * rng.uniform(0.22, 0.6), n * rng.uniform(0.026, 0.038)
+            draw.line([(x, y), (x + (0.5 * n - x) * 0.3, n)], fill=(92, 134, 54, 255), width=int(n * 0.006))
+            turn, flat = rng.uniform(0, 6.28), rng.uniform(0.6, 0.95)
+            petals = 10 if bloom[0] > 250 else 5
+            for q in range(petals):
+                a = turn + q * 2 * math.pi / petals
+                px, py, w = x + math.cos(a) * r, y + math.sin(a) * r * flat, r * (0.42 if petals == 10 else 0.72)
+                draw.ellipse([px - w, py - w * flat, px + w, py + w * flat], fill=mix(bloom, (120, 90, 120), 0.12 * (q % 2)) + (255,))
+            draw.ellipse([x - r * 0.42, y - r * 0.36, x + r * 0.42, y + r * 0.36], fill=(248, 200, 62, 255) if petals == 10 else mix(bloom, (50, 30, 50), 0.6) + (255,))
+    out = image.resize((size, size), Image.LANCZOS)
+    out.paste((96, 140, 58, 0), (0, 0, size, 6))
+    return out
+
+
+def foliage(size, seed, sprigs, blooms):
+    """Many small sprigs in a loose round clump, dark at the back and sunny in front."""
+    rng = np.random.default_rng(seed)
+    out = Image.new("RGBA", (size, size), (84, 128, 48, 0))
+    count = 70
+    for k in range(count + (16 if blooms else 0)):
+        flower = k >= count
+        part = blooms if flower else sprigs[rng.integers(len(sprigs))]
+        small = int(size * (rng.uniform(0.2, 0.3) if flower else rng.uniform(0.24, 0.36)))
+        part = part.resize((small, small), Image.LANCZOS).rotate(rng.uniform(0, 360), Image.Resampling.BICUBIC)
+        a, r = rng.uniform(0, 2 * math.pi), size * (0.33 if not flower else 0.27) * math.sqrt(rng.random())
+        x, y = size / 2 + math.cos(a) * r, size / 2 + math.sin(a) * r
+        pixels = np.asarray(part, float).copy()
+        light = 1.0 if flower else (0.5 + 0.5 * k / count) * (1.1 - 0.25 * y / size)
+        pixels[..., :3] = np.clip(pixels[..., :3] * light, 0, 255)
+        out.alpha_composite(Image.fromarray(pixels.astype(np.uint8), "RGBA"), (int(np.clip(x - small / 2, 4, size - small - 4)), int(np.clip(y - small / 2, 4, size - small - 4))))
+    return out
 
 
 # Paint
@@ -379,7 +460,7 @@ def heart():
 
 
 if __name__ == "__main__":
-    every = {f.__name__: f for f in (faces, sky, hedge, path, grass, flowers, splats, menu_shapes, icon, heart)}
+    every = {f.__name__: f for f in (faces, sky, hedge, path, grass, edging, flowers, splats, menu_shapes, icon, heart)}
     for name in sys.argv[1:] or every:
         every[name]()
         print("drew", name)

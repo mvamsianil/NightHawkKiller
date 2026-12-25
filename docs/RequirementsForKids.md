@@ -25,10 +25,10 @@ Everything below this point is **suggested**, until you approve it.
 ## 2. What stays
 
 - Maze engine, map, and the rule that every maze can be finished.
-- Exactly ten ninjas. A tagged ninja leaves for good, and the exit opens after the tenth.
+- A fixed number of ninjas in each mission, from 10 to 15 (4.1.0). A tagged ninja leaves for good, and the exit opens after the last one.
 - Ninjas that patrol, hide, listen and search. They never see through walls.
 - Joystick on the left, looking around on the right.
-- Resume, saved progress, 40 missions, Settings with two panes, vibration.
+- Resume, saved progress, missions without an end (4.1.0), Settings with two panes, vibration.
 - Fully offline, with no accounts and no data collected.
 
 ## 3. No violence
@@ -37,11 +37,11 @@ Everything below this point is **suggested**, until you approve it.
 |---|---|---|
 | K1 | The name NightHawkKiller | A new, friendly name (section 12) |
 | K2 | Ninjas are killed | A tagged ninja is covered in bright paint, giggles, waves and vanishes in a puff of coloured smoke |
-| K3 | Real guns: Beretta M9, Uzi, AK-47, shotgun, sniper rifle | Bright toys that cannot be mistaken for real guns (section 4) |
+| K3 | Real guns: Beretta M9, Uzi, AK-47, shotgun, sniper rifle | Two colourful toys (section 4) |
 | K4 | Bearded men with knives | Cartoon ninjas (section 7). No knives or swords |
 | K5 | Ninjas attack with knives | They throw colour pop balls that are slow enough to dodge |
 | K6 | Health | **Decided 2026-12-25:** an "All clean" bar. It starts full and goes down with every colour ball that hits the player. It never fills up again by itself; only a towel cleans the player |
-| K7 | Three lives, then Game Over | **Decided 2026-12-25:** one life for the whole maze. A player covered in paint starts the mission again from the beginning, with all ten ninjas. There is no limit on how often |
+| K7 | Three lives, then Game Over | **Decided 2026-12-25:** one life for the whole maze. A player covered in paint starts the mission again from the beginning, with all its ninjas. There is no limit on how often |
 | K8 | "Eliminated", "Silent kill", "Lives left" | "Ninjas tagged 4/10", "Sneaky pop!", no lives |
 | K9 | Gunshots | Soft "poof" shots, pops, splats and giggles |
 | K10 | Red flash when hurt | A splat of colour at the edge of the screen, which fades quickly |
@@ -53,15 +53,15 @@ No blood, no bodies, no screams, no skulls and no real weapons, anywhere in the 
 | No. | Toy | Replaces | What it does |
 |---|---|---|---|
 | K11 | Pop pistol | Beretta M9 | The starting toy. One ball at a time, steady and easy |
-| K12 | Bubble popper | Uzi | Many small balls quickly, short distance |
-| K13 | Rainbow burst | Shotgun | A handful of balls in different colours, close up |
-| K14 | Color blaster | AK-47 | Bigger balls, longer distance |
-| K15 | Mega pop launcher | Sniper rifle | One big ball with a huge splat, far away |
+| K12 | Bubble popper | Uzi | Removed in 4.1.0 |
+| K13 | Rainbow burst | Shotgun | Removed in 4.1.0 |
+| K14 | Color blaster | AK-47 | Pops balls quickly and reaches further. One lies in every maze |
+| K15 | Mega pop launcher | Sniper rifle | Removed in 4.1.0 |
 
 - **K16:** **Decided 2026-12-25:** every toy has one count of colour balls, for example 60. There is nothing to refill and no Refill button. Buckets in the maze add more.
-- **K17:** a player can never run out of colour balls completely: when every toy is empty, the pop pistol gets 24.
-- **K18:** medical kits become towels that wipe the paint off at once. There are two in every maze.
-- **K47:** the toys have round shapes, thick barrels and at least two bright colours, such as yellow, pink, turquoise and orange. No black or grey metal, and no shape or name of a real gun.
+- **K17:** a player can never run out of colour balls completely: when every toy is empty, the pop pistol gets a few more. 24 in the first missions, 8 in the hardest.
+- **K18:** medical kits become towels that wipe the paint off at once. **Decided 2026-12-25 (4.1.0):** two in missions 1 to 5, one in missions 6 to 24, and none after that.
+- **K47:** **Decided 2026-12-25 (4.1.0):** only two toys, a pistol and one shaped like an AK-47, both in strong colours and with a more grown-up cartoon look. They are blue, orange and turquoise with an orange mouth and a window that shows the next ball. No black or grey metal, and no name of a real gun.
 - **K48:** colour balls are round and easy to see in flight. They burst on walls, floors and ninjas and leave a spatter in the ball's colour that looks like real, wet paint.
 - **K49:** splats on walls stay for a while, so the maze gets more colourful during play. The oldest fade first, which keeps the game fast on small phones.
 - **K50:** every shot uses the next colour of the rainbow.
@@ -80,12 +80,23 @@ No blood, no bodies, no screams, no skulls and no real weapons, anywhere in the 
 
 | No. | Today | Kid-friendly version |
 |---|---|---|
-| K24 | Mazes from 10×10 to 16×16 | Start at about 8×8 and grow slowly to 12×12. This needs new, smaller mazes |
+| K24 | Mazes from 10×10 to 16×16 | **Decided 2026-12-25 (4.1.0):** mazes grow from mission to mission, and there is always a next one |
 | K25 | 5 to 9 minutes for a mission | 3 to 5 minutes |
-| K26 | Up to three ninjas attack together | One at a time, two in the last missions |
+| K26 | Up to three ninjas attack together | **Decided 2026-12-25 (4.1.0):** one at a time in missions 1 to 3, two up to mission 11, three up to mission 23, then four |
 | K27 | The last ninjas are hard to find | An arrow points to the nearest ninja when three or fewer are left, or after 45 seconds without finding one |
-| K28 | Easy, Normal, Hard, Expert | Easy, Medium and Tricky |
+| K28 | Easy, Normal, Hard, Expert | **Decided 2026-12-25 (4.1.0):** every mission is a little harder than the one before, up to mission 30 (table below) |
 | K29 | Accuracy and damage on the results screen | One to three stars. A player covered in paint sees a friendly "Splat!" with "Try again", never the word "failed" |
+
+How the missions get harder (4.1.0):
+
+| Mission | 1 | 5 | 10 | 20 | 30 and later |
+|---|---|---|---|---|---|
+| Ninjas | 10 | 11 | 12 | 15 | 15 |
+| Buckets of balls | 8 | 7 | 6 | 3 | 2 |
+| Towels | 2 | 2 | 1 | 1 | 0 |
+| Ninjas that attack together | 1 | 2 | 2 | 3 | 4 |
+
+Ninjas also notice the player sooner, throw faster and call more friends. The Missions page shows only the newest missions and the next one, never the whole list.
 
 ## 7. Cartoon look
 
@@ -159,7 +170,7 @@ These come from a short search on 2026-12-25. Check them again before release, a
 |---|---|---|
 | 1. Look and feel | One sunny garden maze with the pop pistol, colour pop balls and splats, cartoon ninjas, a bright, natural garden and sky, and new sounds, as a separate app on your phone | You like how the ninjas, the garden and the paint look and feel |
 | 2. Easy to play | Fewer buttons, "All clean" bar and one life (done 2026-12-25), hint arrow, smaller mazes, first mission that teaches | A child can finish the first mission without help |
-| 3. The whole game | All toys, five places, 40 missions, stars and stickers, new menus, music | All 40 missions can be finished, checked by automated tests |
+| 3. The whole game | Five places, stars and stickers, new menus, music | The missions can be finished, checked by automated tests |
 | 4. Ready for the store | For parents page, privacy page, icon, store pictures, age rating | The Google Play checks are passed |
 
 **Main risks**

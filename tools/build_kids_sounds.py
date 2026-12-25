@@ -108,10 +108,7 @@ def boing(low, high, seconds):
 def main():
     for i, pitch in enumerate((420, 480)):
         save(f"PopPistol{i + 1}", poof(pitch))
-        save(f"PopBubble{i + 1}", poof(pitch * 1.5, 0.13), 0.65)
         save(f"PopBlaster{i + 1}", poof(pitch * 1.2, 0.15), 0.7)
-        save(f"PopBurst{i + 1}", place([(k * 0.022, poof(pitch * (0.7 + 0.17 * k))) for k in range(5)], 0.34))
-        save(f"PopMega{i + 1}", place([(0, poof(pitch * 0.42, 0.4) * 1.3), (0.03, boing(180, 420, 0.35) * 0.4)], 0.45))
     for i, pitch in enumerate((300, 360, 260)):
         save(f"Splat{i + 1}", splat(pitch), 0.75)
     save("SplatOnMe", place([(0, splat(210)), (0.09, splat(330) * 0.6)], 0.42))

@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace NightHawkKiller.Tests
 {
-    /// <summary>Plays whole hunts on the grid: ten thinking ninjas against a wandering player.</summary>
+    /// <summary>Plays whole hunts on the grid: thinking ninjas against a wandering player.</summary>
     public class NinjaTests
     {
         private const float Step = 0.05f;
@@ -22,13 +22,14 @@ namespace NightHawkKiller.Tests
 
             public Hunt(Difficulty difficulty, uint seed)
             {
-                int size = MissionPlanner.SizeFor(difficulty);
+                LevelRules rules = LevelRules.For(LevelRules.FirstOf(difficulty));
+                int size = rules.Size;
                 var entry = new LayoutEntry(1, (MazeFamily)(seed % 8), size, seed, 0, 0);
                 // Not every seed makes an acceptable layout. The library only holds ones that do, and so must this.
                 for (uint next = seed; MissionValidator.CheckLayout(entry.Generate()) != null;)
                     entry = new LayoutEntry(1, entry.Family, size, next += 100, 0, 0);
-                Plan = MissionPlanner.Create(entry, difficulty, seed);
-                Board = new SquadBoard(Plan.Maze, DifficultyRules.For(difficulty));
+                Plan = MissionPlanner.Create(entry, rules, seed);
+                Board = new SquadBoard(Plan.Maze, rules);
                 for (int i = 0; i < Plan.Spawns.Count; i++)
                     Ninjas.Add(new NinjaBrain(NinjaStats.For(Plan.Kinds[i]), Board, Plan.Spawns[i], Plan.PatrolEnds[i], new Rng(seed + (uint)i)));
                 Player = Plan.Entrance;

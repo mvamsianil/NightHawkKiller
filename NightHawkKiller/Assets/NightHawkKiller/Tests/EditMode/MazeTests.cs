@@ -14,8 +14,8 @@ namespace NightHawkKiller.Tests
         private static LayoutLibrary Library => _library ??= LayoutLibrary.Parse(
             AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/NightHawkKiller/Data/Layouts.txt").text);
 
-        private static Difficulty DifficultyOf(LayoutEntry entry) =>
-            (Difficulty)(Array.IndexOf(LayoutLibrary.Sizes, entry.Size) + 1);
+        /// <summary>Of the hardest mission in a maze of this size, which has the most ninjas to find room for.</summary>
+        private static LevelRules RulesOf(LayoutEntry entry) => LevelRules.For(new[] { 5, 12, 20, 30 }[Array.IndexOf(LayoutLibrary.Sizes, entry.Size)]);
 
         [Test]
         public void Library_HasOverAHundredValidLayouts_AllDistinct()
@@ -77,7 +77,7 @@ namespace NightHawkKiller.Tests
             for (uint i = 0; i < 10000; i++)
             {
                 LayoutEntry entry = Library.Entries[(int)(i % Library.Entries.Count)];
-                MissionPlan plan = MissionPlanner.Create(entry, DifficultyOf(entry), (uint)Rng.Mix(i));
+                MissionPlan plan = MissionPlanner.Create(entry, RulesOf(entry), (uint)Rng.Mix(i));
                 Assert.IsNull(MissionValidator.Check(plan), plan.Id);
                 Assert.IsTrue(ids.Add(plan.Id));
             }
@@ -88,7 +88,7 @@ namespace NightHawkKiller.Tests
         {
             foreach (LayoutEntry entry in Library.Entries)
             {
-                MissionPlan a = MissionPlanner.Create(entry, DifficultyOf(entry), 77), b = MissionPlanner.Create(entry, DifficultyOf(entry), 77);
+                MissionPlan a = MissionPlanner.Create(entry, RulesOf(entry), 77), b = MissionPlanner.Create(entry, RulesOf(entry), 77);
                 Assert.AreEqual(a.Id, b.Id);
                 Assert.AreEqual(a.Entrance, b.Entrance);
                 Assert.AreEqual(a.Exit, b.Exit);

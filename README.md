@@ -1,10 +1,17 @@
 # Color Pop Ninjas
 
-**Version 4.0.0** · Android · Unity 6.7 (6000.7.1f1) · Developer: Vamsi Anil Modali
+**Version 4.1.0** · Android · Unity 6.7 (6000.7.1f1) · Developer: Vamsi Anil Modali
 
-A kid-friendly paintball game set in mazes, for ages 6 to 12. Ten cheeky cartoon ninjas hide in a sunny garden. Tag them all with color pop balls, then run to the rainbow. Nobody is ever hurt, and no internet is needed.
+A kid-friendly paintball game set in mazes, for ages 6 to 12. Ten to fifteen cheeky cartoon ninjas hide in a sunny garden. Tag them all with color pop balls, then run to the rainbow. Nobody is ever hurt, and no internet is needed.
 
 This is a separate app (`com.colorpopninjas.game`) made from NightHawkKiller, which can stay installed beside it. The name and the app ID are working names. The last NightHawkKiller version, 3.2.1, is on the branch `release/3.2.1`.
+
+## New in 4.1.0
+
+- Every mission is a little harder than the one before. Ninjas grow from 10 to 15, notice you sooner and work together more, while buckets of balls and towels get fewer. It stops getting harder at mission 30, so it can always be won.
+- Missions never run out. The Missions page shows only the newest ones and the next one.
+- Two toys instead of five: the pop pistol and the color blaster, both with a new, more grown-up cartoon look.
+- A richer garden: flower beds with stone edges, climbing roses, and trees behind the hedges.
 
 ## New in 4.0.0
 

@@ -8,9 +8,6 @@ namespace NightHawkKiller.Core
     {
         public int kind;
         public int balls;
-        // Before the toys had a single count. Repair moves these into it.
-        public int magazine;
-        public int reserve;
     }
 
     /// <summary>A mission left in the middle, enough to put everything back.</summary>
@@ -20,15 +17,11 @@ namespace NightHawkKiller.Core
         public int level;
         public List<int> defeated = new List<int>();
         public float health;
-        // The pistol, in saves that carry nothing else.
-        public int magazine;
-        public int reserve;
         public int shotsFired;
         public int shotsHit;
         public float seconds;
         public int cell;
         public float yaw;
-        // Since version 2.
         public List<CarriedWeapon> weapons = new List<CarriedWeapon>();
         public int equipped;
         public int medkits;
@@ -43,7 +36,8 @@ namespace NightHawkKiller.Core
     [Serializable]
     public sealed class GameProgress
     {
-        public const int CurrentVersion = 2;
+        /// <summary>3: endless missions with new mazes, and only two toys.</summary>
+        public const int CurrentVersion = 3;
 
         public int version = CurrentVersion;
         public int currentLevel = 1;
@@ -77,36 +71,32 @@ namespace NightHawkKiller.Core
             Unlock(level + 1);
         }
 
-        private void Unlock(int level) => unlocked = Math.Max(unlocked, Math.Min(level, Campaign.Levels));
+        private void Unlock(int level) => unlocked = Math.Max(unlocked, Math.Min(level, Campaign.Highest));
 
         /// <summary>Repairs anything out of range, so a damaged file can never break the game.</summary>
         public void Repair()
         {
+            // A mission left in the middle of an older game belongs to a maze that is no longer there.
+            if (version < CurrentVersion) hasMission = false;
             version = CurrentVersion;
-            unlocked = Clamp(unlocked, 1, Campaign.Levels);
+            unlocked = Clamp(unlocked, 1, Campaign.Highest);
             currentLevel = Clamp(currentLevel, 1, unlocked);
             volume = Clamp(volume, 0, 10);
             sensitivity = Clamp(sensitivity, 1, 10);
             graphics = Clamp(graphics, (int)GraphicsLevel.Low, (int)GraphicsLevel.High);
             completed ??= new List<int>();
             skipped ??= new List<int>();
-            completed = Valid(completed, Campaign.Levels, 1);
-            skipped = Valid(skipped, Campaign.Levels, 1);
+            completed = Valid(completed, Campaign.Highest, 1);
+            skipped = Valid(skipped, Campaign.Highest, 1);
             mission ??= new MissionSnapshot();
             mission.defeated ??= new List<int>();
-            mission.defeated = Valid(mission.defeated, MissionPlan.EnemyCount - 1, 0);
+            mission.defeated = Valid(mission.defeated, LevelRules.MostNinjas - 1, 0);
             int last = Enum.GetValues(typeof(WeaponKind)).Length - 1;
             mission.weapons ??= new List<CarriedWeapon>();
-            mission.weapons.RemoveAll(w => w == null || w.kind < 0 || w.kind > last || w.balls < 0 || w.magazine < 0 || w.reserve < 0);
-            if (mission.weapons.Count == 0) mission.weapons.Add(new CarriedWeapon { magazine = Math.Max(0, mission.magazine), reserve = Math.Max(0, mission.reserve) });
-            mission.magazine = mission.reserve = 0;
-            foreach (CarriedWeapon weapon in mission.weapons)
-            {
-                weapon.balls += weapon.magazine + weapon.reserve;
-                weapon.magazine = weapon.reserve = 0;
-            }
+            mission.weapons.RemoveAll(w => w == null || w.kind < 0 || w.kind > last || w.balls < 0);
+            if (mission.weapons.Count == 0) mission.weapons.Add(new CarriedWeapon());
             mission.collected ??= new List<int>();
-            mission.medkits = Clamp(mission.medkits, 0, MissionPlan.MedkitCount);
+            mission.medkits = Clamp(mission.medkits, 0, LevelRules.MostTowels);
             mission.equipped = Clamp(mission.equipped, 0, last);
             if (!IsUnlocked(mission.level)) hasMission = false;
         }

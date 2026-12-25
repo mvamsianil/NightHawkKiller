@@ -24,7 +24,7 @@ namespace NightHawkKiller.UI
         [SerializeField] private Text cleanText;
         [SerializeField] private Image cleanFill;
         [SerializeField] private Image vignette;
-        [Tooltip("One per ninja, then one for damage and one for hints")]
+        [Tooltip("One for damage, one for hints, then one for each ninja")]
         [SerializeField] private Image[] arcs;
         [SerializeField] private Text sneakyPop;
         [SerializeField] private Text healLabel;
@@ -122,9 +122,13 @@ namespace NightHawkKiller.UI
             vignette.color = edge;
 
             bool playing = game.Flow.IsPlaying;
-            int count = game.Squad.Ninjas.Count;
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < arcs.Length - 2; i++)
             {
+                if (i >= game.Squad.Ninjas.Count)
+                {
+                    arcs[i + 2].enabled = false; // This mission has fewer ninjas than the hardest.
+                    continue;
+                }
                 Ninja ninja = game.Squad.Ninjas[i];
                 float alpha = 0f;
                 Color color = Noticed;
@@ -139,10 +143,10 @@ namespace NightHawkKiller.UI
                     else if (ninja.SeesPlayer && brain.Awareness > 0.03f) alpha = 0.25f + 0.6f * brain.Awareness;
                 }
                 float size = ninja.IsAlive && ninja.Brain.Phase == AttackPhase.Windup ? 1.12f : 1f;
-                Arc(arcs[i], ninja.transform.position, color, alpha, size);
+                Arc(arcs[i + 2], ninja.transform.position, color, alpha, size);
             }
-            Arc(arcs[count], _hurtFrom, Found, _hurt, 1.25f);
-            Arc(arcs[count + 1], _hinted != null ? _hinted.transform.position : Vector3.zero, Hinted, _hinted != null && _hinted.IsAlive ? _hint : 0f, 1.4f);
+            Arc(arcs[0], _hurtFrom, Found, _hurt, 1.25f);
+            Arc(arcs[1], _hinted != null ? _hinted.transform.position : Vector3.zero, Hinted, _hinted != null && _hinted.IsAlive ? _hint : 0f, 1.4f);
         }
 
         /// <summary>Points from the crosshair towards something in the world: up is straight ahead.</summary>
@@ -162,10 +166,10 @@ namespace NightHawkKiller.UI
         {
             _wasNear = game.NearExit;
             MissionFlow flow = game.Flow;
-            objective.text = "NINJAS TAGGED " + flow.Defeated + "/" + MissionPlan.EnemyCount;
+            objective.text = "NINJAS TAGGED " + flow.Defeated + "/" + flow.Total;
             message.text = flow.State == MissionState.ExitActive ? "THE RAINBOW IS AWAKE! RUN TO THE PURPLE RING"
                 : _wasNear && flow.State == MissionState.Hunting ? "THE RAINBOW SLEEPS: " + flow.Remaining + " NINJAS TO GO" : "";
-            mazeId.text = "MISSION " + game.Level + " OF " + Campaign.Levels + "\n" + game.Plan.Difficulty.ToString().ToUpperInvariant() + "  ·  " + game.Scenery.Title.ToUpperInvariant();
+            mazeId.text = "MISSION " + game.Level + "\n" + game.Plan.Difficulty.ToString().ToUpperInvariant() + "  ·  " + game.Scenery.Title.ToUpperInvariant();
         }
     }
 }

@@ -60,6 +60,7 @@
     <Compile Include="Assets\NightHawkKiller\Core\AI\SquadBoard.cs" />
     <Compile Include="Assets\NightHawkKiller\Core\Maze\MissionPlan.cs" />
     <Compile Include="Assets\NightHawkKiller\Core\Weapon.cs" />
+    <Compile Include="Assets\NightHawkKiller\Core\LevelRules.cs" />
     <Compile Include="Assets\NightHawkKiller\Core\AI\NinjaBrain.cs" />
     <Compile Include="Assets\NightHawkKiller\Core\Maze\MissionValidator.cs" />
     <Compile Include="Assets\NightHawkKiller\Core\MissionFlow.cs" />

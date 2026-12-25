@@ -49,9 +49,9 @@ namespace NightHawkKiller.Core
             if (!Reachable(plan.Exit) || plan.Exit == plan.Entrance) return "exit is blocked";
 
             var used = new HashSet<int> { plan.Entrance, plan.Exit };
-            if (plan.Spawns.Count != MissionPlan.EnemyCount) return "wrong number of enemies";
+            if (plan.Spawns.Count != plan.Rules.Ninjas) return "wrong number of enemies";
             if (plan.PatrolEnds.Count != plan.Spawns.Count) return "missing patrol";
-            int[] roster = DifficultyRules.For(plan.Difficulty).Roster;
+            int[] roster = plan.Rules.Roster;
             if (plan.Kinds.Count != plan.Spawns.Count) return "missing archetype";
             for (int kind = 0; kind < roster.Length; kind++)
                 if (plan.Kinds.FindAll(k => (int)k == kind).Count != roster[kind]) return "wrong mix of enemies";
@@ -67,13 +67,11 @@ namespace NightHawkKiller.Core
                 if (!maze.InSight(spawn, end)) return "patrol crosses a wall";
             }
 
-            if (plan.WeaponPickups.Count == 0 || plan.AmmoPickups.Count == 0) return "no pickups";
-            foreach (int cell in plan.WeaponPickups) if (!Reachable(cell) || !used.Add(cell)) return "bad weapon position";
+            if (!Reachable(plan.Blaster) || !used.Add(plan.Blaster)) return "bad blaster position";
+            if (plan.AmmoPickups.Count != plan.Rules.Buckets) return "wrong number of buckets";
             foreach (int cell in plan.AmmoPickups) if (!Reachable(cell) || !used.Add(cell)) return "bad ammo position";
 
-            if (plan.WeaponKinds.Count != plan.WeaponPickups.Count) return "unknown weapon";
-            if (new HashSet<WeaponKind>(plan.WeaponKinds).Count != plan.WeaponKinds.Count) return "same weapon twice";
-            if (plan.Medkits.Count != MissionPlan.MedkitCount) return "wrong number of medkits";
+            if (plan.Medkits.Count != plan.Rules.Towels) return "wrong number of medkits";
             foreach (int cell in plan.Medkits) if (!Reachable(cell) || !used.Add(cell)) return "bad medkit position";
 
             // Obstacle sizes leave at least 2.4 m clear, provided these placement rules hold.

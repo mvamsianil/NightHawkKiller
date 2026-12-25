@@ -7,14 +7,13 @@ namespace NightHawkKiller.World
 {
     public enum PickupKind { Weapon, Ammo, Medkit }
 
-    /// <summary>The weapons, ammunition and medical kits lying in the maze. Walking over one takes it.</summary>
+    /// <summary>The blaster, buckets and towels lying in the maze. Walking over one takes it.</summary>
     public sealed class PickupField : MonoBehaviour
     {
         private const float Reach = 1.3f;
         private const float NoticeDistance = 6f;
 
-        [Tooltip("One of each, in the order of WeaponKind. The pistol is never found.")]
-        [SerializeField] private Transform[] weapons;
+        [SerializeField] private Transform blaster;
         [SerializeField] private Transform[] ammo;
         [SerializeField] private Transform[] medkits;
 
@@ -40,8 +39,7 @@ namespace NightHawkKiller.World
         public void Place(MissionPlan plan, BuiltMaze maze, ICollection<int> collected)
         {
             Clear();
-            for (int i = 0; i < plan.WeaponPickups.Count; i++)
-                Add(PickupKind.Weapon, plan.WeaponPickups[i], weapons[(int)plan.WeaponKinds[i]], plan.WeaponKinds[i]);
+            Add(PickupKind.Weapon, plan.Blaster, blaster, WeaponKind.Blaster);
             for (int i = 0; i < plan.AmmoPickups.Count; i++) Add(PickupKind.Ammo, plan.AmmoPickups[i], ammo[i]);
             for (int i = 0; i < plan.Medkits.Count; i++) Add(PickupKind.Medkit, plan.Medkits[i], medkits[i]);
 

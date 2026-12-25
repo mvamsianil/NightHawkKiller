@@ -8,7 +8,7 @@ namespace NightHawkKiller.Core
     public enum Theme { Fortress = 3, Garden = 11, Villa = 12, Factory = 13, Mall = 14 }
 
     /// <summary>In the order they are switched through.</summary>
-    public enum WeaponKind { Pistol, Uzi, AssaultRifle, Shotgun, Sniper }
+    public enum WeaponKind { Pistol, Blaster }
 
     public enum ObstacleKind { AgainstWall, OpenCorner }
 
@@ -37,10 +37,6 @@ namespace NightHawkKiller.Core
     /// <summary>Everything that varies between two missions on the same layout.</summary>
     public sealed class MissionPlan
     {
-        public const int EnemyCount = 10;
-        public const int WeaponCount = 3;
-        public const int AmmoCount = 8;
-        public const int MedkitCount = 2;
         /// <summary>Four steps of 4 m: enemies start at least 15 m of walking away.</summary>
         public const int SafeSteps = 4;
 
@@ -48,7 +44,8 @@ namespace NightHawkKiller.Core
         public Theme Theme { get; internal set; }
         public LayoutEntry Entry { get; internal set; }
         public MazeLayout Maze { get; internal set; }
-        public Difficulty Difficulty { get; internal set; }
+        public LevelRules Rules { get; internal set; }
+        public Difficulty Difficulty => Rules.Difficulty;
         public uint Seed { get; internal set; }
 
         public int Entrance { get; internal set; }
@@ -60,9 +57,8 @@ namespace NightHawkKiller.Core
         public List<NinjaKind> Kinds { get; } = new List<NinjaKind>();
         /// <summary>Where each enemy walks to and back from, in a straight line from its spawn.</summary>
         public List<int> PatrolEnds { get; } = new List<int>();
-        public List<int> WeaponPickups { get; } = new List<int>();
-        /// <summary>Which weapon lies at each weapon pickup. All different.</summary>
-        public List<WeaponKind> WeaponKinds { get; } = new List<WeaponKind>();
+        /// <summary>Where the blaster lies.</summary>
+        public int Blaster { get; internal set; }
         public List<int> Medkits { get; } = new List<int>();
         public List<int> AmmoPickups { get; } = new List<int>();
         public List<Obstacle> Obstacles { get; } = new List<Obstacle>();

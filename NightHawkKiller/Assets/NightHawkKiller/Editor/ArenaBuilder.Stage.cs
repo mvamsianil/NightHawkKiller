@@ -101,8 +101,11 @@ namespace NightHawkKiller.Editor
                     Vector3 at = middle + new Vector3(Any(-0.5f, 0.5f) * size.x, top ? size.y * 0.5f - 0.1f : Any(-0.4f, 0.4f) * size.y, -size.z * 0.5f - 0.03f);
                     Quaternion turn = Quaternion.Euler(Any(-16f, 16f), Any(-16f, 16f), Any(0f, 360f));
                     float wide = Any(0.42f, 0.6f);
-                    leaves.Picture(at, turn * Vector3.right * wide, turn * Vector3.up * wide, Vector3.back, new Rect(random.Next(4) * 0.25f, random.Next(100) < 35 ? 0f : 0.5f, 0.25f, 0.5f));
+                    leaves.Picture(at, turn * Vector3.right * wide, turn * Vector3.up * wide, Vector3.back, Greenery.Part(random.Next(100) < 18 ? Greenery.Kind.Blooms : Greenery.Kind.Leaves, random.Next(4)));
                 }
+                // Grass and wild flowers grow at its foot.
+                for (int i = 0; i < size.x * 3.2f; i++)
+                    Greenery.Tuft(leaves, new Vector3(middle.x + Any(-0.5f, 0.5f) * size.x, 0f, middle.z - size.z * 0.5f - Any(0.05f, 0.35f)), Any(0f, 90f), Any(0.3f, 0.55f), random.Next(100) < 45 ? 1 + random.Next(3) : Greenery.PlainGrass);
             }
             for (int side = -1; side <= 1; side += 2)
             {
@@ -110,20 +113,22 @@ namespace NightHawkKiller.Editor
                 Row(new Vector3(side * 8.2f, 1.6f, 7f), new Vector3(13f, 3.2f, 0.6f), 90);
             }
             Row(new Vector3(0f, 1.6f, 12f), new Vector3(9f, 3.2f, 0.6f), 40);
-            Put("Hedge", hedge.ToMesh("Hedge", true), Pattern("Hedge", 0.6f), GateAt);
+            // Trees behind the maze.
+            var wood = new MeshBatch();
+            Mesh tree = Tree();
+            for (int i = 0; i < 12; i++) Greenery.Tree(leaves, hedge, wood, tree, new Vector3(-17f + i * 3.1f + Any(-0.8f, 0.8f), 0f, 15f + Any(0f, 5f)), Any(0f, 360f), Any(1.1f, 1.6f), Any);
+            Put("Trees", wood.ToMesh("Trees", true), _natural, GateAt);
+            Put("Hedge", hedge.ToMesh("Hedge", true), Hedge(), GateAt);
             Put("Leaves", leaves.ToMesh("Leaves", true), Flowers(), GateAt);
 
-            // Flowers, grass and stones along the path.
-            Object[] small = Ornaments();
-            Vector3[] spots = { new Vector3(0.95f, 0f, 3.6f), new Vector3(4.5f, 0f, 2.9f), new Vector3(0.6f, 0f, 1.9f), new Vector3(4.75f, 0f, 4.3f), new Vector3(1.3f, 0f, 4.4f), new Vector3(3.95f, 0f, 1.35f), new Vector3(5.3f, 0f, 3.5f), new Vector3(-0.6f, 0f, 3.4f), new Vector3(-1.7f, 0f, 2.6f) };
-            for (int i = 0; i < spots.Length; i++)
+            // Wild flowers and grass on both sides of the path.
+            var meadow = new MeshBatch();
+            for (int i = 0; i < 90; i++)
             {
-                GameObject thing = ToyPart("Flower", root, (Mesh)small[i % small.Length], 0);
-                thing.GetComponent<Renderer>().sharedMaterial = _natural;
-                thing.transform.localPosition = spots[i];
-                thing.transform.localRotation = Quaternion.Euler(0f, 180f + 20f * (i % 3 - 1), 0f);
-                thing.transform.localScale = Vector3.one * 1.3f;
+                float along = Any(-1f, 6.5f), side = i % 2 == 0 ? 1f : -1f;
+                Greenery.Tuft(meadow, new Vector3(GateAt.x + side * (1.12f + Mathf.Pow(Any(0f, 1f), 2f) * 2.6f), 0f, along), Any(0f, 90f), Any(0.22f, 0.44f), i % 5 < 2 ? 1 + i / 5 % 3 : Greenery.PlainGrass);
             }
+            Put("Meadow", meadow.ToMesh("Meadow", true), Flowers(false), Vector3.zero);
         }
 
         /// <summary>Colour balls that float up like bubbles.</summary>

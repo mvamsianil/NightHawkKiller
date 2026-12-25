@@ -8,30 +8,28 @@ namespace NightHawkKiller.Core
     {
         private const int Attempts = 20;
 
-        public static int SizeFor(Difficulty difficulty) => LayoutLibrary.Sizes[(int)difficulty - 1];
-
-        public static MissionPlan Create(LayoutEntry entry, Difficulty difficulty, uint seed, Theme theme = Theme.Fortress)
+        public static MissionPlan Create(LayoutEntry entry, LevelRules rules, uint seed, Theme theme = Theme.Garden)
         {
             MazeLayout maze = entry.Generate();
             for (uint attempt = 0; attempt < Attempts; attempt++)
             {
                 uint current = attempt == 0 ? seed : (uint)Rng.Mix(((ulong)attempt << 32) | seed);
-                MissionPlan plan = Draft(entry, maze, difficulty, current, theme);
+                MissionPlan plan = Draft(entry, maze, rules, current, theme);
                 if (plan != null && MissionValidator.Check(plan) == null) return plan;
             }
             throw new InvalidOperationException($"Layout {entry.Number} gave no valid mission from seed {seed:X8}.");
         }
 
-        private static MissionPlan Draft(LayoutEntry entry, MazeLayout maze, Difficulty difficulty, uint seed, Theme theme)
+        private static MissionPlan Draft(LayoutEntry entry, MazeLayout maze, LevelRules rules, uint seed, Theme theme)
         {
             var plan = new MissionPlan
             {
                 Entry = entry,
                 Maze = maze,
-                Difficulty = difficulty,
+                Rules = rules,
                 Seed = seed,
                 Theme = theme,
-                Id = $"NM{MazeGenerator.Version}-T{(int)theme:00}-L{entry.Number:000}-D{(int)difficulty}-{seed:X8}"
+                Id = $"NM{MazeGenerator.Version}-T{(int)theme:00}-L{entry.Number:000}-M{rules.Level:000}-{seed:X8}"
             };
             var reserved = new HashSet<int>();
             if (!PlaceDoors(plan, Rng.Stream(seed, 1))) return null;
@@ -41,7 +39,6 @@ namespace NightHawkKiller.Core
             if (!PlacePickups(plan, Rng.Stream(seed, 3), reserved)) return null;
             AssignKinds(plan, Rng.Stream(seed, 5));
             Decorate(plan, Rng.Stream(seed, 4), reserved);
-            ChooseWeapons(plan, Rng.Stream(seed, 6));
             return PlaceMedkits(plan, Rng.Stream(seed, 7), reserved) ? plan : null;
         }
 
@@ -70,13 +67,13 @@ namespace NightHawkKiller.Core
             rng.Shuffle(cells);
 
             // Spread out first, then relax the spacing only if the maze is short of room.
-            for (int spacing = 3; spacing >= 1 && plan.Spawns.Count < MissionPlan.EnemyCount; spacing--)
+            for (int spacing = 3; spacing >= 1 && plan.Spawns.Count < plan.Rules.Ninjas; spacing--)
                 foreach (int cell in cells)
                 {
-                    if (plan.Spawns.Count == MissionPlan.EnemyCount) break;
+                    if (plan.Spawns.Count == plan.Rules.Ninjas) break;
                     if (plan.Spawns.TrueForAll(other => Apart(maze, cell, other) >= spacing)) plan.Spawns.Add(cell);
                 }
-            if (plan.Spawns.Count < MissionPlan.EnemyCount) return false;
+            if (plan.Spawns.Count < plan.Rules.Ninjas) return false;
 
             foreach (int spawn in plan.Spawns)
             {
@@ -90,7 +87,7 @@ namespace NightHawkKiller.Core
         private static void AssignKinds(MissionPlan plan, Rng rng)
         {
             MazeLayout maze = plan.Maze;
-            int[] roster = DifficultyRules.For(plan.Difficulty).Roster;
+            int[] roster = plan.Rules.Roster;
             int[] toExit = maze.Distances(plan.Exit);
             var kinds = new NinjaKind?[plan.Spawns.Count];
             var free = new List<int>();
@@ -128,25 +125,18 @@ namespace NightHawkKiller.Core
             // Dead ends come first: exploring one should pay off.
             var ordered = cells.FindAll(c => maze.Degree(c) == 1);
             ordered.AddRange(cells.FindAll(c => maze.Degree(c) != 1));
-            const int weapons = MissionPlan.WeaponCount, ammo = MissionPlan.AmmoCount;
-            if (ordered.Count < weapons + ammo) return false;
-            for (int i = 0; i < weapons + ammo; i++)
+            if (ordered.Count <= plan.Rules.Buckets) return false;
+            for (int i = 0; i <= plan.Rules.Buckets; i++)
             {
-                // Every second ammo box goes anywhere, so some lie on the main routes.
-                int at = i < weapons || i % 2 == 0 ? 0 : rng.Next(ordered.Count);
+                // The blaster comes first. Every second bucket goes anywhere, so some stand on the main routes.
+                int at = i % 2 == 0 ? 0 : rng.Next(ordered.Count);
                 int cell = ordered[at];
                 ordered.RemoveAt(at);
                 reserved.Add(cell);
-                (i < weapons ? plan.WeaponPickups : plan.AmmoPickups).Add(cell);
+                if (i == 0) plan.Blaster = cell;
+                else plan.AmmoPickups.Add(cell);
             }
             return true;
-        }
-
-        private static void ChooseWeapons(MissionPlan plan, Rng rng)
-        {
-            var kinds = new List<WeaponKind> { WeaponKind.Uzi, WeaponKind.AssaultRifle, WeaponKind.Shotgun, WeaponKind.Sniper };
-            rng.Shuffle(kinds);
-            for (int i = 0; i < plan.WeaponPickups.Count; i++) plan.WeaponKinds.Add(kinds[i]);
         }
 
         /// <summary>The first lies somewhere on the way, and the second as far from it as the maze allows.</summary>
@@ -156,12 +146,13 @@ namespace NightHawkKiller.Core
             int[] steps = maze.Distances(plan.Entrance);
             List<int> cells = Cells(maze, c => !reserved.Contains(c) && steps[c] >= MissionPlan.SafeSteps
                 && !plan.Obstacles.Exists(o => o.Kind == ObstacleKind.AgainstWall && o.Cell == c));
-            if (cells.Count < MissionPlan.MedkitCount) return false;
+            if (plan.Rules.Towels == 0) return true;
+            if (cells.Count < plan.Rules.Towels) return false;
             int first = rng.Pick(cells), second = first;
             int[] away = maze.Distances(first);
             foreach (int cell in cells) if (away[cell] > away[second]) second = cell;
             plan.Medkits.Add(first);
-            plan.Medkits.Add(second);
+            if (plan.Rules.Towels > 1) plan.Medkits.Add(second);
             return true;
         }
 

@@ -173,7 +173,7 @@ namespace NightHawkKiller.Editor
 
             // Direction arcs around the crosshair.
             RectTransform compass = Rect("Arcs", canvas.transform, Half, Half, Vector2.zero, Vector2.zero);
-            var arcs = new UnityEngine.Object[MissionPlan.EnemyCount + 2];
+            var arcs = new UnityEngine.Object[LevelRules.MostNinjas + 2];
             for (int i = 0; i < arcs.Length; i++) arcs[i] = Picture("Arc", compass, _arc, White, Half, Vector2.zero, Vector2.one * 460f);
 
             RectTransform edgeRect = Rect("Vignette", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -229,9 +229,9 @@ namespace NightHawkKiller.Editor
             Set(mini, "game", game);
             Set(mini, "map", map);
             Set(mini, "exit", Mark("Exit", _ring, Lilac, 28f));
-            SetArray(mini, "weapons", Marks(MissionPlan.WeaponCount, "Weapon", diamond, Tangerine, 20f));
-            SetArray(mini, "medkits", Marks(MissionPlan.MedkitCount, "Towel", cross, SkyBlue, 18f));
-            SetArray(mini, "ninjas", Marks(MissionPlan.EnemyCount, "Ninja", _disc, Pink, 17f));
+            SetArray(mini, "weapons", Marks(1, "Weapon", diamond, Tangerine, 20f));
+            SetArray(mini, "medkits", Marks(LevelRules.MostTowels, "Towel", cross, SkyBlue, 18f));
+            SetArray(mini, "ninjas", Marks(LevelRules.MostNinjas, "Ninja", _disc, Pink, 17f));
             Set(mini, "player", Mark("Player", arrow, Palette.Words, 32f));
         }
 

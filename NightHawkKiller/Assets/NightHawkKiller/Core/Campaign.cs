@@ -1,39 +1,34 @@
-using System;
 using System.Collections.Generic;
 
 namespace NightHawkKiller.Core
 {
-    /// <summary>The fixed list of levels. Level 7 is the same maze and the same ninjas for everyone, every time.</summary>
+    /// <summary>Missions without an end. Mission 7 is the same maze and the same ninjas for everyone, every time.</summary>
     public static class Campaign
     {
-        public const int Levels = 40;
+        /// <summary>Nobody gets this far. It only keeps a damaged save file within bounds.</summary>
+        public const int Highest = 100000;
         private const uint Seed = 20261224;
-        // Last level of each difficulty.
-        private static readonly int[] Ends = { 10, 22, 32, Levels };
 
         // Only the garden has its cartoon look so far. The other places join when theirs are ready.
         private static readonly Theme[] Tour = { Theme.Garden };
 
         public static Theme ThemeOf(int level) => Tour[(level - 1) % Tour.Length];
 
-        public static Difficulty DifficultyOf(int level)
-        {
-            if (level < 1 || level > Levels) throw new ArgumentOutOfRangeException(nameof(level));
-            int tier = 0;
-            while (level > Ends[tier]) tier++;
-            return (Difficulty)(tier + 1);
-        }
-
         public static MissionPlan Create(int level, LayoutLibrary library)
         {
-            Difficulty difficulty = DifficultyOf(level);
-            int size = MissionPlanner.SizeFor(difficulty);
+            LevelRules rules = LevelRules.For(level);
+            return MissionPlanner.Create(LayoutOf(rules, library), rules, (uint)Rng.Mix(Seed + (ulong)level), ThemeOf(level));
+        }
+
+        /// <summary>The library first, in a shuffled order without repeating. After that every mission gets a maze nobody has seen.</summary>
+        private static LayoutEntry LayoutOf(LevelRules rules, LayoutLibrary library)
+        {
             var layouts = new List<LayoutEntry>();
-            foreach (LayoutEntry entry in library.Entries) if (entry.Size == size) layouts.Add(entry);
-            // One shuffle per difficulty, so no layout appears twice in the campaign.
-            Rng.Stream(Seed, (uint)difficulty).Shuffle(layouts);
-            int first = difficulty == Difficulty.Easy ? 1 : Ends[(int)difficulty - 2] + 1;
-            return MissionPlanner.Create(layouts[(level - first) % layouts.Count], difficulty, (uint)Rng.Mix(Seed + (ulong)level), ThemeOf(level));
+            foreach (LayoutEntry entry in library.Entries) if (entry.Size == rules.Size) layouts.Add(entry);
+            Rng.Stream(Seed, (uint)rules.Difficulty).Shuffle(layouts);
+            int at = rules.Level - LevelRules.FirstOf(rules.Difficulty);
+            return at < layouts.Count ? layouts[at]
+                : LayoutLibrary.Fresh(library.Entries.Count + 1 + at - layouts.Count, rules.Size, Rng.Stream(Seed, 5000u + (uint)rules.Level));
         }
     }
 }

@@ -13,6 +13,7 @@ namespace NightHawkKiller.World
         private const int ChunkCells = 4;
         private const float CrateSize = 1.2f;
         private const float BlockSize = 1.4f;
+        private const float BedEdge = 0.58f, KerbWidth = 0.07f, BedHeight = 0.03f; // From the middle of the hedge.
 
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private readonly List<Vector3> _lanterns = new List<Vector3>();
@@ -79,6 +80,11 @@ namespace NightHawkKiller.World
             foreach (Obstacle obstacle in plan.Obstacles) AddObstacle(obstacle);
             AddLamps(plan);
             DecorateWalls(plan);
+            if (_look.LeafyWalls)
+            {
+                AddBeds();
+                AddTrees();
+            }
             if (_look.Ceiling != null) AddCeiling();
 
             foreach (Chunk chunk in _chunks)
@@ -209,6 +215,11 @@ namespace NightHawkKiller.World
                 case CoverStyle.Planter:
                     chunk.Of(_look.Cover).Shape(Pick(_look.Planters), Matrix4x4.TRS(at, Quaternion.Euler(0f, _rng.Next(4) * 90f, 0f), new Vector3(width / CrateSize, 1f, width / CrateSize)));
                     Leaves(chunk, at + Vector3.up * 0.86f, 0.36f * width / CrateSize, 0.56f, 35);
+                    if (_rng.Chance(30)) // Some have a small tree in them, with a crown above everyone's head.
+                    {
+                        chunk.Of(_look.Trim).Shape(_look.SmallTree, Matrix4x4.Translate(at));
+                        Leaves(chunk, at + Vector3.up * 2.4f, 0.4f, 0.62f, 0);
+                    }
                     break;
                 case CoverStyle.Cabinet:
                     Part(trim, 0f, 0.08f, width - 0.1f);
@@ -360,15 +371,25 @@ namespace NightHawkKiller.World
                     Chunk chunk = ChunkAt(Center(cell));
                     if (_look.LeafyWalls)
                     {
-                        // Something small at the foot of the hedge, but never in the way.
-                        if (!taken.Contains(cell * 4 + dir) && _rng.Chance(42))
-                            chunk.Of(_look.Trim).Shape(Pick(_look.Ornaments), Matrix4x4.TRS(face + across * Between(-1.5f, 1.5f) - way * 0.24f,
+                        // A few stones in the bed, but never in the way.
+                        if (!taken.Contains(cell * 4 + dir) && _rng.Chance(14))
+                            chunk.Of(_look.Trim).Shape(Pick(_look.Ornaments), Matrix4x4.TRS(face + across * Between(-1.4f, 1.4f) - way * 0.19f + Vector3.up * BedHeight,
                                 Quaternion.LookRotation(-way) * Quaternion.Euler(0f, Between(-35f, 35f), 0f), Vector3.one * Between(0.85f, 1.2f)));
                         for (int i = 0; i < 9; i++)
                         {
                             bool top = i >= 5;
                             Vector3 at = face + across * Between(-1.9f, 1.9f) + Vector3.up * (top ? WallHeight + Between(-0.35f, -0.2f) : Between(0.35f, 2.8f));
-                            AddSprig(chunk, at + way * -0.075f, -way, Between(0.42f, 0.62f), _rng.Chance(22));
+                            AddSprig(chunk, at + way * -0.075f, -way, Between(0.42f, 0.62f), _rng.Chance(7));
+                        }
+                        if (_rng.Chance(24)) // A rose climbs up the hedge.
+                        {
+                            int color = _rng.Next(4);
+                            float middle = Between(-1.2f, 1.2f);
+                            for (int i = 0; i < 12; i++) // Wide at the bottom, narrow at the top.
+                            {
+                                float up = i / 11f;
+                                Sprig(chunk, face + across * (middle + Between(-0.75f, 0.75f) * (1f - 0.7f * up)) + Vector3.up * (0.45f + up * 2.3f) - way * 0.09f, -way, Between(0.45f, 0.62f), Greenery.Part(Greenery.Kind.Blooms, color));
+                            }
                         }
                         continue;
                     }
@@ -383,12 +404,77 @@ namespace NightHawkKiller.World
             }
         }
 
+        /// <summary>Grass and wild flowers along the foot of every hedge, with stones between them and the path. Nothing to bump into.</summary>
+        private void AddBeds()
+        {
+            const float half = CellSize * 0.5f;
+            bool Wall(int cell, int dir) => !Maze.Linked(cell, dir);
+            for (int cell = 0; cell < Maze.Count; cell++)
+            {
+                if (Maze.IsSolid(cell)) continue;
+                Vector3 center = Center(cell);
+                Chunk chunk = ChunkAt(center);
+                MeshBatch lawn = chunk.Of(_look.Lawn), stones = chunk.Of(_look.Edging), plants = chunk.Of(_look.Sprigs);
+                for (int dir = 0; dir < 4; dir++)
+                {
+                    int next = dir + 1 & 3, before = dir + 3 & 3;
+                    Vector3 way = Direction(dir), side = Direction(next);
+                    if (Wall(cell, dir))
+                    {
+                        lawn.Ground(center + way * (half - BedEdge * 0.5f) + Vector3.up * BedHeight, Mathf.Abs(way.x) > 0.5f ? BedEdge : CellSize, Mathf.Abs(way.x) > 0.5f ? CellSize : BedEdge);
+                        // Where two beds meet in a corner, only one of the rows has the corner stone.
+                        float to = Wall(cell, next) ? half - BedEdge : half, from = Wall(cell, before) ? half - BedEdge - KerbWidth : half;
+                        Vector3 edge = center + way * (half - BedEdge);
+                        stones.Kerb(edge - side * from, edge + side * to, -way, KerbWidth, 0.055f);
+                        int flowers = _rng.Chance(55) ? 1 + _rng.Next(3) : Greenery.PlainGrass;
+                        for (int i = 0; i < 9; i++)
+                        {
+                            Vector3 foot = center + way * (half - Between(0.27f, 0.47f)) + side * ((i + Between(0f, 1f)) / 9f * 3.5f - 1.75f) + Vector3.up * (BedHeight - 0.01f);
+                            Greenery.Tuft(plants, foot, Between(0f, 90f), Between(0.24f, 0.46f), _rng.Chance(50) ? flowers : Greenery.PlainGrass);
+                        }
+                    }
+                    else if (!Wall(cell, next) && (Wall(Maze.Neighbor(cell, dir), next) || Wall(Maze.Neighbor(cell, next), dir)))
+                    {
+                        // The end of a hedge reaches into this corner, and the bed goes around it.
+                        Vector3 corner = center + (way + side) * half;
+                        lawn.Ground(corner - (way + side) * (BedEdge * 0.5f) + Vector3.up * BedHeight, BedEdge, BedEdge);
+                        stones.Kerb(corner - way * BedEdge - side * (BedEdge + KerbWidth), corner - way * BedEdge, -way, KerbWidth, 0.055f);
+                        stones.Kerb(corner - side * BedEdge - way * BedEdge, corner - side * BedEdge, -side, KerbWidth, 0.055f);
+                        for (int i = 0; i < 2; i++)
+                            Greenery.Tuft(plants, corner - way * (i == 0 ? 0.42f : Between(0.1f, 0.4f)) - side * (i == 0 ? Between(0.1f, 0.4f) : 0.42f) + Vector3.up * (BedHeight - 0.01f), Between(0f, 90f), Between(0.24f, 0.4f), Greenery.PlainGrass);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Trees behind the hedges: around the maze, and where it has no paths.</summary>
+        private void AddTrees()
+        {
+            void Plant(Vector3 at)
+            {
+                Chunk chunk = ChunkAt(at);
+                Greenery.Tree(chunk.Of(_look.Sprigs), chunk.Of(_look.Wall), chunk.Of(_look.Trim), _look.Tree, at, Between(0f, 360f), Between(0.85f, 1.3f), Between);
+            }
+            for (int cell = 0; cell < Maze.Count; cell++)
+            {
+                if (Maze.IsSolid(cell))
+                {
+                    if (_rng.Chance(40)) Plant(Center(cell) + new Vector3(Between(-0.4f, 0.4f), 0f, Between(-0.4f, 0.4f)));
+                    continue;
+                }
+                for (int dir = 0; dir < 4; dir++)
+                    if (Maze.Neighbor(cell, dir) < 0 && _rng.Chance(50))
+                        Plant(Center(cell) + Direction(dir) * (CellSize * 0.5f + Between(2.4f, 4.5f)) + Direction(dir + 1 & 3) * Between(-1.6f, 1.6f));
+            }
+        }
+
         /// <summary>A tuft of leaves at a slight angle to the surface, so a hedge never looks like a box.</summary>
-        private void AddSprig(Chunk chunk, Vector3 at, Vector3 facing, float size, bool flowers)
+        private void AddSprig(Chunk chunk, Vector3 at, Vector3 facing, float size, bool flowers) =>
+            Sprig(chunk, at, facing, size, Greenery.Part(flowers ? Greenery.Kind.Blooms : Greenery.Kind.Leaves, _rng.Next(4)));
+
+        private void Sprig(Chunk chunk, Vector3 at, Vector3 facing, float size, Rect part)
         {
             Quaternion turn = Quaternion.LookRotation(-facing) * Quaternion.Euler(Between(-16f, 16f), Between(-16f, 16f), _rng.Next(360));
-            // Four of leaves above, and four in flower below.
-            var part = new Rect(_rng.Next(4) * 0.25f, flowers ? 0f : 0.5f, 0.25f, 0.5f);
             chunk.Of(_look.Sprigs).Picture(at, turn * Vector3.right * size, turn * Vector3.up * size, facing, part);
         }
 
@@ -427,7 +513,7 @@ namespace NightHawkKiller.World
             var renderer = holder.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             // Loose leaves would only speckle the hedge behind them with shade.
-            if (material == _look.Sprigs) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (material == _look.Sprigs || material == _look.Lawn || material == _look.Edging) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
     }
 }

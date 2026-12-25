@@ -32,6 +32,30 @@ namespace NightHawkKiller.World
 
         private static readonly float[] Bend = { 0f, 0.35f, 0.7f, 1f };
 
+        /// <summary>A ball whose texture is measured in metres, as on the boxes.</summary>
+        public void Ball(Vector3 center, float radius)
+        {
+            const int around = 14, rings = 9;
+            int first = _vertices.Count;
+            for (int r = 0; r <= rings; r++)
+                for (int s = 0; s <= around; s++)
+                {
+                    float down = Mathf.PI * r / rings, turn = 2f * Mathf.PI * s / around;
+                    var way = new Vector3(Mathf.Sin(down) * Mathf.Cos(turn), Mathf.Cos(down), Mathf.Sin(down) * Mathf.Sin(turn));
+                    _vertices.Add(center + way * radius);
+                    _normals.Add(way);
+                    _tangents.Add(new Vector4(1f, 0f, 0f, -1f));
+                    _uvs.Add(new Vector2(turn * radius, -down * radius));
+                }
+            for (int r = 0; r < rings; r++)
+                for (int s = 0; s < around; s++)
+                {
+                    int a = first + r * (around + 1) + s, b = a + around + 1;
+                    _triangles.Add(a); _triangles.Add(a + 1); _triangles.Add(b + 1);
+                    _triangles.Add(a); _triangles.Add(b + 1); _triangles.Add(b);
+                }
+        }
+
         /// <summary>A box with soft edges, without its underside.</summary>
         public void RoundBox(Vector3 center, Vector3 size, float round)
         {
@@ -91,6 +115,18 @@ namespace NightHawkKiller.World
 
         public void Floor(Vector3 center, float size) =>
             Face(center, Vector3.right * size * 0.5f, Vector3.forward * size * 0.5f);
+
+        public void Ground(Vector3 center, float width, float depth) =>
+            Face(center, Vector3.right * width * 0.5f, Vector3.forward * depth * 0.5f);
+
+        /// <summary>A low row of stones between two points, seen from the side it faces. The picture has the front of the stones below and their tops above.</summary>
+        public void Kerb(Vector3 from, Vector3 to, Vector3 outward, float width, float height)
+        {
+            Vector3 right = Vector3.Cross(outward, Vector3.up), middle = (from + to) * 0.5f;
+            float length = Vector3.Distance(from, to), start = Vector3.Dot(middle, right) - length * 0.5f;
+            Picture(middle + outward * width + Vector3.up * (height * 0.5f), right * length, Vector3.up * height, outward, new Rect(start, 0.02f, length, 0.36f));
+            Picture(middle + outward * (width * 0.5f) + Vector3.up * height, right * length, outward * -width, Vector3.up, new Rect(start, 0.42f, length, 0.56f));
+        }
 
         /// <summary>A flat surface seen from below.</summary>
         public void Ceiling(Vector3 center, float width, float depth) =>

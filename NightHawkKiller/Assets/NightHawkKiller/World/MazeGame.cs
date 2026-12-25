@@ -12,7 +12,7 @@ namespace NightHawkKiller.World
     public enum PauseReason { Pause, Restart, Exit }
 
     /// <summary>
-    /// Runs the levels: ten ninjas to tag, one life, and an exit that opens when all ten are tagged.
+    /// Runs the levels: ninjas to tag, one life, and an exit that opens when all of them are tagged.
     /// Progress is saved at every step, so a level can be left at any moment and finished later.
     /// </summary>
     public sealed class MazeGame : MonoBehaviour
@@ -124,17 +124,11 @@ namespace NightHawkKiller.World
 
         public void Retry() => PlayLevel(Level);
 
+        /// <summary>On to the next mission, whether this one is done or not.</summary>
         public void SkipLevel()
         {
             Progress.Skip(Level);
-            GoTo(Level + 1);
-        }
-
-        private void GoTo(int level)
-        {
-            Progress.hasMission = false;
-            if (level <= Campaign.Levels) PlayLevel(level);
-            else ShowMenu();
+            PlayLevel(Level + 1);
         }
 
         /// <summary>Leaves the level. Unless it is over, it can be resumed from the menu.</summary>
@@ -305,7 +299,7 @@ namespace NightHawkKiller.World
 
             lanterns.Follow(player.transform.position);
             butterflies.Follow(Maze, player.transform.position);
-            if (weapon.AllDry) weapon.EnsurePistolBalls(24); // Nobody ever runs out of colour.
+            if (weapon.AllDry) weapon.EnsurePistolBalls(Plan.Rules.SpareBalls); // Nobody ever runs out of colour.
             if (Flow.State == MissionState.Covered && (_downFor += Time.deltaTime) >= DownSeconds) Flow.Lose();
             if (!Flow.IsPlaying) return;
             Seconds += Time.deltaTime;
@@ -356,7 +350,7 @@ namespace NightHawkKiller.World
                 if (Level > 0)
                 {
                     Progress.Complete(Level);
-                    Progress.currentLevel = Mathf.Min(Level + 1, Campaign.Levels);
+                    Progress.currentLevel = Level + 1;
                 }
             }
             if (Flow.State == MissionState.Lost)

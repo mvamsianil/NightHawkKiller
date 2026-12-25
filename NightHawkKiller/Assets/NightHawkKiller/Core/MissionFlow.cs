@@ -13,6 +13,7 @@ namespace NightHawkKiller.Core
         private readonly int _enemies;
 
         public MissionState State { get; private set; } = MissionState.Hunting;
+        public int Total => _enemies;
         public int Defeated => _defeated.Count;
         public int Remaining => _enemies - _defeated.Count;
         public bool IsPlaying => State == MissionState.Hunting || State == MissionState.ExitActive;
