@@ -57,9 +57,9 @@ Each milestone also ends with test results, updated documents and a build you ca
 | 5 | Generator, library, validator and 3D building work | [128 distinct layouts](reports/layout-library.md); 10,000 missions valid; 32 built mazes checked physically |
 | 4 | Four archetypes, ten states, squads, attacks and hunt pressure work | 64 simulated hunts across all difficulties; every state reached; no sight or attacks through walls |
 | 6 | Five weapons, pickups, switching, silencer, scope, medical kits | Scene tests fire every weapon, collect, switch, heal and resume after a restart |
-| 9 | Five themes with their own light and sound | Scene tests build every theme; hazards and quality tiers still to come |
+| 9 | Five themes with their own light and sound | Scene tests build every theme; graphics quality has three levels; hazards still to come |
 | 7 | Started early: health, three lives, protected respawn, exit rule, result screen, 40 levels, saved progress, stop and play later | Scene tests for death, respawn, retry, victory, skipping, resuming after a restart, and a damaged save file |
-| 10 | Started early: home page, level list, settings, developer and privacy pages, map, pause, results and leaving the game | Scene tests press every flow through the real screens |
+| 10 | Started early: home page with its own scene, missions page, two-pane settings with vibration, aim sensitivity and graphics quality, privacy and feedback, map, pause, results and leaving the game | Scene tests press every flow through the real screens |
 
 Still open in Milestone 4: the debug view, measuring the 2 ms AI budget on a mid-range phone, and flanking on Expert.
 Still open in Milestone 5: the debug map.

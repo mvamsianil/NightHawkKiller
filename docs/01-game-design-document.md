@@ -259,12 +259,16 @@ Later updates: temple, bamboo forest, snow fortress, desert ruins, cave, village
 ## 11. Screens and HUD
 
 **Flow:** Splash → Main Menu → Mission Selection → Difficulty → Loadout → Gameplay → Victory or Game Over.
-**Home page (built):** Play Mission, All Missions, Settings, Developer Info, Privacy, Exit. Still to come: Profile, Weapon Shop, Upgrades, Statistics and Achievements.
+**Home page (built):** Play or Resume, Missions, and a gear for Settings. Behind them, four ninjas stand before a torii gate under a red moon, with drifting mist, embers and a hawk. Android's back button asks before leaving, so there is no Exit button. Still to come: Profile, Weapon Shop, Upgrades, Statistics and Achievements.
+**Missions (built):** 40 cards with number, place, and a tick or a lock. The mission in progress is at the top with Resume and Start Over. Starting over, or choosing another mission while one is half played, asks first.
+**Settings (built):** a list on the left and the chosen page on the right: Sounds, Vibration, Camera Speed, Aim Sensitivity, Aim Help, Graphics, Game Info, Privacy, Developer Info, Feedback. Changes are saved at once. Opened from Pause, it returns to Pause.
+**Camera Speed and Aim Sensitivity:** the first is for looking around, the second for aiming with zoom. A save from before 3.2.0 starts with both at the player's Camera Speed, so nothing feels different.
+**Graphics:** Low (60% resolution, no shadows), Medium (80%, shadows; the original picture), High (100%, shadows, smooth edges).
 **After a win:** "Mission complete" with the results, then the home page opens by itself after 12 seconds or at a tap.
 **Overlays:** Pause, Rewarded Continue.
-**Pause:** Continue, Retry, Skip, Sound, and Stop and Play Later. Android's back button always goes one step back: from the game to Pause, and from the main menu to a question before leaving.
+**Pause:** Continue, Retry, Skip, Settings, and Stop and Play Later. Android's back button always goes one step back: from the game to Pause, and from the main menu to a question before leaving.
 
-**HUD:** map with the player, every living ninja, weapons, medical kits and the exit (top left), ninjas remaining (top centre), FPS, level, difficulty, health and lives (top right, beside Pause, Restart and Exit), weapon with magazine/reserve (bottom right), reload ring at the crosshair, detection arcs.
+**HUD:** map with the player, every living ninja, weapons, medical kits and the exit (top left), ninjas remaining (top centre), FPS, mission, difficulty, health and lives (top right, beside Pause, Restart and Exit), weapon with magazine/reserve (bottom right), reload ring at the crosshair, detection arcs.
 
 **Style:** ink-black surfaces, warm paper text, a single vermilion accent, brush-stroke dividers. Touch targets are at least 48 dp, and layouts respect display cut-outs from 16:9 to 21:9.
 

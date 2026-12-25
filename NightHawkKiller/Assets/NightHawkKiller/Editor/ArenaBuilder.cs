@@ -25,7 +25,7 @@ namespace NightHawkKiller.Editor
         private static readonly Color Paper = new Color(0.96f, 0.93f, 0.86f);
         private static Material _stone, _wood, _floor, _target, _targetHead, _metal, _lamp, _flash, _spark, _mark, _steel;
         private static Sprite _disc, _ring, _arc, _vignette, _white;
-        private static Font _font;
+        private static Font _font, _bodyFont, _titleFont;
 
         [MenuItem("NightHawkKiller/Build Test Arena")]
         public static void Build()
@@ -75,8 +75,13 @@ namespace NightHawkKiller.Editor
             });
             _vignette = Shape("Vignette", (x, y) => Mathf.SmoothStep(0f, 1f, (Mathf.Sqrt(x * x + y * y) - 0.55f) / 0.8f));
             _white = Shape("White", (x, y) => 1f);
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _font = Typeface("SemiBold");
+            _bodyFont = Typeface("Medium");
+            _titleFont = Typeface("ExtraBoldItalic");
         }
+
+        private static Font Typeface(string weight) =>
+            AssetDatabase.LoadAssetAtPath<Font>($"{Root}/Art/Fonts/BarlowCondensed-{weight}.ttf") ?? throw new Exception("Missing font " + weight);
 
         private static Material Lit(string name, Color color, float smoothness, float metallic = 0f) =>
             SaveMaterial(name, "Universal Render Pipeline/Lit", m =>
@@ -521,11 +526,11 @@ namespace NightHawkKiller.Editor
             RectTransform safe = Rect("SafeArea", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             safe.gameObject.AddComponent<ScreenSafeArea>();
 
-            Text score = Label("Score", safe, "", 26, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(800f, 50f));
-            Text fps = Label("Fps", safe, "", 24, TextAnchor.UpperRight, Vector2.one, new Vector2(-405f, -72f), new Vector2(110f, 34f));
-            Text weaponName = Label("WeaponName", safe, "", 28, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(200f, 96f), new Vector2(300f, 40f));
-            Text magazine = Label("Magazine", safe, "", 72, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(120f, 20f), new Vector2(160f, 84f));
-            Text reserve = Label("Reserve", safe, "", 36, TextAnchor.LowerLeft, new Vector2(0.5f, 0f), new Vector2(290f, 26f), new Vector2(150f, 48f));
+            Text score = Label("Score", safe, "", 30, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(800f, 50f));
+            Text fps = Label("Fps", safe, "", 28, TextAnchor.UpperRight, Vector2.one, new Vector2(-405f, -72f), new Vector2(110f, 34f));
+            Text weaponName = Label("WeaponName", safe, "", 34, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(200f, 96f), new Vector2(300f, 40f));
+            Text magazine = Label("Magazine", safe, "", 80, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(120f, 20f), new Vector2(160f, 84f));
+            Text reserve = Label("Reserve", safe, "", 42, TextAnchor.LowerLeft, new Vector2(0.5f, 0f), new Vector2(290f, 26f), new Vector2(150f, 48f));
 
             Image stick = Picture("Stick", safe, _ring, new Color(1f, 1f, 1f, 0.35f), Vector2.zero, new Vector2(300f, 270f), Vector2.one * 270f);
             Image knob = Picture("Knob", stick.transform, _disc, new Color(1f, 1f, 1f, 0.4f), Half, Vector2.zero, Vector2.one * 110f);
@@ -595,7 +600,7 @@ namespace NightHawkKiller.Editor
         {
             Image image = Picture(label, parent, _disc, new Color(0.08f, 0.09f, 0.12f, 0.5f), anchor, position, Vector2.one * size);
             Picture("Edge", image.transform, _ring, new Color(Paper.r, Paper.g, Paper.b, 0.6f), Half, Vector2.zero, Vector2.one * size);
-            Label("Label", image.transform, label, size > 200f ? 40 : 26, TextAnchor.MiddleCenter, Half, Vector2.zero, Vector2.one * size);
+            Label("Label", image.transform, label, size > 200f ? 50 : 32, TextAnchor.MiddleCenter, Half, Vector2.zero, Vector2.one * size);
             var button = image.gameObject.AddComponent<TouchButton>();
             Set(button, "control", control);
             Set(button, "image", image);
@@ -634,7 +639,6 @@ namespace NightHawkKiller.Editor
             text.font = _font;
             text.text = content;
             text.fontSize = size;
-            text.fontStyle = FontStyle.Bold;
             text.alignment = align;
             text.color = Paper;
             text.raycastTarget = false;

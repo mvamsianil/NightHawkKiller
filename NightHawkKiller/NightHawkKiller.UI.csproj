@@ -54,6 +54,7 @@
   <ItemGroup>
     <Compile Include="Assets\NightHawkKiller\UI\MiniMap.cs" />
     <Compile Include="Assets\NightHawkKiller\UI\MenuController.cs" />
+    <Compile Include="Assets\NightHawkKiller\UI\MenuSwitch.cs" />
     <Compile Include="Assets\NightHawkKiller\UI\TouchControls.cs" />
     <Compile Include="Assets\NightHawkKiller\UI\ArenaHud.cs" />
     <Compile Include="Assets\NightHawkKiller\UI\ScreenSafeArea.cs" />

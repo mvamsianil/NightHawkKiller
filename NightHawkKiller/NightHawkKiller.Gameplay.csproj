@@ -53,8 +53,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\NightHawkKiller\Gameplay\AimAssist.cs" />
+    <Compile Include="Assets\NightHawkKiller\Gameplay\PictureQuality.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\PerformanceLog.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\PlayerHealth.cs" />
+    <Compile Include="Assets\NightHawkKiller\Gameplay\Haptics.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\ImpactEffects.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\PlayerController.cs" />
     <Compile Include="Assets\NightHawkKiller\Gameplay\WeaponView.cs" />
@@ -1313,6 +1315,10 @@
     </Reference>
     <Reference Include="System.Text.Json">
       <HintPath>C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Data\BCLExtensions\TargetingPacks\netstandard2.1\ref\System.Text.Json.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime">
+      <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Universal.Runtime.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="UnityEditor.UI">

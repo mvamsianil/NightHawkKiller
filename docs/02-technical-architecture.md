@@ -179,14 +179,15 @@ Runtime-built mazes rule out standard baked lightmaps and baked occlusion cullin
 | Budget | Low | Medium | High |
 |---|---|---|---|
 | Frame rate | 30 | 60 | 60 |
-| Resolution scale | 0.65 | 0.8 | 1.0 |
+| Resolution scale | 0.6 | 0.8 | 1.0 |
 | Visible triangles | 150K | 300K | 500K |
 | Draw batches | 120 | 200 | 300 |
 | Local lights | 1 | 3 | 5 |
 | Shadows | Blob | Directional, low | Directional, medium |
 | Memory | 700 MB | 1.0 GB | 1.4 GB |
 
-- First launch picks a tier from a short benchmark; users can override it.
+- Built in 3.2.0: `PictureQuality` sets resolution, shadows (none on Low) and smooth edges (High only) from the Graphics setting. The home page is one small scene, so it runs at full resolution on Medium and High. The other rows are still targets.
+- To come: the first launch picks a tier from a short benchmark, and users can override it. Until then everyone starts on Medium.
 - Sustained heat lowers resolution before frame rate.
 - No memory allocation per frame during combat. Projectiles, effects, decals and sounds are pooled.
 - Target load: under 8 s on a mid-range phone.

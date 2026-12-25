@@ -75,6 +75,13 @@ namespace NightHawkKiller.Tests
             MenuButton button = _menus.GetComponentsInChildren<MenuButton>().Single(b => b.Action == action && b.Level == level);
             Canvas.ForceUpdateCanvases();
             var rect = (RectTransform)button.transform;
+            var scroll = button.GetComponentInParent<UnityEngine.UI.ScrollRect>();
+            if (scroll != null)
+            {
+                float height = scroll.viewport.rect.height, room = Mathf.Max(0f, scroll.content.rect.height - height);
+                scroll.content.anchoredPosition = new Vector2(0f, Mathf.Clamp(-rect.localPosition.y - height * 0.5f, 0f, room));
+                Canvas.ForceUpdateCanvases();
+            }
             var corners = new Vector3[4];
             rect.GetWorldCorners(corners);
             foreach (Vector3 corner in corners)
@@ -298,34 +305,167 @@ namespace NightHawkKiller.Tests
             _game.ShowMenu();
             yield return null;
             Assert.AreEqual(MenuController.Screens.Main, _menus.Current);
-            Assert.IsTrue(_menus.GetComponentsInChildren<UnityEngine.UI.Text>().Any(t => t.text == "LEVEL 1 OF 40"));
+            CollectionAssert.AreEquivalent(new[] { MenuAction.Play, MenuAction.Levels, MenuAction.Settings },
+                _menus.GetComponentsInChildren<MenuButton>().Select(b => b.Action), "the home page has nothing else");
+            Assert.IsTrue(Texts().Any(t => t.StartsWith("MISSION 1 ")));
+            CollectionAssert.Contains(Texts(), "0 OF 40 MISSIONS COMPLETED");
             Assert.IsFalse(_game.Squad.Ninjas.Any(n => n.IsAlive), "no ninja may hunt behind the menu");
             yield return Tap(MenuAction.Levels);
-            Assert.IsFalse(_menus.GetComponentsInChildren<MenuButton>().Single(b => b.Level == 2).Button.interactable, "locked");
+            Assert.IsFalse(_menus.GetComponentsInChildren<MenuButton>().Single(b => b.Action == MenuAction.Level && b.Level == 2).Button.interactable, "locked");
             yield return Tap(MenuAction.Back);
-            yield return Tap(MenuAction.Developer);
-            Assert.IsTrue(Texts().Any(t => t.Contains("VAMSI ANIL MODALI") && t.Contains("3.1.0")));
-            yield return Tap(MenuAction.Back);
-            yield return Tap(MenuAction.Privacy);
-            Assert.IsTrue(Texts().Any(t => t.Contains("collects")));
-            yield return Tap(MenuAction.Back);
-            yield return Tap(MenuAction.Settings);
-            yield return Tap(MenuAction.FasterLook);
-            Assert.AreEqual(6, _game.Progress.sensitivity);
-            yield return Tap(MenuAction.AimAssist);
-            Assert.IsFalse(_player.GetComponent<AimAssist>().enabled);
-            yield return Tap(MenuAction.VolumeDown);
-            Assert.AreEqual(0.9f, AudioListener.volume, 0.001f);
-            yield return Tap(MenuAction.Mute);
-            Assert.AreEqual(0f, AudioListener.volume);
-            yield return Tap(MenuAction.Mute);
-            _menus.GoBack();
             _menus.GoBack();
             Assert.AreEqual(MenuController.Screens.Exit, _menus.Current, "back on the main menu offers to leave the game");
             yield return Tap(MenuAction.Back);
             yield return Tap(MenuAction.Play);
             yield return null;
             Assert.AreEqual(GameMode.Playing, _game.Mode);
+        }
+
+        private string[] SettingsNames() => _menus.GetComponentsInChildren<MenuButton>().Where(b => b.Action == MenuAction.Section)
+            .OrderBy(b => b.Level).Select(b => b.Label.text).ToArray();
+
+        /// <summary>Taps an entry in the list on the left and waits for its page.</summary>
+        private IEnumerator OpenSection(string name)
+        {
+            yield return Tap(MenuAction.Section, System.Array.IndexOf(SettingsNames(), name));
+            yield return null;
+            Assert.AreEqual(2, Texts().Count(t => t == name) - (name == "VIBRATION" || name == "AIM HELP" ? 1 : 0), name + " must be in the list and at the top of its page");
+        }
+
+        [UnityTest]
+        public IEnumerator Settings_EverySectionOpens_AndEachControlWorks()
+        {
+            _game.ShowMenu();
+            yield return Tap(MenuAction.Settings);
+            CollectionAssert.AreEqual(new[] { "SOUNDS", "VIBRATION", "CAMERA SPEED", "AIM SENSITIVITY", "AIM HELP", "GRAPHICS", "GAME INFO", "PRIVACY", "DEVELOPER INFO", "FEEDBACK" }, SettingsNames());
+
+            yield return OpenSection("SOUNDS");
+            yield return Tap(MenuAction.VolumeDown);
+            Assert.AreEqual(0.9f, AudioListener.volume, 0.001f);
+            yield return Tap(MenuAction.Mute);
+            Assert.AreEqual(0f, AudioListener.volume);
+            yield return Tap(MenuAction.Mute);
+
+            yield return OpenSection("VIBRATION");
+            yield return Tap(MenuAction.Vibration);
+            Assert.IsFalse(Haptics.Enabled);
+
+            var controls = Object.FindAnyObjectByType<TouchControls>(FindObjectsInactive.Include);
+            Assert.AreEqual(controls.Sensitivity, controls.AimSensitivity, "the same until the player says otherwise");
+            yield return OpenSection("CAMERA SPEED");
+            yield return Tap(MenuAction.FasterLook);
+            yield return OpenSection("AIM SENSITIVITY");
+            yield return Tap(MenuAction.SlowerAim);
+            Assert.AreEqual(6, _game.Progress.sensitivity);
+            Assert.AreEqual(4, _game.Progress.aimSensitivity);
+            Assert.Greater(controls.Sensitivity, controls.AimSensitivity);
+
+            yield return OpenSection("AIM HELP");
+            yield return Tap(MenuAction.AimAssist);
+            Assert.IsFalse(_player.GetComponent<AimAssist>().enabled);
+
+            yield return OpenSection("GRAPHICS");
+            yield return Tap(MenuAction.Graphics, (int)GraphicsLevel.High);
+
+            yield return OpenSection("GAME INFO");
+            Assert.IsTrue(Texts().Any(t => t.Contains(Application.version) && t.Contains("Beretta M9")));
+            yield return OpenSection("PRIVACY");
+            Assert.IsTrue(Texts().Any(t => t.Contains("mvamsianil@gmail.com") && t.Contains("It has no accounts")));
+            yield return OpenSection("DEVELOPER INFO");
+            Assert.IsTrue(Texts().Any(t => t.Contains("Vamsi Anil Modali") && t.Contains(Application.version)));
+            yield return OpenSection("FEEDBACK");
+            string opened = null;
+            _menus.OpenLink = link => opened = link;
+            yield return Tap(MenuAction.Feedback);
+            StringAssert.StartsWith("mailto:mvamsianil@gmail.com?subject=NightHawkKiller%20" + Application.version, opened);
+
+            GameProgress saved = SaveStore.Load();
+            Assert.AreEqual(9, saved.volume);
+            Assert.IsFalse(saved.vibration || saved.aimAssist);
+            Assert.AreEqual((6, 4, (int)GraphicsLevel.High), (saved.sensitivity, saved.aimSensitivity, saved.graphics), "every change is saved at once");
+            yield return Tap(MenuAction.Back);
+            Assert.AreEqual(MenuController.Screens.Main, _menus.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsFromPause_ReturnToThePausedGame()
+        {
+            _game.Pause();
+            yield return Tap(MenuAction.Settings);
+            yield return OpenSection("PRIVACY");
+            _menus.GoBack();
+            Assert.AreEqual(MenuController.Screens.Pause, _menus.Current);
+            Assert.AreEqual(GameMode.Paused, _game.Mode);
+        }
+
+        [UnityTest]
+        public IEnumerator Graphics_ChangeThePicture_AndLeaveTheProjectAsItWas()
+        {
+            var pipeline = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            Light sun = Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(l => l.type == LightType.Directional);
+            _game.SetGraphics(GraphicsLevel.Low);
+            Assert.AreEqual(0.6f, pipeline.renderScale, 0.01f);
+            Assert.AreEqual(LightShadows.None, sun.shadows);
+            _game.SetGraphics(GraphicsLevel.Medium);
+            Assert.AreEqual(0.8f, pipeline.renderScale, 0.01f, "medium is the original picture");
+            Assert.AreEqual(1, pipeline.msaaSampleCount);
+            Assert.AreEqual(LightShadows.Hard, sun.shadows);
+            _game.SetGraphics(GraphicsLevel.High);
+            Assert.AreEqual(1f, pipeline.renderScale, 0.01f);
+            PictureQuality.Restore();
+            Assert.AreEqual(1, pipeline.msaaSampleCount);
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Phone_BuzzesForHitsAndKills_UnlessSwitchedOff()
+        {
+            int before = Haptics.Count;
+            _health.Revive(0f);
+            _health.Damage(10f, Vector3.zero);
+            Assert.AreEqual(before + 1, Haptics.Count);
+            Kill(_game.Squad.Ninjas[0]);
+            Assert.AreEqual(before + 2, Haptics.Count);
+            _game.SetVibration(false);
+            _health.Damage(10f, Vector3.zero);
+            Assert.AreEqual(before + 2, Haptics.Count);
+            yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Missions_NeverThrowAwayAHalfPlayedOne_WithoutAsking()
+        {
+            _game.Progress.unlocked = 3;
+            Kill(_game.Squad.Ninjas[0]);
+            _game.Pause();
+            _game.ShowMenu();
+            CollectionAssert.Contains(Texts(), "RESUME");
+            foreach (bool other in new[] { false, true })
+            {
+                yield return Tap(MenuAction.Levels);
+                Assert.IsTrue(Texts().Any(t => t.StartsWith("MISSION 1 IN PROGRESS") && t.Contains("1 OF 10")));
+                yield return other ? Tap(MenuAction.Level, 3) : Tap(MenuAction.StartOver);
+                Assert.AreEqual(MenuController.Screens.Confirm, _menus.Current);
+                yield return Tap(MenuAction.Continue);
+                Assert.AreEqual(MenuController.Screens.Levels, _menus.Current);
+                Assert.AreEqual(1, _game.Progress.mission.defeated.Count, "nothing lost by saying no");
+                _menus.GoBack();
+            }
+            yield return Tap(MenuAction.Levels);
+            yield return Tap(MenuAction.Level, 1);
+            Assert.AreEqual(1, _game.Flow.Defeated, "its own card resumes it");
+            _game.Pause();
+            _game.ShowMenu();
+            yield return Tap(MenuAction.Levels);
+            yield return Tap(MenuAction.StartOver);
+            yield return Tap(MenuAction.Confirm);
+            Assert.AreEqual((GameMode.Playing, 1, 0), (_game.Mode, _game.Level, _game.Flow.Defeated));
+            _game.Pause();
+            _game.ShowMenu();
+            yield return Tap(MenuAction.Levels);
+            yield return Tap(MenuAction.Level, 3);
+            yield return Tap(MenuAction.Confirm);
+            Assert.AreEqual((GameMode.Playing, 3), (_game.Mode, _game.Level));
         }
 
         [UnityTest]
@@ -611,8 +751,13 @@ namespace NightHawkKiller.Tests
             Kill(_game.Squad.Ninjas[0]);
             yield return Press(TouchControl.Restart);
             Assert.AreEqual(MenuController.Screens.Confirm, _menus.Current);
+            CollectionAssert.Contains(Texts(), "KEEP PLAYING");
             yield return Tap(MenuAction.Continue);
             Assert.AreEqual(1, _game.Flow.Defeated, "nothing lost by saying no");
+            _game.Pause();
+            yield return null;
+            CollectionAssert.Contains(Texts(), "CONTINUE", "the question must not change the words on the pause screen");
+            yield return Tap(MenuAction.Continue);
             yield return null;
             yield return Press(TouchControl.Restart);
             yield return Tap(MenuAction.Confirm);

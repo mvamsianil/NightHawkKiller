@@ -41,6 +41,8 @@ namespace NightHawkKiller.UI
 
         /// <summary>1 is the original camera speed.</summary>
         public float Sensitivity { get; set; } = 1f;
+        /// <summary>The same while aiming with zoom.</summary>
+        public float AimSensitivity { get; set; } = 1f;
         public TouchRouter Router => _router;
         private float StickRadius => stickBase.rect.width * 0.5f * stickBase.lossyScale.x;
 
@@ -191,8 +193,8 @@ namespace NightHawkKiller.UI
             }
 
             float dpi = Screen.dpi > 0f ? Screen.dpi : FallbackDpi;
-            input.Look = _pendingLook / dpi * Sensitivity
-                * (player.IsAiming ? aimSensitivity * player.AimFov / 48f : hipSensitivity); // The stronger the zoom, the finer the aim.
+            input.Look = _pendingLook / dpi
+                * (player.IsAiming ? AimSensitivity * aimSensitivity * player.AimFov / 48f : Sensitivity * hipSensitivity); // The stronger the zoom, the finer the aim.
             input.JumpPressed = _pendingJump;
             input.SwitchPressed = _pendingSwitch;
             input.HealPressed = _pendingHeal;

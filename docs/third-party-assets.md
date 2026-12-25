@@ -1,6 +1,6 @@
 # Third-party assets
 
-Everything below is published under CC0 (public domain): free for commercial use, with no credit required. The Developer Info page credits it anyway.
+Everything in this table is published under CC0 (public domain): free for commercial use, with no credit required. The Developer Info page credits it anyway.
 
 | Source | Used for | Made by |
 |---|---|---|
@@ -11,6 +11,12 @@ Everything below is published under CC0 (public domain): free for commercial use
 | OpenGameArt: "Fantozzi's Footsteps (Grass/Sand & Stone)", "Different steps on wood, stone, leaves, gravel and mud" | Footsteps | `tools/build_sounds.py` |
 | OpenGameArt: "Gun reload sounds", "Handgun reload sound effect" | Reloading | `tools/build_sounds.py` |
 
-Drawn or generated for this game: hedges, leaves, shop fronts, paintings, windows, factory panels, the gun models, icons, and the ambience, pickup and healing sounds. The shop names are plain words, not brands.
+The lettering is not CC0:
+
+| Source | Used for | Licence |
+|---|---|---|
+| [Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed), copyright 2017 The Barlow Project Authors | All text in the game | [SIL Open Font License 1.1](../NightHawkKiller/Assets/NightHawkKiller/Art/Fonts/OFL.txt): free in commercial games. Keep the licence file with the fonts, and do not sell the fonts by themselves |
+
+Drawn or generated for this game: the menu pictures (moon, hills, brush strokes, panels and symbols, by `tools/build_menu_art.py`), hedges, leaves, shop fronts, paintings, windows, factory panels, the gun models, icons, and the ambience, pickup and healing sounds. The shop names are plain words, not brands.
 
 **Before publishing:** the guns use the real product names Beretta M9, Uzi and AK-47. The makers may hold trademarks on names and designs. Get advice or rename them before the store release.

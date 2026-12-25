@@ -53,6 +53,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.Maze.cs" />
+    <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.Stage.cs" />
     <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.cs" />
     <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.Ninja.cs" />
     <Compile Include="Assets\NightHawkKiller\Editor\ArenaBuilder.Menus.cs" />

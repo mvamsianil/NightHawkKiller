@@ -72,6 +72,22 @@ namespace NightHawkKiller.Tests
             Assert.IsEmpty(progress.mission.weapons);
             Assert.AreEqual(5, progress.sensitivity);
             Assert.IsTrue(progress.aimAssist);
+            Assert.IsTrue(progress.vibration);
+            Assert.AreEqual((int)GraphicsLevel.Medium, progress.graphics);
+        }
+
+        [Test]
+        public void SaveFromBefore32_AimsAtTheSpeedThePlayerIsUsedTo()
+        {
+            var progress = JsonUtility.FromJson<GameProgress>("{\"version\":2,\"currentLevel\":1,\"sensitivity\":8}");
+            progress.Repair();
+            Assert.AreEqual(8, progress.aimSensitivity);
+            progress.sensitivity = 3;
+            progress.graphics = 7;
+            progress = JsonUtility.FromJson<GameProgress>(JsonUtility.ToJson(progress));
+            progress.Repair();
+            Assert.AreEqual(8, progress.aimSensitivity, "from then on it is a setting of its own");
+            Assert.AreEqual((int)GraphicsLevel.High, progress.graphics);
         }
 
         [Test]

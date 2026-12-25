@@ -166,7 +166,7 @@ namespace NightHawkKiller.UI
             message.text = flow.State == MissionState.ExitActive ? "EXIT OPEN: GO TO THE GREEN MARK ON THE MAP"
                 : _wasNear && flow.State == MissionState.Hunting ? "EXIT SEALED: " + flow.Remaining + " LEFT" : "";
             for (int i = 0; i < lives.Length; i++) lives[i].color = new Color(0.95f, 0.25f, 0.16f, i < flow.Lives ? 1f : 0.18f);
-            mazeId.text = "LEVEL " + game.Level + " OF " + Campaign.Levels + "\n" + game.Plan.Difficulty.ToString().ToUpperInvariant() + "  ·  " + game.Scenery.Title.ToUpperInvariant();
+            mazeId.text = "MISSION " + game.Level + " OF " + Campaign.Levels + "\n" + game.Plan.Difficulty.ToString().ToUpperInvariant() + "  ·  " + game.Scenery.Title.ToUpperInvariant();
         }
     }
 }

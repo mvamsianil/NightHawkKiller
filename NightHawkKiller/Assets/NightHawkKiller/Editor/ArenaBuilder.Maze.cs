@@ -71,7 +71,7 @@ namespace NightHawkKiller.Editor
             Set(game, "pickups", BuildPickups());
             Set(game, "exit", ExitGate());
             Set(game, "lanterns", Lights(root));
-            Set(game, "stage", BuildStage());
+            Set(game, "stage", BuildStage(sun));
             BuildPlayerAndHud(game);
 
             if (!EditorSceneManager.SaveScene(scene, MazeScenePath)) throw new Exception("Could not save " + MazeScenePath);
@@ -171,21 +171,21 @@ namespace NightHawkKiller.Editor
         private static void BuildMazeHud(MazeGame game, GameObject canvas, Transform safe, PlayerHealth health,
             WeaponController weapon, Transform view, List<UnityEngine.Object> buttons)
         {
-            Text objective = Label("Objective", safe, "", 34, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(560f, 50f));
-            Text message = Label("Message", safe, "", 34, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(1000f, 50f));
-            Text notice = Label("Notice", safe, "", 32, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1100f, 90f));
+            Text objective = Label("Objective", safe, "", 40, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(560f, 50f));
+            Text message = Label("Message", safe, "", 38, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(1000f, 50f));
+            Text notice = Label("Notice", safe, "", 36, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(1100f, 90f));
 
             // Top right: pause, restart and exit in the corner, with the status beside them.
             buttons.Add(IconButton("Exit", CrossIcon(), safe, TouchControl.Exit, new Vector2(-85f, -85f)));
             buttons.Add(IconButton("Restart", RestartIcon(), safe, TouchControl.Restart, new Vector2(-205f, -85f)));
             buttons.Add(IconButton("Pause", PauseIcon(), safe, TouchControl.Pause, new Vector2(-325f, -85f)));
-            Text id = Label("MazeId", safe, "", 24, TextAnchor.UpperRight, Vector2.one, new Vector2(-405f, -102f), new Vector2(420f, 60f));
+            Text id = Label("MazeId", safe, "", 28, TextAnchor.UpperRight, Vector2.one, new Vector2(-405f, -102f), new Vector2(420f, 60f));
 
             Image back = Picture("HealthBack", safe, null, new Color(0.05f, 0.06f, 0.09f, 0.7f), Vector2.one, new Vector2(-515f, -52f), new Vector2(220f, 24f));
             Image fill = Picture("HealthFill", back.transform, _white, Paper, Half, Vector2.zero, new Vector2(212f, 16f));
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
-            Text healthText = Label("Health", safe, "100", 36, TextAnchor.MiddleRight, Vector2.one, new Vector2(-636f, -29f), new Vector2(90f, 46f));
+            Text healthText = Label("Health", safe, "100", 42, TextAnchor.MiddleRight, Vector2.one, new Vector2(-636f, -29f), new Vector2(90f, 46f));
             var lives = new UnityEngine.Object[MissionFlow.StartingLives];
             for (int i = 0; i < lives.Length; i++)
                 lives[i] = Picture("Life", safe, _disc, Color.white, Vector2.one, new Vector2(-615f + i * 34f, -84f), Vector2.one * 22f);
@@ -203,7 +203,7 @@ namespace NightHawkKiller.Editor
             vignette.color = Color.clear;
             edgeRect.SetAsFirstSibling();
 
-            Text silent = Label("SilentKill", canvas.transform, "SILENT KILL", 44, TextAnchor.MiddleCenter, Half, new Vector2(0f, -190f), new Vector2(600f, 60f));
+            Text silent = Label("SilentKill", canvas.transform, "SILENT KILL", 54, TextAnchor.MiddleCenter, Half, new Vector2(0f, -190f), new Vector2(600f, 60f));
             silent.color = Color.clear;
 
             var hud = canvas.AddComponent<MazeHud>();

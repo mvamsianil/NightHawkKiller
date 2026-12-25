@@ -73,12 +73,20 @@ namespace NightHawkKiller.World
             pickups.Taken += OnTaken;
             squad.Defeated += OnNinjaDefeated;
             health.Died += OnDied;
-            health.Hurt += _ => sounds.PlayHurt();
+            health.Hurt += _ =>
+            {
+                sounds.PlayHurt();
+                Haptics.Buzz(60, 200);
+            };
         }
 
         private void Start() => ShowMenu();
 
-        private void OnDestroy() => Time.timeScale = 1f;
+        private void OnDestroy()
+        {
+            Time.timeScale = 1f;
+            PictureQuality.Restore();
+        }
 
         // Commands from the menus
 
@@ -137,8 +145,8 @@ namespace NightHawkKiller.World
             RemoveMaze();
             squad.Withdraw();
             pickups.Clear();
-            sounds.Leave();
             Look(Theme.Fortress);
+            sounds.Enter(Scenery.Footsteps, Scenery.Ambience); // The home page is set at night too.
             player.Frozen = true;
             SetMode(GameMode.Menu);
         }
@@ -151,18 +159,39 @@ namespace NightHawkKiller.World
             SaveStore.Save(Progress);
         }
 
-        public void SetControls(int sensitivity, bool aimAssist)
+        public void SetControls(int sensitivity, int aimSensitivity, bool aimAssist)
         {
             Progress.sensitivity = Mathf.Clamp(sensitivity, 1, 10);
+            Progress.aimSensitivity = Mathf.Clamp(aimSensitivity, 1, 10);
             Progress.aimAssist = aimAssist;
             ApplySettings();
             SaveStore.Save(Progress);
         }
 
+        public void SetVibration(bool on)
+        {
+            Progress.vibration = on;
+            ApplySettings();
+            Haptics.Buzz(40, 160); // So the player feels what was switched on.
+            SaveStore.Save(Progress);
+        }
+
+        public void SetGraphics(GraphicsLevel level)
+        {
+            Progress.graphics = (int)level;
+            ApplySettings();
+            SaveStore.Save(Progress);
+        }
+
+        /// <summary>The name of the place a level is set in.</summary>
+        public string PlaceOf(int level) => Array.Find(scenery, s => s.Theme == Campaign.ThemeOf(level)).Title;
+
         private void ApplySettings()
         {
             AudioListener.volume = Progress.muted ? 0f : Progress.volume / 10f;
             assist.enabled = Progress.aimAssist;
+            Haptics.Enabled = Progress.vibration;
+            PictureQuality.Apply((GraphicsLevel)Progress.graphics, Mode == GameMode.Menu, sun);
         }
 
         private void Look(Theme theme)
@@ -177,6 +206,7 @@ namespace NightHawkKiller.World
             Time.timeScale = mode == GameMode.Playing ? 1f : 0f;
             view.enabled = mode != GameMode.Menu;
             stage.Show(mode == GameMode.Menu);
+            PictureQuality.Apply((GraphicsLevel)Progress.graphics, mode == GameMode.Menu, sun);
             ModeChanged?.Invoke();
         }
 
@@ -298,6 +328,7 @@ namespace NightHawkKiller.World
                 case PickupKind.Medkit: Medkits++; break;
             }
             sounds.PlayPickup();
+            Haptics.Buzz(20, 90);
             SaveMission();
             PickedUp?.Invoke(item);
         }
@@ -314,7 +345,9 @@ namespace NightHawkKiller.World
 
         private void OnNinjaDefeated(Ninja ninja)
         {
-            if (Flow.Defeat(ninja.Id) && !Flow.IsOver) SaveMission();
+            if (!Flow.Defeat(ninja.Id)) return;
+            Haptics.Buzz(35, 140);
+            if (!Flow.IsOver) SaveMission();
         }
 
         private void OnFlowChanged()

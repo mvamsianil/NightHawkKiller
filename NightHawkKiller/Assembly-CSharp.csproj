@@ -59,6 +59,7 @@
     <None Include="Assets\NightHawkKiller\Data\Layouts.txt" />
     <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditor.uss" />
     <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditorLight.uss" />
+    <None Include="Assets\NightHawkKiller\Art\Fonts\OFL.txt" />
     <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditorDark.uss" />
   </ItemGroup>
   <ItemGroup>

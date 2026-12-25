@@ -36,6 +36,9 @@ namespace NightHawkKiller.Core
         public List<int> collected = new List<int>();
     }
 
+    /// <summary>How much the phone is asked to draw. Medium is the original picture.</summary>
+    public enum GraphicsLevel { Low, Medium, High }
+
     /// <summary>Everything that survives closing the game.</summary>
     [Serializable]
     public sealed class GameProgress
@@ -51,7 +54,11 @@ namespace NightHawkKiller.Core
         public bool muted;
         /// <summary>Camera speed, 1 to 10. 5 is the original feel.</summary>
         public int sensitivity = 5;
+        /// <summary>The same for aiming with zoom. 0 in saves from before 3.2, where one setting did both jobs.</summary>
+        public int aimSensitivity;
         public bool aimAssist = true;
+        public bool vibration = true;
+        public int graphics = (int)GraphicsLevel.Medium;
         public bool hasMission;
         public MissionSnapshot mission = new MissionSnapshot();
 
@@ -82,6 +89,8 @@ namespace NightHawkKiller.Core
             currentLevel = Clamp(currentLevel, 1, unlocked);
             volume = Clamp(volume, 0, 10);
             sensitivity = Clamp(sensitivity, 1, 10);
+            aimSensitivity = aimSensitivity == 0 ? sensitivity : Clamp(aimSensitivity, 1, 10);
+            graphics = Clamp(graphics, (int)GraphicsLevel.Low, (int)GraphicsLevel.High);
             completed ??= new List<int>();
             skipped ??= new List<int>();
             completed = Valid(completed, Campaign.Levels, 1);

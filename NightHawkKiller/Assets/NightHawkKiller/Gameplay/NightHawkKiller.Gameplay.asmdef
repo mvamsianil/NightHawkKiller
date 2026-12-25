@@ -1,6 +1,6 @@
 {
     "name": "NightHawkKiller.Gameplay",
     "rootNamespace": "NightHawkKiller.Gameplay",
-    "references": ["NightHawkKiller.Core"],
+    "references": ["NightHawkKiller.Core", "Unity.RenderPipelines.Universal.Runtime"],
     "autoReferenced": true
 }

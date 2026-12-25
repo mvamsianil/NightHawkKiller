@@ -57,8 +57,6 @@ namespace NightHawkKiller.Gameplay
             ambience.Play();
         }
 
-        public void Leave() => ambience.Stop();
-
         private void Update()
         {
             if (Time.deltaTime <= 0f) return;
@@ -78,6 +76,8 @@ namespace NightHawkKiller.Gameplay
         public void PlayHurt() => source.PlayOneShot(_hurt);
         public void PlayPickup() => source.PlayOneShot(pickup, 0.8f);
         public void PlayHeal() => source.PlayOneShot(heal, 0.9f);
+        /// <summary>A menu button.</summary>
+        public void PlayTap() => source.PlayOneShot(change, 0.3f);
 
         private void PlayShot()
         {
