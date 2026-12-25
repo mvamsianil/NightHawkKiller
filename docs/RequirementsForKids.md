@@ -1,0 +1,183 @@
+# Requirements: kid-friendly version
+
+Status: **approved 2026-12-25, step 1 in progress** · Written 2026-12-25 · Branch `release/4.0.0` · Based on NightHawkKiller 3.2.1
+
+**How to review:** every point has a number. Reply with the numbers you want changed, for example "K25: longer missions". Section 12 lists the decisions only you can make.
+
+## 1. The game in short
+
+**Agreed**
+
+| No. | Point |
+|---|---|
+| A1 | A kid-friendly version of this game |
+| A2 | For ages 6 to 12 |
+| A3 | A separate app with its own name and app ID. NightHawkKiller stays as it is, also on your phone |
+| A4 | The first test version is one sunny garden maze with a toy gun, cartoon ninjas and new sounds |
+| A5 | No real guns and no violence. The game is **paintball**: colourful toy guns that shoot **colour pop balls** instead of bullets |
+| A6 | The ninjas look like cartoon characters, not real people |
+| A7 | The backgrounds are much brighter than today and look like a cartoon |
+
+Everything below this point is **suggested**, until you approve it.
+
+**The idea:** ten cheeky cartoon ninjas are playing hide and seek in a maze. The player tags all ten with a colourful toy gun, then runs to the finish. Its colour pop balls burst with a "pop" and leave a bright splat of paint. The ninjas throw colour balls back. Nobody is ever hurt.
+
+## 2. What stays
+
+- Maze engine, map, and the rule that every maze can be finished.
+- Exactly ten ninjas. A tagged ninja leaves for good, and the exit opens after the tenth.
+- Ninjas that patrol, hide, listen and search. They never see through walls.
+- Joystick on the left, looking around on the right.
+- Resume, saved progress, 40 missions, Settings with two panes, vibration.
+- Fully offline, with no accounts and no data collected.
+
+## 3. No violence
+
+| No. | Today | Kid-friendly version |
+|---|---|---|
+| K1 | The name NightHawkKiller | A new, friendly name (section 12) |
+| K2 | Ninjas are killed | A tagged ninja is covered in bright paint, giggles, waves and vanishes in a puff of coloured smoke |
+| K3 | Real guns: Beretta M9, Uzi, AK-47, shotgun, sniper rifle | Bright toys that cannot be mistaken for real guns (section 4) |
+| K4 | Bearded men with knives | Cartoon ninjas (section 7). No knives or swords |
+| K5 | Ninjas attack with knives | They throw colour pop balls that are slow enough to dodge |
+| K6 | Health | A "paint meter". It fills when a colour ball hits the player, and the paint fades by itself |
+| K7 | Three lives, then Game Over | A player covered in paint goes back to the last safe place. No limit on tries, and tagged ninjas stay tagged |
+| K8 | "Eliminated", "Silent kill", "Lives left" | "Ninjas tagged 4/10", "Sneaky pop!", no lives |
+| K9 | Gunshots | Soft "poof" shots, pops, splats and giggles |
+| K10 | Red flash when hurt | A splat of colour at the edge of the screen, which fades quickly |
+
+No blood, no bodies, no screams, no skulls and no real weapons, anywhere in the game or its store pictures.
+
+## 4. Colourful toy guns and colour pop balls
+
+| No. | Toy | Replaces | What it does |
+|---|---|---|---|
+| K11 | Pop pistol | Beretta M9 | The starting toy. One ball at a time, steady and easy |
+| K12 | Bubble popper | Uzi | Many small balls quickly, short distance |
+| K13 | Rainbow burst | Shotgun | A handful of balls in different colours, close up |
+| K14 | Color blaster | AK-47 | Bigger balls, longer distance |
+| K15 | Mega pop launcher | Sniper rifle | One big ball with a huge splat, far away |
+
+- **K16:** toys refill by themselves, so there is no Reload button.
+- **K17:** a player can never run out of colour balls completely.
+- **K18:** medical kits become towels that wipe the paint off at once.
+- **K47:** the toys have round shapes, thick barrels and at least two bright colours, such as yellow, pink, turquoise and orange. No black or grey metal, and no shape or name of a real gun.
+- **K48:** colour balls are round and easy to see in flight. They burst on walls, floors and ninjas and leave a splat in the ball's colour.
+- **K49:** splats on walls stay for a while, so the maze gets more colourful during play. The oldest fade first, which keeps the game fast on small phones.
+- **K50:** every shot uses the next colour of the rainbow.
+
+## 5. Simple controls
+
+| No. | Point |
+|---|---|
+| K19 | Three action buttons instead of seven: **Pop**, **Swap**, **Jump/Hide**. The buttons are bigger |
+| K20 | Reload, Silencer, Aim and Heal are removed. Towels work as soon as they are picked up |
+| K21 | Aim help is on and stronger. It still never fires by itself |
+| K22 | Pictures on the buttons, so children who cannot read English can play |
+| K23 | The first mission teaches one thing at a time: walk, look, pop, find the exit |
+
+## 6. Easier missions
+
+| No. | Today | Kid-friendly version |
+|---|---|---|
+| K24 | Mazes from 10×10 to 16×16 | Start at about 8×8 and grow slowly to 12×12. This needs new, smaller mazes |
+| K25 | 5 to 9 minutes for a mission | 3 to 5 minutes |
+| K26 | Up to three ninjas attack together | One at a time, two in the last missions |
+| K27 | The last ninjas are hard to find | An arrow points to the nearest ninja when three or fewer are left, or after 45 seconds without finding one |
+| K28 | Easy, Normal, Hard, Expert | Easy, Medium and Tricky |
+| K29 | Accuracy and damage on the results screen | One to three stars, never a "failed" screen |
+
+## 7. Cartoon look
+
+**The ninjas**
+- **K51:** about three heads tall: a big round head, a small round body, short arms and legs, and big hands and feet.
+- **K52:** a soft ninja hood with a headband whose ends flap. Only the big, shiny eyes show, and they do the acting: happy, surprised, sneaky, dizzy.
+- **K53:** each kind has its own bright colour and habit, so children know them at once:
+
+| Kind | Colour | Habit |
+|---|---|---|
+| Scout | Turquoise | Skips along and waves to friends |
+| Ambusher | Green | Hides, but giggles and lets the headband stick out |
+| Hunter | Orange | Tiptoes with a hand above the eyes |
+| Elite | Purple with a gold headband | Bigger, does cartwheels and shows off |
+
+- **K54:** bouncy cartoon movement: they squash and stretch, jump when surprised, and spin when tagged.
+
+**The backgrounds**
+- **K55:** daylight in every place except the castle, with a clear blue sky, puffy white clouds, a smiling sun and a rainbow.
+- **K56:** flat, strong colours and simple painted patterns replace the photographed stone, plaster and metal surfaces.
+- **K57:** walls, trees and props are rounded and chunky, with slightly wrong proportions, like a picture book.
+- **K58:** soft shadows in blue or purple, never black. No fog and no dark corners.
+- **K59:** soft dark outlines around ninjas and toys, so they stand out from the bright background.
+- **K60:** walls stay lighter and calmer than ninjas, colour balls and pickups, so the important things are always easy to spot.
+
+**The places**
+
+| No. | Today | Kid-friendly version |
+|---|---|---|
+| K30 | Hedge garden | The same garden in bright sunshine, with flowers, butterflies and fountains |
+| K31 | Grand villa | Giant playroom with toys and building blocks |
+| K32 | Steel factory | Toy factory with moving belts and gift boxes |
+| K33 | Shopping mall | Candy shop street |
+| K34 | Night fortress | Friendly castle with lanterns and stars. Night, but with a bright blue sky, and never scary |
+| K35 | Home page with a red moon | Sunny morning, and the ninjas peep out from behind the gate |
+| K36 | Dark menus | Light, colourful menus with rounded shapes. Cheerful music, which can be turned off |
+
+## 8. Rewards
+
+- **K37:** stars open new places, outfits and toy colours.
+- **K38:** a sticker book: each kind of ninja and each place gives a sticker.
+- **K39:** no real money, no lucky boxes, no "come back or lose it" rewards and no countdowns that push a child to play.
+- **K40:** a gentle "time for a break?" message after 30 minutes. Parents can change or switch it off.
+
+## 9. For parents
+
+- **K41:** a "For parents" page behind a simple check, for example a multiplication question.
+- **K42:** Feedback, Privacy and Developer Info move there. A child who writes an email sends you a name and address, so only an adult should reach that button.
+- **K43:** the privacy page is rewritten in plain words.
+- **K44:** no links out of the game anywhere else.
+
+## 10. Rules to follow
+
+These come from a short search on 2026-12-25. Check them again before release, and ask a lawyer about the privacy rules.
+
+| Topic | What it means here | Source |
+|---|---|---|
+| Age rating | PEGI 3 allows only very mild, comical violence. PEGI 7 allows unrealistic violence. Realistic-looking violence is rated 16 or 18. The aim is PEGI 3 or 7; the final rating comes from a questionnaire in Google Play | [PEGI](https://www.pegi.info/what-do-the-labels-mean) |
+| Google Play for children | State the right age group. Only approved ad providers and no personalised ads. The privacy page must match what the game does | [Google Play Families](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en) |
+| India, privacy | A parent's consent is needed before using personal data of anyone under 18 | [Taxmann](https://www.taxmann.com/post/blog/childrens-data-verifiable-parental-consent-dpdp) |
+| India, start date | The main rules start around May 2027 | [Legal 500](https://www.legal500.com/firms/237811-saga-legal/c-india/news-and-developments/the-privacy-timer-starts-now-analysing-the-dpdp-rules-and-its-18-month-countdown) |
+
+- **K45:** the first release has no ads, no purchases and collects no data. This is the simplest way to follow all of these rules.
+- **K46:** other countries have their own rules for children, such as COPPA in the United States. Check these before releasing there.
+
+## 11. Order of work
+
+| Step | What you get | Ready when |
+|---|---|---|
+| 1. Look and feel | One sunny garden maze with the pop pistol, colour pop balls and splats, cartoon ninjas, a bright cartoon garden and sky, and new sounds, as a separate app on your phone | You like how the ninjas, the garden and the paint look and feel |
+| 2. Easy to play | Three buttons, paint meter, unlimited tries, hint arrow, smaller mazes, first mission that teaches | A child can finish the first mission without help |
+| 3. The whole game | All toys, five places, 40 missions, stars and stickers, new menus, music | All 40 missions can be finished, checked by automated tests |
+| 4. Ready for the store | For parents page, privacy page, icon, store pictures, age rating | The Google Play checks are passed |
+
+**Main risks**
+- The cartoon ninjas decide whether the game feels right, so they come first. I can make them with code, as I did the present ones. If they are not charming enough, the choice is a bought character pack or an artist.
+- Real children should try it after step 2, with their parents' permission. Tests cannot show whether it is fun.
+
+**Not now:** multiplayer, chat, a shop with real money, ads.
+
+## 12. Your decisions
+
+| No. | Question | My suggestion |
+|---|---|---|
+| D1 | What is the game called? The app ID is made from the name and cannot be changed once it is on Google Play | Ideas: "Color Pop Ninjas", "Ninja Pop Maze", "Hide and Pop". I have not checked whether these are free to use. Step 1 can use a working name and a temporary app ID |
+| D2 | Water, paint or both? | **Decided 2026-12-25:** paintball with colour pop balls |
+| D3 | Do ninjas throw colour balls back, or only hide and run? | Throw back, softly. Without it there is little challenge |
+| D4 | Unlimited tries, or three lives as today? | Unlimited |
+| D5 | Seen through the player's eyes as today, or from behind a cartoon child? | Through the player's eyes. The controls you approved stay the same |
+| D6 | English only, or Hindi and Telugu too? | English first. Pictures on the buttons help everyone, and other languages can follow in step 3 |
+| D7 | Is the shop planned for 4.0.0 in NightHawkKiller postponed? | Yes, until this version is finished |
+
+## 13. After your review
+
+I will change this document with your answers. Then I start step 1 on `release/4.0.0`.
