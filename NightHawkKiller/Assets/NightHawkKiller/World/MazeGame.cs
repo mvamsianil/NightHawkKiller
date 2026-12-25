@@ -12,7 +12,7 @@ namespace NightHawkKiller.World
     public enum PauseReason { Pause, Restart, Exit }
 
     /// <summary>
-    /// Runs the levels: ten ninjas to tag, as many tries as it takes, and an exit that opens when all ten are tagged.
+    /// Runs the levels: ten ninjas to tag, one life, and an exit that opens when all ten are tagged.
     /// Progress is saved at every step, so a level can be left at any moment and finished later.
     /// </summary>
     public sealed class MazeGame : MonoBehaviour
@@ -39,7 +39,6 @@ namespace NightHawkKiller.World
         [SerializeField] private Butterflies butterflies;
         [SerializeField] private MenuStage stage;
 
-        private readonly HashSet<int> _visited = new HashSet<int>();
         private readonly HashSet<int> _collected = new HashSet<int>();
         private float _downFor;
 
@@ -112,7 +111,7 @@ namespace NightHawkKiller.World
 
         public void Pause(PauseReason reason = PauseReason.Pause)
         {
-            if (Mode != GameMode.Playing || Flow.IsOver) return;
+            if (Mode != GameMode.Playing || !Flow.IsPlaying) return;
             Reason = reason;
             SaveMission();
             SetMode(GameMode.Paused);
@@ -160,10 +159,9 @@ namespace NightHawkKiller.World
             SaveStore.Save(Progress);
         }
 
-        public void SetControls(int sensitivity, int aimSensitivity, bool aimAssist)
+        public void SetControls(int sensitivity, bool aimAssist)
         {
             Progress.sensitivity = Mathf.Clamp(sensitivity, 1, 10);
-            Progress.aimSensitivity = Mathf.Clamp(aimSensitivity, 1, 10);
             Progress.aimAssist = aimAssist;
             ApplySettings();
             SaveStore.Save(Progress);
@@ -219,23 +217,20 @@ namespace NightHawkKiller.World
 
         private void SaveMission()
         {
-            Progress.hasMission = Level > 0 && Flow != null && !Flow.IsOver;
+            Progress.hasMission = Level > 0 && Flow != null && Flow.IsPlaying;
             if (Progress.hasMission)
             {
                 MissionSnapshot s = Progress.mission;
                 s.level = Level;
-                s.splashes = Flow.Splashes;
                 s.defeated.Clear();
                 for (int i = 0; i < Plan.Spawns.Count; i++) if (Flow.IsDefeated(i)) s.defeated.Add(i);
-                bool down = Flow.State == MissionState.Respawning;
-                s.health = down ? PlayerHealth.Max : health.Health;
-                s.damageTaken = health.DamageTaken;
+                s.health = health.Health;
                 weapon.WriteTo(s);
                 s.medkits = Medkits;
                 s.collected.Clear();
                 s.collected.AddRange(_collected);
                 s.seconds = Seconds;
-                s.cell = down ? Plan.Entrance : Maze.CellAt(player.transform.position);
+                s.cell = Maze.CellAt(player.transform.position);
                 s.yaw = player.Yaw;
             }
             SaveStore.Save(Progress);
@@ -248,10 +243,9 @@ namespace NightHawkKiller.World
         {
             RemoveMaze();
             Plan = plan;
-            Flow = saved == null ? new MissionFlow(plan.Spawns.Count) : new MissionFlow(plan.Spawns.Count, saved.splashes, saved.defeated);
+            Flow = saved == null ? new MissionFlow(plan.Spawns.Count) : new MissionFlow(plan.Spawns.Count, saved.defeated);
             Flow.Changed += OnFlowChanged;
             Seconds = saved?.seconds ?? 0f;
-            _visited.Clear();
             Look(plan.Theme);
             Maze = BuiltMaze.Build(plan, Scenery);
             NinjaSounds.Walk(Scenery.Footsteps);
@@ -311,13 +305,12 @@ namespace NightHawkKiller.World
 
             lanterns.Follow(player.transform.position);
             butterflies.Follow(Maze, player.transform.position);
-            if (weapon.AllDry) weapon.EnsurePistolRounds(24); // Nobody ever runs out of colour.
-            if (Flow.State == MissionState.Respawning && (_downFor += Time.deltaTime) >= DownSeconds) Respawn();
+            if (weapon.AllDry) weapon.EnsurePistolBalls(24); // Nobody ever runs out of colour.
+            if (Flow.State == MissionState.Covered && (_downFor += Time.deltaTime) >= DownSeconds) Flow.Lose();
             if (!Flow.IsPlaying) return;
             Seconds += Time.deltaTime;
             pickups.Follow(player.transform.position, Time.deltaTime);
             if (input.HealPressed) UseMedkit();
-            _visited.Add(Maze.CellAt(player.transform.position));
             if (exit.IsOpen && exit.Contains(player.transform.position)) Flow.ReachExit();
         }
 
@@ -366,7 +359,12 @@ namespace NightHawkKiller.World
                     Progress.currentLevel = Mathf.Min(Level + 1, Campaign.Levels);
                 }
             }
-            if (Flow.IsOver) SaveMission();
+            if (Flow.State == MissionState.Lost)
+            {
+                squad.LoseTrack();
+                sounds.PlayLose();
+            }
+            if (!Flow.IsPlaying) SaveMission(); // At once, so that closing the game cannot bring back the one life.
             Changed?.Invoke();
         }
 
@@ -374,35 +372,8 @@ namespace NightHawkKiller.World
         {
             player.Frozen = player.IsDown = true;
             _downFor = 0f;
-            Flow.PlayerDied();
+            Flow.Cover();
             SaveMission();
-        }
-
-        private void Respawn()
-        {
-            int cell = SafestVisitedCell(), dir = 0;
-            while (!Plan.Maze.Linked(cell, dir)) dir++;
-            health.Revive(ProtectSeconds);
-            PlacePlayer(cell, dir * 90f);
-            weapon.EnsurePistolRounds(24);
-            squad.LoseTrack();
-            Flow.Respawned();
-        }
-
-        /// <summary>Of the places already explored, the one with the longest walk from every living ninja.</summary>
-        private int SafestVisitedCell()
-        {
-            var nearest = new int[Plan.Maze.Count];
-            for (int i = 0; i < nearest.Length; i++) nearest[i] = int.MaxValue;
-            foreach (Ninja ninja in squad.Ninjas)
-            {
-                if (!ninja.IsAlive) continue;
-                int[] steps = Plan.Maze.Distances(Maze.CellAt(ninja.transform.position));
-                for (int i = 0; i < steps.Length; i++) if (steps[i] >= 0) nearest[i] = Mathf.Min(nearest[i], steps[i]);
-            }
-            int best = Plan.Entrance;
-            foreach (int cell in _visited) if (cell != Plan.Exit && nearest[cell] > nearest[best]) best = cell;
-            return best;
         }
     }
 }

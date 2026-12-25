@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace NightHawkKiller.UI
 {
-    /// <summary>Paint on the player, ninjas left, and who has noticed the player and from where.</summary>
+    /// <summary>How clean the player is, ninjas left, and who has noticed the player and from where.</summary>
     [DefaultExecutionOrder(30)]
     public sealed class MazeHud : MonoBehaviour
     {
@@ -21,8 +21,8 @@ namespace NightHawkKiller.UI
         [SerializeField] private Text objective;
         [SerializeField] private Text message;
         [SerializeField] private Text mazeId;
-        [SerializeField] private Text paintText;
-        [SerializeField] private Image paintFill;
+        [SerializeField] private Text cleanText;
+        [SerializeField] private Image cleanFill;
         [SerializeField] private Image vignette;
         [Tooltip("One per ninja, then one for damage and one for hints")]
         [SerializeField] private Image[] arcs;
@@ -92,9 +92,9 @@ namespace NightHawkKiller.UI
             if (shown != _shownHealth)
             {
                 _shownHealth = shown;
-                paintFill.fillAmount = 1f - health.Health / PlayerHealth.Max;
-                paintFill.color = health.HitColor;
-                paintText.text = shown >= PlayerHealth.Max ? "ALL CLEAN" : "PAINT";
+                cleanFill.fillAmount = health.Health / PlayerHealth.Max;
+                cleanFill.color = shown > 50 ? Palette.Green : shown > 25 ? Palette.Orange : Palette.Pink;
+                cleanText.text = shown >= PlayerHealth.Max ? "ALL CLEAN" : "CLEAN " + shown + "%";
             }
 
             _hurt = Mathf.MoveTowards(_hurt, 0f, dt * 0.9f);
@@ -106,7 +106,7 @@ namespace NightHawkKiller.UI
             if (_noticeFor <= 0f && near != null)
             {
                 WeaponDefinition found = weapon.DefinitionOf(near.Weapon);
-                notice.text = found.DisplayName.ToUpperInvariant() + "   " + found.MagazineSize + " + " + found.StartingReserve + " BALLS\nWALK OVER IT TO TAKE IT";
+                notice.text = found.DisplayName.ToUpperInvariant() + "   " + found.Balls + " BALLS\nWALK OVER IT TO TAKE IT";
             }
             notice.color = new Color(1f, 1f, 1f, Mathf.Clamp01(_noticeFor > 0f ? _noticeFor * 2f : near != null ? 1f : 0f));
             if (game.Medkits != _shownKits)

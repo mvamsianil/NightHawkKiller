@@ -15,11 +15,11 @@ MonoBehaviour:
   theme: 11
   title: Sunny garden
   wall: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
-  trim: {fileID: 2100000, guid: 1f95ac5c6618f8445b93c83b391a089c, type: 2}
+  trim: {fileID: 2100000, guid: c1e5ccd9ba9753b44a6bdd436f4fd245, type: 2}
   floor: {fileID: 2100000, guid: cfcf0df650719c444aea0338afe1d1af, type: 2}
   ceiling: {fileID: 0}
   ceilingHeight: 0
-  cover: {fileID: 2100000, guid: 1f95ac5c6618f8445b93c83b391a089c, type: 2}
+  cover: {fileID: 2100000, guid: c1e5ccd9ba9753b44a6bdd436f4fd245, type: 2}
   coverStyle: 1
   lamp: {fileID: 0}
   lampStyle: 0
@@ -32,12 +32,11 @@ MonoBehaviour:
   - {fileID: 4300000, guid: ff481d70629fe3346a1bba2e17d9200b, type: 2}
   ornaments:
   - {fileID: 4300000, guid: b82913babac847e4cb6ea2082a72d46c, type: 2}
+  - {fileID: 4300000, guid: 3bf3449b685b17c418e64bda4bcd207e, type: 2}
   - {fileID: 4300000, guid: 38141bc4cf402514fbfd537a847f6b12, type: 2}
   - {fileID: 4300000, guid: 8f1b299092ca34241b7fa0b78cdd66e8, type: 2}
-  - {fileID: 4300000, guid: 63976c64a654d1b419c9edfe658081a6, type: 2}
-  - {fileID: 4300000, guid: 0e6070aaf41141a4cba3c0e9ab82c678, type: 2}
-  - {fileID: 4300000, guid: fbc2ac49916f7fc4f8813dfb2517c47f, type: 2}
   - {fileID: 4300000, guid: 6a64a7edd98ace346adf26ac8f88ab2f, type: 2}
+  - {fileID: 4300000, guid: 63976c64a654d1b419c9edfe658081a6, type: 2}
   toppers:
   - {fileID: 4300000, guid: d23aaffa2d01d0a4e938b0f6e42f4727, type: 2}
   - {fileID: 4300000, guid: 4756911583c88994a922c0a5eee402a1, type: 2}

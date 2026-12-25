@@ -6,14 +6,14 @@ namespace NightHawkKiller.Tests
     public class WeaponTests
     {
         private static WeaponStats Pistol(bool automatic = false) =>
-            new WeaponStats(25f, 300f, 12, 1.4f, 25f, 2f, automatic);
+            new WeaponStats(25f, 300f, 25f, 2f, automatic);
 
         [Test]
-        public void Firing_UsesOneRound_AndRespectsFireRate()
+        public void Firing_UsesOneBall_AndRespectsFireRate()
         {
             var weapon = new Weapon(Pistol(), 24);
             Assert.AreEqual(FireResult.Fired, weapon.TryFire());
-            Assert.AreEqual(11, weapon.Magazine);
+            Assert.AreEqual(23, weapon.Balls);
             Assert.AreEqual(FireResult.CoolingDown, weapon.TryFire());
             weapon.Tick(0.1f);
             Assert.AreEqual(FireResult.CoolingDown, weapon.TryFire());
@@ -26,7 +26,7 @@ namespace NightHawkKiller.Tests
         [TestCase(120)]
         public void HeldFire_KeepsItsRate_AtAnyFrameRate(int fps)
         {
-            var weapon = new Weapon(new WeaponStats(17f, 750f, 1000, 2f, 18f, 2f, true), 0);
+            var weapon = new Weapon(new WeaponStats(17f, 750f, 18f, 2f, true), 1000);
             int shots = 0;
             for (int i = 0; i < fps * 4; i++)
             {
@@ -37,48 +37,16 @@ namespace NightHawkKiller.Tests
         }
 
         [Test]
-        public void EmptyMagazine_CannotFire()
+        public void EveryBallCanBeFired_WithoutEverRefilling_AndMoreCanBeAdded()
         {
-            var weapon = new Weapon(Pistol(), 0);
-            for (int i = 0; i < 12; i++) { weapon.Tick(1f); Assert.AreEqual(FireResult.Fired, weapon.TryFire()); }
+            var weapon = new Weapon(Pistol(), 60);
+            for (int i = 0; i < 60; i++) { weapon.Tick(1f); Assert.AreEqual(FireResult.Fired, weapon.TryFire()); }
             weapon.Tick(1f);
             Assert.AreEqual(FireResult.Empty, weapon.TryFire());
             Assert.IsTrue(weapon.IsDry);
-            Assert.IsFalse(weapon.TryStartReload());
-        }
-
-        [Test]
-        public void Reload_MovesAmmoOnlyWhenComplete_AndBlocksFiring()
-        {
-            var weapon = new Weapon(Pistol(), 5);
-            for (int i = 0; i < 10; i++) { weapon.Tick(1f); weapon.TryFire(); }
-            Assert.IsTrue(weapon.TryStartReload());
-            Assert.IsFalse(weapon.Tick(1.3f));
-            Assert.AreEqual(2, weapon.Magazine);
-            Assert.AreEqual(FireResult.Reloading, weapon.TryFire());
-            Assert.IsTrue(weapon.Tick(0.1f));
-            Assert.AreEqual(7, weapon.Magazine);
-            Assert.AreEqual(0, weapon.Reserve);
-        }
-
-        [Test]
-        public void CancelledReload_MovesNothing_AndRestartsFromZero()
-        {
-            var weapon = new Weapon(Pistol(), 24);
-            weapon.TryFire();
-            weapon.TryStartReload();
-            weapon.Tick(1.3f);
-            weapon.CancelReload();
-            Assert.AreEqual(11, weapon.Magazine);
-            Assert.AreEqual(24, weapon.Reserve);
-            weapon.TryStartReload();
-            Assert.IsFalse(weapon.Tick(0.2f));
-        }
-
-        [Test]
-        public void FullMagazine_DoesNotReload()
-        {
-            Assert.IsFalse(new Weapon(Pistol(), 24).TryStartReload());
+            weapon.Add(15);
+            Assert.AreEqual(15, weapon.Balls);
+            Assert.AreEqual(FireResult.Fired, weapon.TryFire());
         }
 
         [TestCase(0f, false, 25f)]

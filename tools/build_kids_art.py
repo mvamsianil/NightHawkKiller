@@ -1,6 +1,7 @@
 """Draws the cartoon pictures: ninja faces, sky, hedge, path, flowers, paint splats, the app icon and rounded menu shapes.
 
-Everything is made from shapes here, so nothing is borrowed. Run from the repository root:
+The hedge, path, grass and leaves are brighter versions of pictures in Art/Textures (see docs/third-party-assets.md).
+Everything else is made from shapes here. Run from the repository root:
 
     python tools/build_kids_art.py [name ...]
 """
@@ -10,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 ART = Path(__file__).resolve().parent.parent / "NightHawkKiller/Assets/NightHawkKiller/Art"
 OUT = ART / "Kids"
@@ -127,168 +129,116 @@ SKY_W, SKY_H = 4096, 2048
 SUN = (212.0, 31.0)  # Compass direction and height. The sun of the garden shines from the same side.
 
 
+def clouds(size=1024):
+    """Soft noise that repeats at its edges, from large shapes down to small ones."""
+    out = np.zeros((size, size))
+    for step, weight in ((64, 1.0), (30, 0.55), (14, 0.3), (6, 0.16), (2.5, 0.08)):
+        layer = gaussian_filter(RNG.standard_normal((size, size)), step, mode="wrap")
+        out += weight * layer / layer.std()
+    return out / out.std()
+
+
 def sky():
+    """A clear summer day: soft clouds, a warm sun and wooded hills in the haze."""
     u = (np.arange(SKY_W) + 0.5) / SKY_W
     v = 1 - (np.arange(SKY_H) + 0.5) / SKY_H
     # Unity's panorama: u = 0.5 - atan2(z, x) / 2 pi, and up is v = 1.
-    azimuth = np.degrees(np.pi / 2 - (0.5 - u) * 2 * np.pi)[None, :]
+    a = (np.pi / 2 - (0.5 - u) * 2 * np.pi)[None, :]
     height = (v * 180 - 90)[:, None]
     up = np.clip(height / 90, 0, 1)
-    low, high = np.array([190, 236, 255.0]), np.array([38, 142, 250.0])
-    t = np.clip(up / 0.75, 0, 1)[..., None] ** 0.75
-    picture = np.broadcast_to(low + (high - low) * t, (SKY_H, SKY_W, 3)).copy()
+    haze, blue, deep = np.array([214, 233, 246.0]), np.array([112, 178, 235.0]), np.array([52, 122, 206.0])
+    low = smooth(0, 0.34, up)[..., None]
+    picture = haze + (blue - haze) * low + (deep - blue) * smooth(0.2, 1, up)[..., None]
+    picture = np.broadcast_to(picture, (SKY_H, SKY_W, 3)).copy()
 
-    def around(az, el, reach):
-        """Columns and rows near a point, with their distance from it in degrees."""
-        rows = np.nonzero(np.abs(height[:, 0] - el) < reach)[0]
-        da = (azimuth[0] - az + 180) % 360 - 180
-        wide = reach / max(0.2, math.cos(math.radians(min(80, abs(el) + reach))))
-        cols = np.nonzero(np.abs(da) < wide)[0]
-        x = da[cols][None, :] * np.cos(np.radians(height[rows]))
-        return rows, cols, x, height[rows] - el
+    e, sa, se = np.radians(height), math.radians(SUN[0]), math.radians(SUN[1])
+    apart = np.degrees(np.arccos(np.clip(np.sin(e) * math.sin(se) + np.cos(e) * math.cos(se) * np.cos(a - sa), -1, 1)))
+    glow = 0.75 * np.exp(-apart / 5) + 0.3 * np.exp(-apart / 22)
+    picture += (np.array([255, 249, 228.0]) - picture) * np.clip(glow, 0, 1)[..., None]
 
-    def paint(rows, cols, alpha, color):
-        area = picture[rows[0]:rows[-1] + 1][:, cols]
-        alpha = np.broadcast_to(alpha, area.shape[:2])[..., None]
-        picture[rows[0]:rows[-1] + 1, cols] = area + (np.asarray(color, float) - area) * alpha
+    # Clouds lie on a flat layer high above, so they get smaller towards the horizon.
+    noise = clouds()
+    above = height[:, 0] > 1
+    far = 230 / np.tan(np.radians(np.maximum(height[above], 1) + 7))
+    x, y = far * np.sin(a), far * np.cos(a)
+    here = map_coordinates(noise, [y % 1024, x % 1024], order=1, mode="wrap")
+    sunward = map_coordinates(noise, [(y + 9 * math.cos(sa)) % 1024, (x + 9 * math.sin(sa)) % 1024], order=1, mode="wrap")
+    cover = smooth(0.55, 1.35, here) * smooth(2, 13, height[above])
+    light = np.clip(0.78 + 0.6 * (here - sunward) - 0.1 * np.clip(here - 1.3, 0, 2), 0.35, 1)[..., None]
+    tone = np.array([188, 206, 226.0]) + (np.array([255, 255, 253.0]) - np.array([188, 206, 226.0])) * light
+    picture[above] += (tone - picture[above]) * (0.94 * cover)[..., None]
+    picture += (255 - picture) * (smooth(2.3, 1.9, apart) * 0.95)[..., None]
 
-    # A rainbow opposite the sun.
-    rows, cols, x, y = around(SUN[0] + 180, -9, 46)
-    d = np.hypot(x, y)
-    for i, color in enumerate(((255, 88, 96), (255, 158, 66), (255, 222, 80), (112, 214, 116), (74, 178, 255), (160, 122, 240))):
-        outer = 42 - i * 1.7
-        paint(rows, cols, 0.62 * smooth(outer + 0.12, outer - 0.12, d) * smooth(outer - 1.82, outer - 1.58, d) * smooth(-9, 2, y), color)
-
-    # The smiling sun.
-    rows, cols, x, y = around(*SUN, 22)
-    d, angle = np.hypot(x, y), np.arctan2(y, x)
-    paint(rows, cols, 0.55 * smooth(20, 6, d), (255, 246, 190))
-    paint(rows, cols, smooth(0.15, -0.15, d - (9.6 + 1.7 * np.cos(angle * 12))), (255, 196, 40))
-    paint(rows, cols, smooth(0.12, -0.12, d - 7.6), (255, 222, 74))
-    for side in (-1, 1):
-        e = np.hypot((x - side * 2.5) / 0.95, (y - 1.2) / 1.35)
-        paint(rows, cols, smooth(1.12, 0.92, e), (92, 58, 44))
-        paint(rows, cols, smooth(0.42, 0.28, np.hypot(x - side * 2.5 + 0.28, y - 1.75)), (255, 255, 255))
-        paint(rows, cols, 0.7 * smooth(1.25, 0.7, np.hypot((x - side * 4.6) / 1.25, y + 1.0)), (255, 150, 96))
-    smile = np.abs(np.hypot(x, (y + 0.6) * 1.05) - 3.1)
-    paint(rows, cols, smooth(0.42, 0.22, smile) * smooth(-1.7, -2.0, y), (92, 58, 44))
-
-    # Puffy clouds: a row of balls on a flat bottom.
-    for i in range(17):
-        az = i * 360 / 17 + RNG.uniform(-7, 7)
-        el = [15, 34, 22, 50, 27][i % 5] + RNG.uniform(-3, 3)
-        size = RNG.uniform(5.5, 9)
-        if abs((az - SUN[0] + 180) % 360 - 180) < 27 and abs(el - SUN[1]) < 22:
-            continue
-        rows, cols, x, y = around(az, el, size * 2.4)
-        balls = [(k * size * 0.52, size * (0.22 + 0.34 * math.cos(k * 0.62) + RNG.uniform(-0.05, 0.08)), size * (0.62 - 0.1 * abs(k) + RNG.uniform(-0.04, 0.05))) for k in range(-2, 3)]
-        inside = np.max([r - np.hypot(x - bx, y - by) for bx, by, r in balls], axis=0)
-        inside = np.minimum(inside, y + size * 0.24)
-        body = smooth(-0.08, 0.1, inside)
-        shade = np.max([r - np.hypot(x - bx + 0.12 * size, y - by - 0.16 * size) for bx, by, r in balls], axis=0)
-        paint(rows, cols, body, (206, 230, 255))
-        paint(rows, cols, body * smooth(-0.05, 0.12, shade), (255, 255, 255))
-
-    # Round hills and trees at the horizon.
-    a = np.radians(azimuth[0])
-    for base, wave, color, count in ((5.2, 1.6, (150, 222, 158), 5), (3.0, 1.3, (118, 206, 116), 8)):
-        line = base + wave * np.sin(a * count + base) + wave * 0.5 * np.sin(a * (count * 2 + 1) + 2)
-        cover = smooth(0.08, -0.08, height - line[None, :])
-        picture += (np.array(color, float) - picture) * cover[..., None]
-        for k in range(26 if count == 5 else 34):
-            az, r = RNG.uniform(0, 360), RNG.uniform(0.9, 1.7)
-            foot = float(np.interp(az % 360, np.sort(azimuth[0] % 360), line[np.argsort(azimuth[0] % 360)]))
-            rows, cols, x, y = around(az, foot + r * 1.1, r * 2.6)
-            tree = mix(color, (60, 160, 96), 0.55)
-            paint(rows, cols, smooth(0.16, 0.08, np.abs(x)) * (y < 0), (170, 120, 84))
-            paint(rows, cols, smooth(0.07, -0.07, np.hypot(x, y) - r), tree)
-            paint(rows, cols, 0.5 * smooth(0.07, -0.07, np.hypot(x + r * 0.28, y - r * 0.3) - r * 0.5), mix(tree, (255, 255, 200), 0.45))
+    # Three rows of wooded hills, paler with distance. Their tops are ragged like trees.
+    strip = np.arange(SKY_W)
+    for base, wave, rough, color, count in ((4.6, 1.5, 0.12, (158, 192, 196), 3), (3.0, 1.1, 0.3, (126, 170, 122), 5), (1.5, 0.6, 0.5, (98, 150, 78), 7)):
+        angle = a[0]
+        trees = gaussian_filter(RNG.standard_normal(SKY_W), 14, mode="wrap") * 5 + gaussian_filter(RNG.standard_normal(SKY_W), 4, mode="wrap") * 1.6
+        line = base + wave * np.sin(angle * count + base) + wave * 0.5 * np.sin(angle * (count * 2 + 1) + 2) + rough * trees
+        inside = smooth(0.1, -0.1, height - line[None, :])
+        rows = np.nonzero(height[:, 0] < 9)[0]
+        grain = gaussian_filter(RNG.standard_normal((len(rows), SKY_W)), 3, mode="wrap")
+        grain = grain / grain.std() * 16 * rough + np.clip((height[rows] - line[None, :]) * 9, -26, 0) * rough
+        shade = np.array(color, float) + grain[..., None]
+        picture[rows] += (shade - picture[rows]) * inside[rows][..., None]
     write(Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8), "RGB"), "Sky")
 
 
-# Patterns that repeat
+# Surfaces that repeat
 
-def tile(size, base, stamp, count, gap, ss=2):
-    """Drops stamps on a tile so that they run over its edges and keep some distance."""
-    big = size * ss
-    image = Image.new("RGB", (big, big), base)
-    draw = ImageDraw.Draw(image)
-    placed = []
-    for _ in range(count * 60):
-        if len(placed) == count:
-            break
-        x, y = RNG.uniform(0, size, 2)
-        if any(math.hypot((x - a + size / 2) % size - size / 2, (y - b + size / 2) % size - size / 2) < gap for a, b in placed):
-            continue
-        placed.append((x, y))
-        seed = RNG.integers(1 << 30)
-        for ox in (-size, 0, size):
-            for oy in (-size, 0, size):
-                stamp(draw, x + ox, y + oy, np.random.default_rng(seed), ss)
-    return image.resize((size, size), Image.LANCZOS)
+def sunny(pixels, gamma, tint):
+    """The same picture in bright daylight."""
+    return np.clip(255 * (np.asarray(pixels, float) / 255) ** gamma * np.array(tint), 0, 255)
 
 
-def turned(points, x, y, angle, ss):
-    c, s = math.cos(angle), math.sin(angle)
-    return [((x + px * c - py * s) * ss, (y + px * s + py * c) * ss) for px, py in points]
+def natural(name):
+    return np.asarray(Image.open(ART / "Textures" / name).convert("RGB"))
+
+
+LEAVES = (0.56, (1.02, 1.17, 0.84))
 
 
 def hedge():
-    base, light, dark = (158, 218, 104), (182, 232, 128), (136, 202, 90)
-
-    def leaf(draw, x, y, rng, ss):
-        size, angle = rng.uniform(20, 30), rng.uniform(0, 2 * math.pi)
-        half = [(size * math.sin(t) * 0.45, -size * math.cos(t)) for t in np.linspace(0, math.pi, 14)]
-        outline = half + [(-px, py) for px, py in reversed(half)]
-        draw.polygon(turned(outline, x, y, angle, ss), fill=light if rng.random() < 0.5 else dark)
-    write(tile(512, base, leaf, 74, 44), "Hedge")
+    write(Image.fromarray(sunny(natural("Hedge_Color.jpg"), *LEAVES).astype(np.uint8)), "Hedge")
 
 
 def path():
-    base = (255, 231, 178)
-
-    def stone(draw, x, y, rng, ss):
-        r = rng.uniform(16, 46)
-        a, b, c = rng.uniform(0, 6.28, 3)
-        outline = [(r * (1 + 0.1 * math.sin(2 * t + a) + 0.05 * math.sin(3 * t + b)) * math.cos(t) * 1.18, r * (1 + 0.1 * math.sin(2 * t + a) + 0.05 * math.sin(3 * t + b)) * math.sin(t)) for t in np.linspace(0, 6.28, 40)]
-        color = [(250, 214, 150), (255, 240, 204), (247, 206, 158)][rng.integers(3)]
-        draw.polygon(turned(outline, x, y, c, ss), fill=color)
-    write(tile(1024, base, stone, 78, 98), "Path")
+    write(Image.fromarray(sunny(natural("Gravel_Color.jpg"), 0.58, (1.08, 1.04, 0.95)).astype(np.uint8)), "Path")
 
 
-# Things that stand out of the hedge: leaves above, flowers below
+def grass():
+    """Only the blades of the photograph are used. The colour is fresh green."""
+    light = natural("Grass_Color.jpg").astype(float).mean(axis=2)
+    # Even out large brown and green patches, or the lawn would look like tiles.
+    light = light - gaussian_filter(light, 40, mode="wrap")
+    t = np.clip(0.5 + light / 110, 0, 1)[..., None]
+    low, high = np.array([74, 122, 40.0]), np.array([176, 212, 104.0])
+    write(Image.fromarray((low + (high - low) * t).astype(np.uint8)), "Grass")
+
+
+# Tufts that stand out of the hedge: leaves above, in flower below
 
 def flowers():
-    size, ss = 256, 4
-    sheet = Image.new("RGBA", (size * 4, size * 2), (120, 196, 84, 0))
-    for index in range(8):
-        cell = Image.new("RGBA", (size * ss, size * ss), (120, 196, 84, 0))
-        draw = ImageDraw.Draw(cell)
-        middle = size / 2
-
-        def petal(angle, near, far, width, color):
-            points = [(width * math.sin(t), near + (far - near) * (0.5 - 0.5 * math.cos(t))) for t in np.linspace(0, math.pi, 16)]
-            outline = points + [(-px, py) for px, py in reversed(points)]
-            draw.polygon(turned(outline, middle, middle, angle, ss), fill=color)
-
-        def dot(r, color, x=0.0, y=0.0):
-            draw.ellipse([(middle + x - r) * ss, (middle + y - r) * ss, (middle + x + r) * ss, (middle + y + r) * ss], fill=color)
-
-        if index < 4:
-            count = 5 + index
-            for k in range(count):
-                petal(k * 2 * math.pi / count + index, 6, 112 - 14 * (k % 2), 27, [(126, 202, 82), (176, 230, 118), (148, 216, 96)][(k + index) % 3])
-        else:
-            petals, heart, count = [((255, 255, 255), (255, 200, 44), 9), ((255, 116, 170), (255, 236, 120), 6), ((255, 210, 60), (240, 130, 50), 8), ((172, 132, 255), (255, 236, 120), 5)][index - 4]
-            for k in range(count):
-                petal(k * 2 * math.pi / count, 10, 116, 34 if count > 6 else 48, mix(petals, NAVY, 0.16))
-            for k in range(count):
-                petal(k * 2 * math.pi / count, 14, 108, 28 if count > 6 else 42, petals)
-            dot(32, mix(heart, (190, 90, 20), 0.35))
-            dot(28, heart)
-            dot(8, (255, 255, 255), -9, -9)
-        sheet.paste(cell.resize((size, size), Image.LANCZOS), (index % 4 * size, index // 4 * size))
-    write(sheet, "Flowers")
+    sheet = Image.open(ART / "Textures/Sprigs_Color.png").convert("RGBA")
+    cell = 512
+    parts = [sheet.crop((x * cell, y * cell, (x + 1) * cell, (y + 1) * cell)) for y in range(2) for x in range(2)]
+    out = Image.new("RGBA", (cell * 4, cell * 2))
+    flip = Image.Transpose.FLIP_LEFT_RIGHT
+    plan = [(0, None, False), (1, None, False), (0, None, True), (1, None, True), (2, (250, 142, 176), False), (3, (255, 252, 244), False), (2, (255, 214, 92), True), (3, (190, 160, 244), True)]
+    for index, (source, petals, mirrored) in enumerate(plan):
+        part = parts[source].transpose(flip) if mirrored else parts[source]
+        pixels = np.asarray(part, float)
+        rgb, alpha = pixels[..., :3], pixels[..., 3:]
+        leaf = sunny(rgb, *LEAVES)
+        if petals:
+            r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+            bloom = (r > g * 1.7) if source == 2 else (np.minimum(np.minimum(r, g), b) > 105)
+            strength = rgb.max(axis=2) / rgb[bloom].max()
+            tone = np.array(petals, float) * (0.45 + 0.55 * np.clip(strength, 0, 1))[..., None]
+            leaf = np.where(bloom[..., None], tone, leaf)
+        picture = Image.fromarray(np.dstack([np.clip(leaf, 0, 255), alpha]).astype(np.uint8), "RGBA")
+        out.paste(picture, (index % 4 * cell, index // 4 * cell))
+    write(out, "Flowers")
 
 
 # Paint
@@ -315,16 +265,52 @@ def splat_alpha(size, seed, drops=9):
     return image.filter(ImageFilter.GaussianBlur(ss * 1.6)).point(lambda p: max(0, min(255, (p - 96) * 4))).resize((size, size), Image.LANCZOS)
 
 
+def spatter(size, seed):
+    """Thin paint that hit leaves at speed: a ragged middle that breaks up outwards, with torn streaks and fine drops."""
+    rng = np.random.default_rng(seed)
+    def noise(step):
+        layer = gaussian_filter(rng.standard_normal((size, size)), step, mode="wrap")
+        return layer / layer.std()
+    y, x = (np.mgrid[0:size, 0:size] - size / 2 + 0.5) / (size / 2)
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    # How far the paint was thrown in each direction: mostly a little, in some directions a lot.
+    turns = 720
+    throw = gaussian_filter(rng.standard_normal(turns), 5, mode="wrap")
+    throw = np.maximum(throw / throw.std(), 0) ** 1.6 * 0.085
+    fine = gaussian_filter(rng.standard_normal(turns), 1.6, mode="wrap")
+    throw += np.maximum(fine / fine.std() - 0.6, 0) * 0.05
+    # The middle is one flat pool. The streaks only begin near its edge.
+    reach = 0.36 + throw[((a / (2 * math.pi) + 0.5) * turns).astype(int) % turns] * smooth(0.2, 0.4, r)
+    thick = (reach - r) / 0.16 + 0.42 * noise(13) + 0.3 * noise(5) + 0.14 * noise(2)
+
+    ss = 3
+    image = Image.new("L", (size * ss, size * ss))
+    draw = ImageDraw.Draw(image)
+    half = size * ss / 2
+    for _ in range(170):
+        t, away = rng.uniform(0, 2 * math.pi), 0.36 + 0.56 * rng.random() ** 1.7
+        width = half * 0.0045 * (1 + rng.pareto(2.2))
+        width = min(width, half * 0.032)
+        length = width * rng.uniform(1, 2.6) # Drops fly outwards, so they land as short dashes.
+        c, d = np.array([math.cos(t), math.sin(t)]), np.array([-math.sin(t), math.cos(t)])
+        middle = half + c * away * half
+        draw.polygon([tuple(middle + c * length * math.cos(q) + d * width * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 14, endpoint=False)], fill=255)
+    drops = np.asarray(image.resize((size, size), Image.LANCZOS), float) / 255
+    cover = np.maximum(smooth(-0.1, 0.12, thick), drops)
+    cover *= smooth(1.0, 0.95, r)
+    # Thinner paint lets the leaves show through.
+    body = 0.7 + 0.27 * smooth(0.1, 1.5, thick + 0.25 * noise(7))
+    return cover * np.maximum(body, drops * 0.85), np.clip(thick, 0, 2.2)
+
+
 def splats():
-    for i, (seed, drops) in enumerate(((3, 9), (8, 11), (15, 8), (21, 10))):
-        alpha = splat_alpha(256, seed, drops)
-        # White with a soft shine at the top left and a darker rim at the bottom right, so any colour looks wet.
-        a = np.asarray(alpha, float) / 255
-        soft = np.asarray(alpha.filter(ImageFilter.GaussianBlur(7)), float) / 255
-        light = np.roll(soft, (5, 5), (0, 1)) - np.roll(soft, (-5, -5), (0, 1))
-        shade = np.clip(0.93 - 0.55 * np.clip(-light, 0, 1) + 0.5 * np.clip(light, 0, 1), 0.7, 1)
+    for i, seed in enumerate((3, 8, 15, 21)):
+        alpha, thick = spatter(512, seed)
+        surface = gaussian_filter(thick, 2.2)
+        light = np.roll(surface, 2, 0) - np.roll(surface, -2, 0)
+        shade = np.clip(0.84 + 0.05 * np.minimum(surface, 1.5) - 0.42 * light, 0.55, 1)
         grey = (shade * 255).astype(np.uint8)
-        write(Image.fromarray(np.dstack([grey, grey, grey, (a * 255).astype(np.uint8)]), "RGBA"), f"Splat{i + 1}")
+        write(Image.fromarray(np.dstack([grey, grey, grey, (alpha * 255).astype(np.uint8)]), "RGBA"), f"Splat{i + 1}")
 
 
 # Menus and the app
@@ -393,7 +379,7 @@ def heart():
 
 
 if __name__ == "__main__":
-    every = {f.__name__: f for f in (faces, sky, hedge, path, flowers, splats, menu_shapes, icon, heart)}
+    every = {f.__name__: f for f in (faces, sky, hedge, path, grass, flowers, splats, menu_shapes, icon, heart)}
     for name in sys.argv[1:] or every:
         every[name]()
         print("drew", name)

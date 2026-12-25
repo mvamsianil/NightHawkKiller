@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NightHawkKiller.Core;
 using NightHawkKiller.Gameplay;
 using NightHawkKiller.UI;
@@ -152,17 +153,15 @@ namespace NightHawkKiller.Tests
         }
 
         [UnityTest]
-        public IEnumerator Reload_TakesTime_ThenRefills()
+        public IEnumerator ThereIsOneCount_AndNoAimOrRefillButton()
         {
+            CollectionAssert.AreEquivalent(new[] { "None", "Move", "Look", "Fire", "Crouch", "Pause", "Restart", "Exit", "Switch", "Heal" }, System.Enum.GetNames(typeof(TouchControl)));
+            Assert.AreEqual(60, _weapon.Weapon.Balls);
             yield return Tap(1, Button(TouchControl.Fire).ScreenCenter);
-            Assert.AreEqual(14, _weapon.Weapon.Magazine);
-            yield return Tap(1, Button(TouchControl.Reload).ScreenCenter);
-            Assert.IsTrue(_weapon.Weapon.IsReloading);
-            yield return new WaitForSeconds(0.8f);
-            Assert.AreEqual(14, _weapon.Weapon.Magazine);
-            yield return new WaitForSeconds(0.9f);
-            Assert.AreEqual(15, _weapon.Weapon.Magazine);
-            Assert.AreEqual(44, _weapon.Weapon.Reserve);
+            Assert.AreEqual(59, _weapon.Weapon.Balls);
+            string[] shown = Object.FindAnyObjectByType<ArenaHud>().GetComponentsInChildren<UnityEngine.UI.Text>().Select(t => t.text).ToArray();
+            CollectionAssert.Contains(shown, "59");
+            Assert.IsFalse(shown.Any(t => t == "AIM" || t == "REFILL" || t.StartsWith("/")));
         }
 
         [UnityTest]
@@ -197,7 +196,7 @@ namespace NightHawkKiller.Tests
         {
             yield return null;
             TouchButton[] all = _touch.GetComponentsInChildren<TouchButton>();
-            Assert.AreEqual(4, all.Length);
+            Assert.AreEqual(2, all.Length, "POP and HIDE; the maze adds SWAP TOY and TOWEL");
             foreach (TouchButton a in all)
             {
                 Assert.IsTrue(new Rect(0, 0, Screen.width, Screen.height).Contains(a.ScreenCenter), a.name);

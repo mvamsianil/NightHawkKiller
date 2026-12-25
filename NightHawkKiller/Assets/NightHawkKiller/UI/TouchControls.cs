@@ -19,13 +19,11 @@ namespace NightHawkKiller.UI
 
         [SerializeField] private PlayerInputState input;
         [SerializeField] private PlayerController player;
-        [SerializeField] private WeaponController weapon;
         [SerializeField] private RectTransform stickBase;
         [SerializeField] private RectTransform stickKnob;
         [SerializeField] private TouchButton[] buttons;
         [Header("Camera degrees per inch of thumb travel")]
-        [SerializeField] private float hipSensitivity = 85f;
-        [SerializeField] private float aimSensitivity = 45f;
+        [SerializeField] private float lookSensitivity = 85f;
 
         private readonly TouchRouter _router = new TouchRouter();
         private readonly Dictionary<int, Vector2> _positions = new Dictionary<int, Vector2>(10);
@@ -35,14 +33,12 @@ namespace NightHawkKiller.UI
         private Vector2 _stickOrigin;
         private Vector2 _stickHome;
         private Vector2 _pendingLook;
-        private bool _pendingFire, _pendingAim, _pendingReload, _pendingCrouch, _pendingPause;
+        private bool _pendingFire, _pendingCrouch, _pendingPause;
         private bool _pendingJump, _pendingSwitch, _pendingHeal, _pendingRestart, _pendingExit;
         private float _crouchTappedAt = float.NegativeInfinity;
 
         /// <summary>1 is the original camera speed.</summary>
         public float Sensitivity { get; set; } = 1f;
-        /// <summary>The same while aiming with zoom.</summary>
-        public float AimSensitivity { get; set; } = 1f;
         public TouchRouter Router => _router;
         private float StickRadius => stickBase.rect.width * 0.5f * stickBase.lossyScale.x;
 
@@ -80,8 +76,6 @@ namespace NightHawkKiller.UI
                     stickBase.position = position;
                     break;
                 case TouchControl.Fire: _pendingFire = true; break;
-                case TouchControl.Aim: _pendingAim = true; break;
-                case TouchControl.Reload: _pendingReload = true; break;
                 case TouchControl.Crouch: TapCrouch(); break;
                 case TouchControl.Switch: _pendingSwitch = true; break;
                 case TouchControl.Heal: _pendingHeal = true; break;
@@ -126,7 +120,7 @@ namespace NightHawkKiller.UI
         private void ClearPending()
         {
             _pendingLook = Vector2.zero;
-            _pendingFire = _pendingAim = _pendingReload = _pendingCrouch = _pendingPause = false;
+            _pendingFire = _pendingCrouch = _pendingPause = false;
             _pendingJump = _pendingSwitch = _pendingHeal = _pendingRestart = _pendingExit = false;
         }
 
@@ -192,8 +186,7 @@ namespace NightHawkKiller.UI
             }
 
             float dpi = Screen.dpi > 0f ? Screen.dpi : FallbackDpi;
-            input.Look = _pendingLook / dpi
-                * (player.IsAiming ? AimSensitivity * aimSensitivity * player.AimFov / 48f : Sensitivity * hipSensitivity); // The stronger the zoom, the finer the aim.
+            input.Look = _pendingLook / dpi * (Sensitivity * lookSensitivity);
             input.JumpPressed = _pendingJump;
             input.SwitchPressed = _pendingSwitch;
             input.HealPressed = _pendingHeal;
@@ -201,8 +194,6 @@ namespace NightHawkKiller.UI
             input.ExitPressed = _pendingExit;
             input.FirePressed = _pendingFire;
             input.FireHeld = _router.IsHeld(TouchControl.Fire);
-            input.AimPressed = _pendingAim;
-            input.ReloadPressed = _pendingReload;
             input.CrouchPressed = _pendingCrouch;
             input.PausePressed = _pendingPause;
 
@@ -226,9 +217,7 @@ namespace NightHawkKiller.UI
             for (int i = 0; i < buttons.Length; i++)
             {
                 TouchButton button = buttons[i];
-                bool active = (button.Control == TouchControl.Aim && player.IsAiming)
-                    || (button.Control == TouchControl.Crouch && player.IsCrouching);
-                button.Show(_router.IsHeld(button.Control), active);
+                button.Show(_router.IsHeld(button.Control), button.Control == TouchControl.Crouch && player.IsCrouching);
             }
         }
 
@@ -243,7 +232,6 @@ namespace NightHawkKiller.UI
                     (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
                 if (move != Vector2.zero) input.Move = move;
                 input.Sprint |= keys.leftShiftKey.isPressed;
-                input.ReloadPressed |= keys.rKey.wasPressedThisFrame;
                 input.CrouchPressed |= keys.cKey.wasPressedThisFrame;
                 input.JumpPressed |= keys.spaceKey.wasPressedThisFrame;
                 input.SwitchPressed |= keys.qKey.wasPressedThisFrame;

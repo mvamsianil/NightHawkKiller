@@ -12,7 +12,7 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private WeaponController weapon;
         [SerializeField] private PlayerController player;
         [SerializeField] private AudioClip[] steps;
-        [SerializeField] private AudioClip dry, change, pickup, heal, hit, hurt, tap, win;
+        [SerializeField] private AudioClip dry, change, pickup, heal, hit, hurt, tap, win, lose;
 
         private float _distance;
         private int _lastStep;
@@ -22,7 +22,6 @@ namespace NightHawkKiller.Gameplay
         {
             weapon.Fired += PlayShot;
             weapon.DryFired += PlayDry;
-            weapon.ReloadStarted += PlayReload;
             weapon.WeaponChanged += PlayChange;
             weapon.HitConfirmed += PlayHit;
         }
@@ -31,7 +30,6 @@ namespace NightHawkKiller.Gameplay
         {
             weapon.Fired -= PlayShot;
             weapon.DryFired -= PlayDry;
-            weapon.ReloadStarted -= PlayReload;
             weapon.WeaponChanged -= PlayChange;
             weapon.HitConfirmed -= PlayHit;
         }
@@ -66,6 +64,7 @@ namespace NightHawkKiller.Gameplay
         /// <summary>A menu button.</summary>
         public void PlayTap() => source.PlayOneShot(tap, 0.7f);
         public void PlayWin() => source.PlayOneShot(win);
+        public void PlayLose() => source.PlayOneShot(lose, 0.8f);
 
         private void PlayShot()
         {
@@ -74,7 +73,6 @@ namespace NightHawkKiller.Gameplay
         }
 
         private void PlayDry() => source.PlayOneShot(dry, 0.7f);
-        private void PlayReload() => source.PlayOneShot(weapon.Definition.Reload, 0.7f);
         private void PlayChange() { if (weapon.SwitchProgress > 0f) source.PlayOneShot(change, 0.6f); }
         private void PlayHit(bool killed, bool head) => source.PlayOneShot(hit, killed || head ? 0.9f : 0.4f);
     }

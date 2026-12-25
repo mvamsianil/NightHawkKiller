@@ -416,7 +416,7 @@ namespace NightHawkKiller.Editor
             Set(audio, "feet", Speaker());
             Set(audio, "ambience", ambience);
             SetArray(audio, "steps", Clips("StepStone", 6));
-            foreach ((string field, string clip) in new[] { ("dry", "EmptyToy"), ("change", "SwapToy"), ("pickup", "PickupToy"), ("heal", "Towel"), ("hit", "TagDing"), ("hurt", "SplatOnMe"), ("tap", "Tap"), ("win", "Hooray") })
+            foreach ((string field, string clip) in new[] { ("dry", "EmptyToy"), ("change", "SwapToy"), ("pickup", "PickupToy"), ("heal", "Towel"), ("hit", "TagDing"), ("hurt", "SplatOnMe"), ("tap", "Tap"), ("win", "Hooray"), ("lose", "Aww") })
                 Set(audio, field, Clip(clip));
             Set(audio, "weapon", weapon);
             Set(audio, "player", player);
@@ -539,7 +539,6 @@ namespace NightHawkKiller.Editor
             scaler.matchWidthOrHeight = 1f;
 
             _overWorld = true;
-            GameObject scope = Scope(canvas.transform);
 
             // The crosshair stays at the true screen centre, outside the safe area.
             RectTransform center = Rect("Crosshair", canvas.transform, Half, Half, Vector2.zero, Vector2.zero);
@@ -560,20 +559,13 @@ namespace NightHawkKiller.Editor
                 parts[i] = part;
             }
 
-            Image ring = Picture("ReloadRing", center, _ring, Sunny, Half, Vector2.zero, Vector2.one * 96f);
-            ring.type = Image.Type.Filled;
-            ring.fillMethod = Image.FillMethod.Radial360;
-            ring.fillOrigin = (int)Image.Origin360.Top;
-            ring.fillAmount = 0f;
-
             RectTransform safe = Rect("SafeArea", canvas.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             safe.gameObject.AddComponent<ScreenSafeArea>();
 
             Text score = Label("Score", safe, "", 30, TextAnchor.UpperCenter, new Vector2(0.5f, 1f), new Vector2(0f, -28f), new Vector2(800f, 50f));
             Text fps = Label("Fps", safe, "", 28, TextAnchor.UpperRight, Vector2.one, new Vector2(-405f, -72f), new Vector2(110f, 34f));
             Text weaponName = Label("WeaponName", safe, "", 34, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(200f, 96f), new Vector2(300f, 40f));
-            Text magazine = Label("Magazine", safe, "", 80, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(120f, 20f), new Vector2(160f, 84f));
-            Text reserve = Label("Reserve", safe, "", 42, TextAnchor.LowerLeft, new Vector2(0.5f, 0f), new Vector2(290f, 26f), new Vector2(150f, 48f));
+            Text balls = Label("Balls", safe, "", 80, TextAnchor.LowerRight, new Vector2(0.5f, 0f), new Vector2(200f, 20f), new Vector2(300f, 84f));
 
             Image stick = Picture("Stick", safe, _ring, new Color(1f, 1f, 1f, 0.7f), Vector2.zero, new Vector2(300f, 270f), Vector2.one * 270f);
             Image knob = Picture("Knob", stick.transform, _disc, new Color(1f, 1f, 1f, 0.75f), Half, Vector2.zero, Vector2.one * 110f);
@@ -582,8 +574,6 @@ namespace NightHawkKiller.Editor
             var buttons = new List<UnityEngine.Object>
             {
                 Button("POP!", safe, TouchControl.Fire, corner, new Vector2(-270f, 280f), 210f, true),
-                Button("AIM", safe, TouchControl.Aim, corner, new Vector2(-120f, 470f), 150f, true),
-                Button("REFILL", safe, TouchControl.Reload, corner, new Vector2(-480f, 180f), 140f, false),
                 Button("HIDE", safe, TouchControl.Crouch, corner, new Vector2(-110f, 110f), 140f, false)
             };
 
@@ -593,7 +583,6 @@ namespace NightHawkKiller.Editor
             var controls = canvasObject.AddComponent<TouchControls>();
             Set(controls, "input", input);
             Set(controls, "player", player);
-            Set(controls, "weapon", weapon);
             Set(controls, "stickBase", stick.rectTransform);
             Set(controls, "stickKnob", knob.rectTransform);
             SetArray(controls, "buttons", buttons.ToArray());
@@ -603,38 +592,15 @@ namespace NightHawkKiller.Editor
 
             var hud = canvasObject.AddComponent<ArenaHud>();
             Set(hud, "weapon", weapon);
-            Set(hud, "weaponView", player.GetComponentInChildren<WeaponView>());
-            Set(hud, "scope", scope);
             Set(hud, "player", player);
             Set(hud, "performance", performance);
             Set(hud, "weaponName", weaponName);
-            Set(hud, "magazine", magazine);
-            Set(hud, "reserve", reserve);
+            Set(hud, "balls", balls);
             Set(hud, "score", score);
             Set(hud, "fps", fps);
-            Set(hud, "reloadRing", ring);
             Set(hud, "hitMarker", markerGroup);
             SetArray(hud, "hitMarkerParts", parts);
             SetArray(hud, "crosshair", lines);
-        }
-
-        /// <summary>What the eye sees through a rifle scope: a round picture with fine lines, and darkness around it.</summary>
-        private static GameObject Scope(Transform canvas)
-        {
-            RectTransform root = Rect("Scope", canvas, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            Sprite tube = Shape("Scope", (x, y) => Mathf.Clamp01((Mathf.Sqrt(x * x + y * y) - 0.9f) * 22f));
-            Picture("Tube", root, tube, Color.black, Half, Vector2.zero, Vector2.one * 1084f);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Picture("Dark", root, null, Color.black, Half, new Vector2(side * 1140f, 0f), new Vector2(1200f, 1200f));
-                Picture("Post", root, null, Color.black, Half, new Vector2(side * 310f, 0f), new Vector2(360f, 7f));
-                Picture("Post", root, null, Color.black, Half, new Vector2(0f, side * 310f), new Vector2(7f, 360f));
-            }
-            Picture("Line", root, null, Color.black, Half, Vector2.zero, new Vector2(300f, 2f));
-            Picture("Line", root, null, Color.black, Half, Vector2.zero, new Vector2(2f, 300f));
-            Picture("Dot", root, _disc, new Color(1f, 0.15f, 0.1f), Half, Vector2.zero, Vector2.one * 8f);
-            root.gameObject.SetActive(false);
-            return root.gameObject;
         }
 
         private static readonly Vector2 Half = new Vector2(0.5f, 0.5f);
@@ -642,8 +608,6 @@ namespace NightHawkKiller.Editor
         private static Color ColorOf(TouchControl control) => control switch
         {
             TouchControl.Fire => Pink,
-            TouchControl.Aim => SkyBlue,
-            TouchControl.Reload => Tangerine,
             TouchControl.Crouch => Lilac,
             TouchControl.Switch => Aqua,
             TouchControl.Heal => Rgb(88, 190, 80),

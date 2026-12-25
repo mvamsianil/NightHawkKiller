@@ -15,22 +15,17 @@ MonoBehaviour:
   displayName: Color blaster
   damage: 24
   roundsPerMinute: 400
-  magazineSize: 30
-  reloadSeconds: 2
   effectiveRange: 35
   headshotMultiplier: 1.5
   automatic: 1
-  startingReserve: 60
+  balls: 90
+  bucket: 30
   pellets: 1
   noise: 14
   sneaky: 0
-  hipSpread: 1.8
-  aimSpread: 0.45
+  spread: 1
   recoilPitch: 0.8
   recoilYaw: 0.4
-  aimFov: 42
-  scoped: 0
   shots:
   - {fileID: 8300000, guid: c1fe0eef91e096c4d82d9aac77905819, type: 3}
   - {fileID: 8300000, guid: e3a0ae03326e33b429e2c3ec2cc907bb, type: 3}
-  reload: {fileID: 8300000, guid: 02cc945818ddb6f4bbf01bd7a544a890, type: 3}

@@ -34,6 +34,7 @@ namespace NightHawkKiller.Editor
             var menus = canvasObject.AddComponent<MenuController>();
             Set(menus, "game", game);
             Set(menus, "weapon", weapon);
+            Set(menus, "health", health);
             Set(menus, "sounds", health.GetComponent<PlayerAudio>());
             Set(menus, "hud", hud);
             Set(menus, "controls", controls);
@@ -198,11 +199,9 @@ namespace NightHawkKiller.Editor
             Stepper(menus, at, 130f, "WHEN LOOKING AROUND", MenuAction.SlowerLook, MenuAction.FasterLook, "lookLevel", "lookPips");
             Note(at, 340f, "How far the view turns when you slide your thumb. 5 is the original speed.");
 
-            at = Section("Aim", "AIM HELP & SENSITIVITY");
+            at = Section("Aim", "AIM HELP");
             Set(menus, "aimHelpSwitch", SwitchRow(at, 130f, "AimHelp", "AIM HELP", MenuAction.AimAssist));
             Note(at, 278f, "Slows the view when your aim is already close to a ninja, and pulls it slightly towards them. It never pops for you.");
-            Stepper(menus, at, 462f, "SENSITIVITY WHEN AIMING WITH ZOOM", MenuAction.SlowerAim, MenuAction.FasterAim, "aimLevel", "aimPips");
-            Note(at, 666f, "How far the view turns while you aim. Lower is steadier, higher is quicker. The telescope of the mega pop launcher is always finer than the rest.");
 
             at = Section("Graphics", "GRAPHICS");
             for (int i = 0; i < 3; i++)
@@ -241,10 +240,10 @@ namespace NightHawkKiller.Editor
 
         private static string GameInfo => Topic("THE GAME", "Ten cheeky ninjas are hiding in the garden maze. Tag all ten with color pop balls, and the rainbow gate wakes up. Then run to the rainbow!")
             + Topic("MOVING", "Slide your left thumb to walk, and push all the way forward to run. Slide your right thumb to look around. Tap HIDE once to duck or stand, and twice quickly to jump. Ninjas hear running from further away.")
-            + Topic("POPPING", "Hold POP! to shoot color balls. AIM looks closer. Tag a ninja that has not noticed you with a single ball, and it is a SNEAKY POP! That does not work on ninjas with a purple headband.")
-            + Topic("PAINT ON YOU", "The ninjas throw color balls too. Step aside! Paint fades by itself. If you get covered, you wash off and go on from a safe place. You can try as often as you like, and tagged ninjas stay tagged.")
-            + Topic("TOYS", "You start with the Pop pistol. Three more toys lie in every maze. Walk over one to take it, and tap SWAP TOY to change. A bucket has color balls for every toy.")
-            + Topic("TOWELS", "There are two in every maze. Tap TOWEL to wipe all the paint off at once.")
+            + Topic("POPPING", "Hold POP! to shoot color balls. The number shows how many are left. Tag a ninja that has not noticed you with a single ball, and it is a SNEAKY POP! That does not work on ninjas with a purple headband.")
+            + Topic("PAINT ON YOU", "The ninjas throw color balls too. Step aside! Every ball that hits you takes some of the ALL CLEAN bar, and it does not fill up again by itself. When it is empty you are covered in paint, and the mission starts from the beginning.")
+            + Topic("TOYS", "You start with the Pop pistol. Three more toys lie in every maze. Walk over one to take it, and tap SWAP TOY to change. A bucket has color balls for every toy. There is nothing to refill.")
+            + Topic("TOWELS", "There are two in every maze. Tap TOWEL to wipe all the paint off and fill the ALL CLEAN bar. Save them for when you need them!")
             + Topic("THE MAP", "At the top left. You are the dark arrow, ninjas are pink dots, toys are orange, towels are blue crosses and the rainbow gate is the purple ring.")
             + Topic("STOPPING", "Your game is saved as you play. Stop whenever you like, and tap RESUME on the home page to go on.")
             + Topic("VERSION", AndroidBuild.Product + " " + AndroidBuild.Version);

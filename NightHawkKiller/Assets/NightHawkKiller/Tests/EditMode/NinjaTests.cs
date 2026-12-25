@@ -157,34 +157,34 @@ namespace NightHawkKiller.Tests
             Assert.IsFalse(flow.ReachExit());
             Assert.IsTrue(flow.Defeat(9));
             Assert.IsTrue(flow.ReachExit());
-            Assert.IsFalse(flow.PlayerDied(), "cannot die after winning");
+            Assert.IsFalse(flow.Cover(), "cannot be covered after winning");
         }
 
         [Test]
-        public void KillingTheLastNinja_WhileDying_StillOpensTheExitAfterRespawn()
+        public void TaggingTheLastNinja_WhileCovered_DoesNotSaveTheMission()
         {
             var flow = new MissionFlow(1);
-            Assert.IsTrue(flow.PlayerDied());
+            Assert.IsTrue(flow.Cover());
             Assert.IsTrue(flow.Defeat(0));
-            Assert.AreEqual(MissionState.Respawning, flow.State);
-            Assert.IsFalse(flow.ReachExit(), "dead players cannot leave");
-            Assert.IsTrue(flow.Respawned());
-            Assert.AreEqual(MissionState.ExitActive, flow.State);
+            Assert.AreEqual(MissionState.Covered, flow.State);
+            Assert.IsFalse(flow.ReachExit(), "a covered player cannot leave");
+            Assert.IsTrue(flow.Lose());
+            Assert.IsFalse(flow.ReachExit());
         }
 
         [Test]
-        public void ThereIsNoLimitOnTries()
+        public void ThereIsOneLife()
         {
             var flow = new MissionFlow(10);
             flow.Defeat(0);
-            for (int i = 1; i <= 25; i++)
-            {
-                Assert.IsTrue(flow.PlayerDied());
-                Assert.AreEqual(i, flow.Splashes);
-                Assert.IsTrue(flow.Respawned());
-                Assert.AreEqual(MissionState.Hunting, flow.State);
-            }
-            Assert.AreEqual(1, flow.Defeated, "the tagged stay tagged");
+            Assert.IsFalse(flow.Lose(), "only a covered player can lose");
+            Assert.IsTrue(flow.Cover());
+            Assert.IsFalse(flow.Cover(), "once is enough");
+            Assert.IsFalse(flow.IsPlaying);
+            Assert.IsTrue(flow.Lose());
+            Assert.AreEqual(MissionState.Lost, flow.State);
+            Assert.IsTrue(flow.IsOver);
+            Assert.IsFalse(flow.Defeat(1), "nothing counts after the end");
         }
     }
 }

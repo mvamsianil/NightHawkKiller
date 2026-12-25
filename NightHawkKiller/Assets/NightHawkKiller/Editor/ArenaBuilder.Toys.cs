@@ -24,14 +24,14 @@ namespace NightHawkKiller.Editor
         {
             public WeaponKind Kind;
             public string Name;
-            public float Damage, PerMinute, Reload, Range, Headshot = 1.5f, HipSpread, AimSpread, Pitch, Yaw, Fov, Noise = 8f;
-            public int Magazine, Reserve, Pellets = 1;
-            public bool Automatic, Sneaky, Scoped;
+            public float Damage, PerMinute, Range, Headshot = 1.5f, Spread, Pitch, Yaw, Noise = 8f;
+            public int Balls, Bucket, Pellets = 1;
+            public bool Automatic, Sneaky;
             public string Sound;
             // Model: x is the width, y is up and z runs to the mouth of the barrel.
             public readonly ToyMesh Body = new ToyMesh(5f), Slide = new ToyMesh(5f);
             public Vector3 Muzzle, Hip, Cup;
-            public float Sight, AimDistance, Travel;
+            public float Travel;
         }
 
         private static Toy[] Toys() => new[] { PopPistol(), BubblePopper(), ColorBlaster(), RainbowBurst(), MegaPopLauncher() };
@@ -40,9 +40,9 @@ namespace NightHawkKiller.Editor
         {
             var t = new Toy
             {
-                Kind = WeaponKind.Pistol, Name = "Pop pistol", Damage = 25f, PerMinute = 260f, Magazine = 15, Reserve = 45, Reload = 1.3f, Range = 30f, Sneaky = true,
-                HipSpread = 0.8f, AimSpread = 0.2f, Pitch = 1.1f, Yaw = 0.3f, Fov = 46f, Sound = "PopPistol",
-                Muzzle = new Vector3(0f, 0.045f, 0.225f), Hip = new Vector3(0.18f, -0.175f, 0.42f), Cup = new Vector3(0f, 0.122f, 0.01f), Sight = 0.185f, AimDistance = 0.46f, Travel = 0.03f
+                Kind = WeaponKind.Pistol, Name = "Pop pistol", Damage = 25f, PerMinute = 260f, Balls = 60, Bucket = 15, Range = 30f, Sneaky = true,
+                Spread = 0.6f, Pitch = 1.1f, Yaw = 0.3f, Sound = "PopPistol",
+                Muzzle = new Vector3(0f, 0.045f, 0.225f), Hip = new Vector3(0.18f, -0.175f, 0.42f), Cup = new Vector3(0f, 0.122f, 0.01f), Travel = 0.03f
             };
             Handle(t.Body, Pink, -0.055f);
             t.Body.Block(Aqua, new Vector3(0f, 0.045f, -0.005f), new Vector3(0.082f, 0.088f, 0.2f), 0.036f).Ball(Sunny, new Vector3(0f, 0.045f, -0.105f), new Vector3(0.03f, 0.03f, 0.02f));
@@ -57,9 +57,9 @@ namespace NightHawkKiller.Editor
         {
             var t = new Toy
             {
-                Kind = WeaponKind.Uzi, Name = "Bubble popper", Damage = 15f, PerMinute = 480f, Magazine = 30, Reserve = 60, Reload = 1.8f, Range = 20f, Automatic = true, Sneaky = true,
-                HipSpread = 2f, AimSpread = 0.7f, Pitch = 0.5f, Yaw = 0.35f, Fov = 46f, Sound = "PopBubble",
-                Muzzle = new Vector3(0f, 0.04f, 0.27f), Hip = new Vector3(0.18f, -0.18f, 0.38f), Cup = new Vector3(0f, 0.12f, 0.06f), Sight = 0.19f, AimDistance = 0.44f, Travel = 0.03f
+                Kind = WeaponKind.Uzi, Name = "Bubble popper", Damage = 15f, PerMinute = 480f, Balls = 90, Bucket = 30, Range = 20f, Automatic = true, Sneaky = true,
+                Spread = 1.4f, Pitch = 0.5f, Yaw = 0.35f, Sound = "PopBubble",
+                Muzzle = new Vector3(0f, 0.04f, 0.27f), Hip = new Vector3(0.18f, -0.18f, 0.38f), Cup = new Vector3(0f, 0.12f, 0.06f), Travel = 0.03f
             };
             Handle(t.Body, Sunny, -0.03f);
             t.Body.Block(Pink, new Vector3(0f, 0.04f, 0.02f), new Vector3(0.078f, 0.084f, 0.24f), 0.034f).Ball(Aqua, new Vector3(0f, 0.05f, -0.13f), 0.066f).Band(White, new Vector3(0f, 0.05f, -0.13f), 0.064f, 0.064f, 0.01f, 0.006f, Forward);
@@ -73,9 +73,9 @@ namespace NightHawkKiller.Editor
         {
             var t = new Toy
             {
-                Kind = WeaponKind.AssaultRifle, Name = "Color blaster", Damage = 24f, PerMinute = 400f, Magazine = 30, Reserve = 60, Reload = 2f, Range = 35f, Automatic = true, Noise = 14f,
-                HipSpread = 1.8f, AimSpread = 0.45f, Pitch = 0.8f, Yaw = 0.4f, Fov = 42f, Sound = "PopBlaster",
-                Muzzle = new Vector3(0f, 0.045f, 0.46f), Hip = new Vector3(0.2f, -0.22f, 0.42f), Cup = new Vector3(0f, 0.13f, 0.06f), Sight = 0.2f, AimDistance = 0.4f, Travel = 0.04f
+                Kind = WeaponKind.AssaultRifle, Name = "Color blaster", Damage = 24f, PerMinute = 400f, Balls = 90, Bucket = 30, Range = 35f, Automatic = true, Noise = 14f,
+                Spread = 1f, Pitch = 0.8f, Yaw = 0.4f, Sound = "PopBlaster",
+                Muzzle = new Vector3(0f, 0.045f, 0.46f), Hip = new Vector3(0.2f, -0.22f, 0.42f), Cup = new Vector3(0f, 0.13f, 0.06f), Travel = 0.04f
             };
             Handle(t.Body, Lilac, -0.04f);
             t.Body.Block(Lime, new Vector3(0f, 0.045f, 0.03f), new Vector3(0.086f, 0.096f, 0.28f), 0.036f).Limb(Lilac, new Vector3(0f, 0.03f, -0.13f), new Vector3(0f, -0.01f, -0.25f), 0.034f, 0.05f);
@@ -90,9 +90,9 @@ namespace NightHawkKiller.Editor
         {
             var t = new Toy
             {
-                Kind = WeaponKind.Shotgun, Name = "Rainbow burst", Damage = 14f, Pellets = 7, PerMinute = 75f, Magazine = 6, Reserve = 18, Reload = 2.2f, Range = 10f, Headshot = 1.2f, Noise = 14f,
-                HipSpread = 4f, AimSpread = 2.6f, Pitch = 2.6f, Yaw = 0.6f, Fov = 50f, Sound = "PopBurst",
-                Muzzle = new Vector3(0f, 0.045f, 0.4f), Hip = new Vector3(0.2f, -0.22f, 0.42f), Cup = new Vector3(0f, 0.126f, 0.02f), Sight = 0.21f, AimDistance = 0.4f, Travel = 0.05f
+                Kind = WeaponKind.Shotgun, Name = "Rainbow burst", Damage = 14f, Pellets = 7, PerMinute = 75f, Balls = 24, Bucket = 6, Range = 10f, Headshot = 1.2f, Noise = 14f,
+                Spread = 3.4f, Pitch = 2.6f, Yaw = 0.6f, Sound = "PopBurst",
+                Muzzle = new Vector3(0f, 0.045f, 0.4f), Hip = new Vector3(0.2f, -0.22f, 0.42f), Cup = new Vector3(0f, 0.126f, 0.02f), Travel = 0.05f
             };
             Handle(t.Body, SkyBlue, -0.045f);
             t.Body.Block(White, new Vector3(0f, 0.045f, 0.01f), new Vector3(0.09f, 0.092f, 0.22f), 0.038f);
@@ -107,9 +107,9 @@ namespace NightHawkKiller.Editor
         {
             var t = new Toy
             {
-                Kind = WeaponKind.Sniper, Name = "Mega pop launcher", Damage = 130f, PerMinute = 50f, Magazine = 5, Reserve = 15, Reload = 2.4f, Range = 100f, Scoped = true, Noise = 16f,
-                HipSpread = 4f, AimSpread = 0.02f, Pitch = 2.6f, Yaw = 0.4f, Fov = 16f, Sound = "PopMega",
-                Muzzle = new Vector3(0f, 0.045f, 0.52f), Hip = new Vector3(0.24f, -0.27f, 0.52f), Cup = new Vector3(0f, 0.14f, -0.1f), Sight = 0.17f, AimDistance = 0.34f, Travel = 0.06f
+                Kind = WeaponKind.Sniper, Name = "Mega pop launcher", Damage = 130f, PerMinute = 50f, Balls = 20, Bucket = 5, Range = 100f, Noise = 16f,
+                Spread = 0.1f, Pitch = 2.6f, Yaw = 0.4f, Sound = "PopMega",
+                Muzzle = new Vector3(0f, 0.045f, 0.52f), Hip = new Vector3(0.24f, -0.27f, 0.52f), Cup = new Vector3(0f, 0.14f, -0.1f), Travel = 0.06f
             };
             Handle(t.Body, Tangerine, -0.045f);
             t.Body.Limb(Lilac, new Vector3(0f, 0.045f, -0.2f), new Vector3(0f, 0.045f, 0.2f), 0.06f).Band(Sunny, new Vector3(0f, 0.045f, -0.14f), 0.058f, 0.058f, 0.018f, 0.01f, Forward).Band(Sunny, new Vector3(0f, 0.045f, 0.1f), 0.058f, 0.058f, 0.018f, 0.01f, Forward);
@@ -218,7 +218,6 @@ namespace NightHawkKiller.Editor
                 (Transform root, Transform slide, Renderer ball) = ToyModel(toys[i], hand, PlayerLayer);
                 var model = root.gameObject.AddComponent<WeaponModel>();
                 Set(model, "hipPosition", toys[i].Hip);
-                Set(model, "aimPosition", new Vector3(0f, -toys[i].Sight, toys[i].AimDistance));
                 Set(model, "muzzle", toys[i].Muzzle);
                 Set(model, "slide", slide);
                 Set(model, "slideTravel", toys[i].Travel);
@@ -236,23 +235,18 @@ namespace NightHawkKiller.Editor
             Set(weapon, "displayName", t.Name);
             Set(weapon, "damage", t.Damage);
             Set(weapon, "roundsPerMinute", t.PerMinute);
-            Set(weapon, "magazineSize", t.Magazine);
-            Set(weapon, "reloadSeconds", t.Reload);
             Set(weapon, "effectiveRange", t.Range);
             Set(weapon, "headshotMultiplier", t.Headshot);
             Set(weapon, "automatic", t.Automatic);
-            Set(weapon, "startingReserve", t.Reserve);
+            Set(weapon, "balls", t.Balls);
+            Set(weapon, "bucket", t.Bucket);
             Set(weapon, "pellets", t.Pellets);
             Set(weapon, "noise", t.Noise);
             Set(weapon, "sneaky", t.Sneaky);
-            Set(weapon, "hipSpread", t.HipSpread);
-            Set(weapon, "aimSpread", t.AimSpread);
+            Set(weapon, "spread", t.Spread);
             Set(weapon, "recoilPitch", t.Pitch);
             Set(weapon, "recoilYaw", t.Yaw);
-            Set(weapon, "aimFov", t.Fov);
-            Set(weapon, "scoped", t.Scoped);
             SetArray(weapon, "shots", Clips(t.Sound, 2));
-            Set(weapon, "reload", Clip("Refill"));
             return (Object)weapon;
         }).ToArray();
 

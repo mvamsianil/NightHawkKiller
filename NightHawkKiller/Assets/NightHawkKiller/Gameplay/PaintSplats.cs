@@ -6,7 +6,7 @@ namespace NightHawkKiller.Gameplay
     public sealed class PaintSplats : MonoBehaviour
     {
         private const float SpreadSeconds = 0.14f;
-        private const float Large = 0.95f, Small = 0.34f;
+        private const float Large = 0.85f, Small = 0.32f;
 
         [SerializeField] private ParticleSystem drops;
         [SerializeField] private Renderer[] marks;

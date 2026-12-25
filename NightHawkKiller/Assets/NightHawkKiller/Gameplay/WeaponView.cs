@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NightHawkKiller.Gameplay
 {
-    /// <summary>Moves the first-person weapon: aiming, kick, reload, walking sway and wall avoidance.</summary>
+    /// <summary>Moves the first-person toy: kick, walking sway and wall avoidance.</summary>
     [DefaultExecutionOrder(20)]
     public sealed class WeaponView : MonoBehaviour
     {
@@ -22,14 +22,10 @@ namespace NightHawkKiller.Gameplay
 
         private int _shown = -1;
         private float _open;
-        private float _aim;
         private float _kick;
         private float _puffLeft;
         private float _stride;
         private float _retreat;
-
-        /// <summary>True while looking through a scope, when the gun itself is out of the picture.</summary>
-        public bool ThroughScope => _aim > 0.85f && weapon.Definition.Scoped && weapon.SwitchProgress <= 0f;
 
         private WeaponModel Model => models[_shown];
 
@@ -68,7 +64,7 @@ namespace NightHawkKiller.Gameplay
             _puffLeft = PuffSeconds;
             puff.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
             Tint(puff, weapon.NextColor);
-            puff.enabled = !ThroughScope;
+            puff.enabled = true;
             ShowNextBall();
         }
 
@@ -82,17 +78,15 @@ namespace NightHawkKiller.Gameplay
         private void LateUpdate()
         {
             float dt = Time.deltaTime;
-            _aim = Mathf.MoveTowards(_aim, player.IsAiming ? 1f : 0f, dt * 7f);
             _kick = Mathf.Lerp(_kick, 0f, 1f - Mathf.Exp(-16f * dt));
             // A new weapon comes up only after the old one has gone down.
             float switching = weapon.SwitchProgress;
             if (_shown != (int)weapon.Kind && switching < 0.5f) Hold((int)weapon.Kind);
             _open = Mathf.MoveTowards(_open, 0f, dt * 14f);
-            Model.Cycle(Mathf.Max(weapon.Weapon.Magazine == 0 ? 1f : _open, 0f));
-            Model.gameObject.SetActive(!ThroughScope);
+            Model.Cycle(weapon.Weapon.IsDry ? 1f : _open);
             _stride += player.PlanarSpeed * dt * 1.9f;
 
-            float moving = Mathf.Clamp01(player.PlanarSpeed / 4f) * Mathf.Lerp(1f, 0.2f, _aim);
+            float moving = Mathf.Clamp01(player.PlanarSpeed / 4f);
             var sway = new Vector3(Mathf.Sin(_stride) * 0.012f, -Mathf.Abs(Mathf.Cos(_stride)) * 0.01f, 0f) * moving;
 
             float wanted = 0f, weaponLength = Model.HipPosition.z + Model.Muzzle.z + 0.08f;
@@ -101,16 +95,14 @@ namespace NightHawkKiller.Gameplay
                 wanted = weaponLength - hit.distance;
             _retreat = Mathf.Lerp(_retreat, wanted, 1f - Mathf.Exp(-18f * dt));
 
-            // Dips and tilts out of sight halfway through a reload, then returns.
-            float reload = Mathf.Sin(weapon.Weapon.ReloadProgress * Mathf.PI);
             float sprint = player.IsSprinting ? 1f : 0f;
             float lowered = player.IsDown ? 0.5f : 0f;
 
-            Vector3 target = Vector3.Lerp(Model.HipPosition, Model.AimPosition, Mathf.SmoothStep(0f, 1f, _aim)) + sway;
-            target += new Vector3(0f, -0.16f * reload - 0.04f * sprint - lowered - 0.32f * Mathf.Sin(switching * Mathf.PI), -0.05f * _kick - _retreat);
+            Vector3 target = Model.HipPosition + sway;
+            target += new Vector3(0f, -0.04f * sprint - lowered - 0.32f * Mathf.Sin(switching * Mathf.PI), -0.05f * _kick - _retreat);
             transform.localPosition = target;
             transform.localRotation = Quaternion.Slerp(transform.localRotation,
-                Quaternion.Euler(-7f * _kick + 38f * reload + 30f * Mathf.Sin(switching * Mathf.PI) + 14f * sprint, -10f * sprint, 28f * reload),
+                Quaternion.Euler(-7f * _kick + 30f * Mathf.Sin(switching * Mathf.PI) + 14f * sprint, -10f * sprint, 0f),
                 1f - Mathf.Exp(-22f * dt));
 
             // Grows and is gone, like a small cloud.

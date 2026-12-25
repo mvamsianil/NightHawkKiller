@@ -7,27 +7,20 @@ namespace NightHawkKiller.Core
     {
         public float Damage { get; }
         public float RoundsPerMinute { get; }
-        public int MagazineSize { get; }
-        public float ReloadSeconds { get; }
         public float EffectiveRange { get; }
         public float HeadshotMultiplier { get; }
         public bool Automatic { get; }
 
         public float SecondsPerShot => 60f / RoundsPerMinute;
 
-        public WeaponStats(float damage, float roundsPerMinute, int magazineSize, float reloadSeconds,
-            float effectiveRange, float headshotMultiplier, bool automatic)
+        public WeaponStats(float damage, float roundsPerMinute, float effectiveRange, float headshotMultiplier, bool automatic)
         {
             if (damage <= 0f) throw new ArgumentOutOfRangeException(nameof(damage));
             if (roundsPerMinute <= 0f) throw new ArgumentOutOfRangeException(nameof(roundsPerMinute));
-            if (magazineSize <= 0) throw new ArgumentOutOfRangeException(nameof(magazineSize));
-            if (reloadSeconds <= 0f) throw new ArgumentOutOfRangeException(nameof(reloadSeconds));
             if (effectiveRange <= 0f) throw new ArgumentOutOfRangeException(nameof(effectiveRange));
 
             Damage = damage;
             RoundsPerMinute = roundsPerMinute;
-            MagazineSize = magazineSize;
-            ReloadSeconds = reloadSeconds;
             EffectiveRange = effectiveRange;
             HeadshotMultiplier = headshotMultiplier;
             Automatic = automatic;

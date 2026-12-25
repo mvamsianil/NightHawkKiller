@@ -16,7 +16,7 @@ Status: **approved 2026-12-25, step 1 in progress** · Written 2026-12-25 · Bra
 | A4 | The first test version is one sunny garden maze with a toy gun, cartoon ninjas and new sounds |
 | A5 | No real guns and no violence. The game is **paintball**: colourful toy guns that shoot **colour pop balls** instead of bullets |
 | A6 | The ninjas look like cartoon characters, not real people |
-| A7 | The backgrounds are much brighter than today and look like a cartoon |
+| A7 | The backgrounds are much brighter than today. After the first try they were too much like a cartoon, so since 2026-12-25 they look natural: only the ninjas and toys are cartoons |
 
 Everything below this point is **suggested**, until you approve it.
 
@@ -40,8 +40,8 @@ Everything below this point is **suggested**, until you approve it.
 | K3 | Real guns: Beretta M9, Uzi, AK-47, shotgun, sniper rifle | Bright toys that cannot be mistaken for real guns (section 4) |
 | K4 | Bearded men with knives | Cartoon ninjas (section 7). No knives or swords |
 | K5 | Ninjas attack with knives | They throw colour pop balls that are slow enough to dodge |
-| K6 | Health | A "paint meter". It fills when a colour ball hits the player, and the paint fades by itself |
-| K7 | Three lives, then Game Over | A player covered in paint goes back to the last safe place. No limit on tries, and tagged ninjas stay tagged |
+| K6 | Health | **Decided 2026-12-25:** an "All clean" bar. It starts full and goes down with every colour ball that hits the player. It never fills up again by itself; only a towel cleans the player |
+| K7 | Three lives, then Game Over | **Decided 2026-12-25:** one life for the whole maze. A player covered in paint starts the mission again from the beginning, with all ten ninjas. There is no limit on how often |
 | K8 | "Eliminated", "Silent kill", "Lives left" | "Ninjas tagged 4/10", "Sneaky pop!", no lives |
 | K9 | Gunshots | Soft "poof" shots, pops, splats and giggles |
 | K10 | Red flash when hurt | A splat of colour at the edge of the screen, which fades quickly |
@@ -58,11 +58,11 @@ No blood, no bodies, no screams, no skulls and no real weapons, anywhere in the 
 | K14 | Color blaster | AK-47 | Bigger balls, longer distance |
 | K15 | Mega pop launcher | Sniper rifle | One big ball with a huge splat, far away |
 
-- **K16:** toys refill by themselves, so there is no Reload button.
-- **K17:** a player can never run out of colour balls completely.
-- **K18:** medical kits become towels that wipe the paint off at once.
+- **K16:** **Decided 2026-12-25:** every toy has one count of colour balls, for example 60. There is nothing to refill and no Refill button. Buckets in the maze add more.
+- **K17:** a player can never run out of colour balls completely: when every toy is empty, the pop pistol gets 24.
+- **K18:** medical kits become towels that wipe the paint off at once. There are two in every maze.
 - **K47:** the toys have round shapes, thick barrels and at least two bright colours, such as yellow, pink, turquoise and orange. No black or grey metal, and no shape or name of a real gun.
-- **K48:** colour balls are round and easy to see in flight. They burst on walls, floors and ninjas and leave a splat in the ball's colour.
+- **K48:** colour balls are round and easy to see in flight. They burst on walls, floors and ninjas and leave a spatter in the ball's colour that looks like real, wet paint.
 - **K49:** splats on walls stay for a while, so the maze gets more colourful during play. The oldest fade first, which keeps the game fast on small phones.
 - **K50:** every shot uses the next colour of the rainbow.
 
@@ -70,8 +70,8 @@ No blood, no bodies, no screams, no skulls and no real weapons, anywhere in the 
 
 | No. | Point |
 |---|---|
-| K19 | Three action buttons instead of seven: **Pop**, **Swap**, **Jump/Hide**. The buttons are bigger |
-| K20 | Reload, Silencer, Aim and Heal are removed. Towels work as soon as they are picked up |
+| K19 | Four action buttons: **Pop**, **Swap toy**, **Hide** (tap twice to jump) and **Towel** |
+| K20 | **Decided 2026-12-25:** Aim and Refill are removed, and so is the zoom. The toys are more accurate instead. The Towel button stays, because the bar no longer fills by itself and the player should choose the moment |
 | K21 | Aim help is on and stronger. It still never fires by itself |
 | K22 | Pictures on the buttons, so children who cannot read English can play |
 | K23 | The first mission teaches one thing at a time: walk, look, pop, find the exit |
@@ -85,7 +85,7 @@ No blood, no bodies, no screams, no skulls and no real weapons, anywhere in the 
 | K26 | Up to three ninjas attack together | One at a time, two in the last missions |
 | K27 | The last ninjas are hard to find | An arrow points to the nearest ninja when three or fewer are left, or after 45 seconds without finding one |
 | K28 | Easy, Normal, Hard, Expert | Easy, Medium and Tricky |
-| K29 | Accuracy and damage on the results screen | One to three stars, never a "failed" screen |
+| K29 | Accuracy and damage on the results screen | One to three stars. A player covered in paint sees a friendly "Splat!" with "Try again", never the word "failed" |
 
 ## 7. Cartoon look
 
@@ -106,11 +106,11 @@ Changed on 2026-12-25 to follow the reference picture you sent.
 - **K54:** bouncy cartoon movement: they squash and stretch, jump when surprised, and spin when tagged, then make a peace sign while a heart pops up.
 
 **The backgrounds**
-- **K55:** daylight in every place except the castle, with a clear blue sky, puffy white clouds, a smiling sun and a rainbow.
-- **K56:** flat, strong colours and simple painted patterns replace the photographed stone, plaster and metal surfaces.
-- **K57:** walls, trees and props are rounded and chunky, with slightly wrong proportions, like a picture book.
+- **K55:** daylight in every place except the castle, with a blue sky, soft white clouds and a warm sun.
+- **K56:** natural surfaces in bright daylight: real leaves, gravel and grass, with strong but not flat colours.
+- **K57:** hedges, pots, flowers and stones have natural shapes and sizes.
 - **K58:** soft shadows in blue or purple, never black. No fog and no dark corners.
-- **K59:** soft dark outlines around ninjas and toys, so they stand out from the bright background.
+- **K59:** dark outlines only around ninjas, toys and things to pick up, so they stand out from the bright background.
 - **K60:** walls stay lighter and calmer than ninjas, colour balls and pickups, so the important things are always easy to spot.
 
 **The places**
@@ -157,8 +157,8 @@ These come from a short search on 2026-12-25. Check them again before release, a
 
 | Step | What you get | Ready when |
 |---|---|---|
-| 1. Look and feel | One sunny garden maze with the pop pistol, colour pop balls and splats, cartoon ninjas, a bright cartoon garden and sky, and new sounds, as a separate app on your phone | You like how the ninjas, the garden and the paint look and feel |
-| 2. Easy to play | Three buttons, paint meter, unlimited tries, hint arrow, smaller mazes, first mission that teaches | A child can finish the first mission without help |
+| 1. Look and feel | One sunny garden maze with the pop pistol, colour pop balls and splats, cartoon ninjas, a bright, natural garden and sky, and new sounds, as a separate app on your phone | You like how the ninjas, the garden and the paint look and feel |
+| 2. Easy to play | Fewer buttons, "All clean" bar and one life (done 2026-12-25), hint arrow, smaller mazes, first mission that teaches | A child can finish the first mission without help |
 | 3. The whole game | All toys, five places, 40 missions, stars and stickers, new menus, music | All 40 missions can be finished, checked by automated tests |
 | 4. Ready for the store | For parents page, privacy page, icon, store pictures, age rating | The Google Play checks are passed |
 
@@ -175,7 +175,7 @@ These come from a short search on 2026-12-25. Check them again before release, a
 | D1 | What is the game called? The app ID is made from the name and cannot be changed once it is on Google Play | Ideas: "Color Pop Ninjas", "Ninja Pop Maze", "Hide and Pop". I have not checked whether these are free to use. Step 1 can use a working name and a temporary app ID |
 | D2 | Water, paint or both? | **Decided 2026-12-25:** paintball with colour pop balls |
 | D3 | Do ninjas throw colour balls back, or only hide and run? | Throw back, softly. Without it there is little challenge |
-| D4 | Unlimited tries, or three lives as today? | Unlimited |
+| D4 | Unlimited tries, or three lives as today? | **Decided 2026-12-25:** one life for each maze |
 | D5 | Seen through the player's eyes as today, or from behind a cartoon child? | Through the player's eyes. The controls you approved stay the same |
 | D6 | English only, or Hindi and Telugu too? | English first. Pictures on the buttons help everyone, and other languages can follow in step 3 |
 | D7 | Is the shop planned for 4.0.0 in NightHawkKiller postponed? | Yes, until this version is finished |

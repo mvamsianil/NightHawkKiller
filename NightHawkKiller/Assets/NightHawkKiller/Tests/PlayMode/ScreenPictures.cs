@@ -104,6 +104,12 @@ namespace NightHawkKiller.Tests
             foreach (Ninja ninja in _game.Squad.Ninjas) ninja.GetComponent<Damageable>().ApplyDamage(1000f);
             _game.Flow.ReachExit();
             yield return Take("result");
+            _game.PlayLevel(1);
+            yield return null;
+            for (int i = 0; i < 6; i++) _game.Squad.Ninjas[i].GetComponent<Damageable>().ApplyDamage(1000f);
+            _game.Flow.Cover();
+            _game.Flow.Lose();
+            yield return Take("result-lost");
         }
 
         /// <summary>The four ninjas side by side in a corridor, the toys, and some paint on a hedge.</summary>

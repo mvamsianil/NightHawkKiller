@@ -5,6 +5,7 @@
 | Source | Used for | Licence |
 |---|---|---|
 | OpenGameArt footsteps, listed below | Footsteps in the garden | CC0 (public domain) |
+| [Poly Haven](https://polyhaven.com) textures: gravel, leafy_grass | The path and the lawn, brightened and recoloured by `tools/build_kids_art.py` | CC0 (public domain) |
 | [Lilita One](https://github.com/google/fonts/tree/main/ofl/lilitaone), copyright 2011 Juan Montoreano | Titles, buttons and the game display | [SIL Open Font License 1.1](../NightHawkKiller/Assets/NightHawkKiller/Art/Fonts/LilitaOne-OFL.txt) |
 | [Balsamiq Sans](https://github.com/google/fonts/tree/main/ofl/balsamiqsans), copyright 2011 The Balsamiq Sans Project Authors | Longer texts | [SIL Open Font License 1.1](../NightHawkKiller/Assets/NightHawkKiller/Art/Fonts/BalsamiqSans-OFL.txt) |
 

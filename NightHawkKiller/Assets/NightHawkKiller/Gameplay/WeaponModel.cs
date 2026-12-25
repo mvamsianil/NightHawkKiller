@@ -6,7 +6,6 @@ namespace NightHawkKiller.Gameplay
     public sealed class WeaponModel : MonoBehaviour
     {
         [SerializeField] private Vector3 hipPosition;
-        [SerializeField] private Vector3 aimPosition;
         [SerializeField] private Vector3 muzzle;
         [SerializeField] private Transform slide;
         [SerializeField] private float slideTravel;
@@ -15,7 +14,6 @@ namespace NightHawkKiller.Gameplay
         private Vector3 _slideHome;
 
         public Vector3 HipPosition => hipPosition;
-        public Vector3 AimPosition => aimPosition;
         public Vector3 Muzzle => muzzle;
         public Renderer NextBall => nextBall;
 

@@ -15,22 +15,17 @@ MonoBehaviour:
   displayName: Mega pop launcher
   damage: 130
   roundsPerMinute: 50
-  magazineSize: 5
-  reloadSeconds: 2.4
   effectiveRange: 100
   headshotMultiplier: 1.5
   automatic: 0
-  startingReserve: 15
+  balls: 20
+  bucket: 5
   pellets: 1
   noise: 16
   sneaky: 0
-  hipSpread: 4
-  aimSpread: 0.02
+  spread: 0.1
   recoilPitch: 2.6
   recoilYaw: 0.4
-  aimFov: 16
-  scoped: 1
   shots:
   - {fileID: 8300000, guid: e53afbbc1bf5bf14e954a5741bbf1622, type: 3}
   - {fileID: 8300000, guid: c97f9b1097239a747933c592bf11d06d, type: 3}
-  reload: {fileID: 8300000, guid: 02cc945818ddb6f4bbf01bd7a544a890, type: 3}

@@ -132,14 +132,15 @@ def main():
     t = clock(0.7)
     save("NinjaHum", voice(t, 360 + 40 * np.sin(2 * np.pi * 2.8 * t), OO) * (bell(t, 0, 0.22) + bell(t, 0.24, 0.2) + 1.1 * bell(t, 0.46, 0.24)), 0.35)
 
-    bubbles = [(0.05 + 0.105 * i, tone(np.linspace(300 + 45 * i, 620 + 60 * i, int(0.06 * RATE)), clock(0.06)) * bell(clock(0.06), 0, 0.06)) for i in range(11)]
-    save("Refill", place(bubbles, 1.3), 0.5)
     save("EmptyToy", poof(200, 0.12), 0.35)
     save("SwapToy", place([(0, poof(620, 0.1)), (0.09, poof(820, 0.12))], 0.24), 0.5)
     save("PickupToy", chime((784, 988, 1175, 1568), 0.07, 0.7), 0.55)
     save("Towel", chime((523, 659, 784, 1047), 0.09, 0.95, 0.3), 0.5)
     save("TagDing", chime((1319, 1760), 0.045, 0.3, 0.09), 0.45)
     save("Tap", poof(700, 0.08), 0.45)
+    # Covered in paint: a soft "aww" that slides down, never harsh.
+    t = clock(0.8)
+    save("Aww", place([(0, voice(t, 470 - 170 * np.minimum(1, t / 0.7), AH) * bell(t, 0, 0.8)), (0.62, chime((523, 440), 0.13, 0.7) * 0.5)], 1.4), 0.5)
     # A little fanfare for leaving the maze.
     tune = [(0, 523), (0.13, 659), (0.26, 784), (0.42, 1047), (0.64, 784), (0.78, 1047), (0.95, 1319)]
     save("Hooray", place([(at, chime((note, note * 1.25), 0.0, 0.5 if at < 0.9 else 1.3, 0.16 if at < 0.9 else 0.5)) for at, note in tune], 2.3), 0.6)

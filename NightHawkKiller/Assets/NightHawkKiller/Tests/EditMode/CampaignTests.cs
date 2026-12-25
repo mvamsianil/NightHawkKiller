@@ -49,7 +49,7 @@ namespace NightHawkKiller.Tests
             {
                 currentLevel = 99, unlocked = -4, volume = 300, completed = null, hasMission = true,
                 skipped = new List<int> { 0, 3, 3, 400 },
-                mission = new MissionSnapshot { level = 7, splashes = -3, defeated = new List<int> { -1, 4, 4, 88 } }
+                mission = new MissionSnapshot { level = 7, medkits = -3, defeated = new List<int> { -1, 4, 4, 88 } }
             };
             progress.Repair();
             Assert.AreEqual(1, progress.currentLevel);
@@ -58,7 +58,7 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual(new[] { 3 }, progress.skipped);
             Assert.AreEqual(new[] { 4 }, progress.mission.defeated);
             Assert.IsFalse(progress.hasMission);
-            Assert.AreEqual(0, progress.mission.splashes);
+            Assert.AreEqual(0, progress.mission.medkits);
         }
 
         [Test]
@@ -68,9 +68,10 @@ namespace NightHawkKiller.Tests
                 + "\"hasMission\":true,\"mission\":{\"level\":3,\"lives\":2,\"health\":60,\"magazine\":5,\"reserve\":17}}");
             progress.Repair();
             Assert.IsTrue(progress.hasMission);
-            Assert.AreEqual(5, progress.mission.magazine);
-            Assert.AreEqual(17, progress.mission.reserve);
-            Assert.IsEmpty(progress.mission.weapons);
+            Assert.AreEqual(1, progress.mission.weapons.Count);
+            Assert.AreEqual(22, progress.mission.weapons[0].balls, "one count, and no ball lost");
+            progress.Repair();
+            Assert.AreEqual(22, progress.mission.weapons[0].balls, "and none counted twice");
             Assert.AreEqual(5, progress.sensitivity);
             Assert.IsTrue(progress.aimAssist);
             Assert.IsTrue(progress.vibration);
@@ -78,16 +79,13 @@ namespace NightHawkKiller.Tests
         }
 
         [Test]
-        public void SaveFromBefore32_AimsAtTheSpeedThePlayerIsUsedTo()
+        public void Settings_SurviveSaving_AndImpossibleOnesAreRepaired()
         {
-            var progress = JsonUtility.FromJson<GameProgress>("{\"version\":2,\"currentLevel\":1,\"sensitivity\":8}");
+            var progress = JsonUtility.FromJson<GameProgress>("{\"version\":2,\"currentLevel\":1,\"sensitivity\":8,\"aimSensitivity\":4,\"graphics\":7}");
             progress.Repair();
-            Assert.AreEqual(8, progress.aimSensitivity);
-            progress.sensitivity = 3;
-            progress.graphics = 7;
             progress = JsonUtility.FromJson<GameProgress>(JsonUtility.ToJson(progress));
             progress.Repair();
-            Assert.AreEqual(8, progress.aimSensitivity, "from then on it is a setting of its own");
+            Assert.AreEqual(8, progress.sensitivity);
             Assert.AreEqual((int)GraphicsLevel.High, progress.graphics);
         }
 
@@ -99,6 +97,7 @@ namespace NightHawkKiller.Tests
             progress.mission.weapons.Add(new CarriedWeapon { kind = 1, magazine = 4, reserve = 8 });
             progress.Repair();
             Assert.AreEqual(1, progress.mission.weapons.Count);
+            Assert.AreEqual(12, progress.mission.weapons[0].balls);
             Assert.AreEqual(MissionPlan.MedkitCount, progress.mission.medkits);
             Assert.IsNotNull(progress.mission.collected);
         }
@@ -106,9 +105,8 @@ namespace NightHawkKiller.Tests
         [Test]
         public void Flow_ResumedWithEveryNinjaDown_HasTheExitOpen()
         {
-            var flow = new MissionFlow(3, 2, new[] { 0, 1, 2, 2, 9 });
+            var flow = new MissionFlow(3, new[] { 0, 1, 2, 2, 9 });
             Assert.AreEqual(MissionState.ExitActive, flow.State);
-            Assert.AreEqual(2, flow.Splashes);
             Assert.AreEqual(3, flow.Defeated);
         }
     }

@@ -15,22 +15,17 @@ MonoBehaviour:
   displayName: Bubble popper
   damage: 15
   roundsPerMinute: 480
-  magazineSize: 30
-  reloadSeconds: 1.8
   effectiveRange: 20
   headshotMultiplier: 1.5
   automatic: 1
-  startingReserve: 60
+  balls: 90
+  bucket: 30
   pellets: 1
   noise: 8
   sneaky: 1
-  hipSpread: 2
-  aimSpread: 0.7
+  spread: 1.4
   recoilPitch: 0.5
   recoilYaw: 0.35
-  aimFov: 46
-  scoped: 0
   shots:
   - {fileID: 8300000, guid: 8ba514dc3a51a9f4683bcc5c8a224607, type: 3}
   - {fileID: 8300000, guid: 78856b3b01869634f81a58d80d2a1d8d, type: 3}
-  reload: {fileID: 8300000, guid: 02cc945818ddb6f4bbf01bd7a544a890, type: 3}

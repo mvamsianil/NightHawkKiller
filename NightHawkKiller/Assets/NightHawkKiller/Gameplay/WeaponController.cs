@@ -16,7 +16,6 @@ namespace NightHawkKiller.Gameplay
         [SerializeField] private Transform view;
         [SerializeField] private Transform muzzle;
         [SerializeField] private PopBalls balls;
-        [SerializeField] private bool autoReload = true;
 
         private const float SwitchSeconds = 0.45f;
 
@@ -40,8 +39,6 @@ namespace NightHawkKiller.Gameplay
 
         public event Action Fired;
         public event Action DryFired;
-        public event Action ReloadStarted;
-        public event Action ReloadEnded;
         public event Action AmmoChanged;
         public event Action WeaponChanged;
         /// <summary>A ninja that had not noticed anything was tagged with one ball.</summary>
@@ -58,7 +55,7 @@ namespace NightHawkKiller.Gameplay
         public bool Has(WeaponKind kind) => _carried[(int)kind] != null;
         public WeaponDefinition DefinitionOf(WeaponKind kind) => arsenal[(int)kind];
 
-        /// <summary>True when no carried weapon has a single round left.</summary>
+        /// <summary>True when no carried weapon has a single ball left.</summary>
         public bool AllDry
         {
             get
@@ -76,29 +73,15 @@ namespace NightHawkKiller.Gameplay
             if ((_switching = Mathf.Max(0f, _switching - Time.deltaTime)) > 0f) return;
             if (input.FirePressed && _weapon.IsDry && Next(true)) return;
 
-            if (_weapon.Tick(Time.deltaTime))
-            {
-                ReloadEnded?.Invoke();
-                AmmoChanged?.Invoke();
-            }
-
-            if (player.IsSprinting && _weapon.IsReloading)
-            {
-                _weapon.CancelReload();
-                ReloadEnded?.Invoke();
-            }
-
+            _weapon.Tick(Time.deltaTime);
             if (_weapon.Stats.Automatic ? input.FireHeld || input.FirePressed : input.FirePressed) PullTrigger();
-
-            bool wantsReload = input.ReloadPressed || (autoReload && _weapon.Magazine == 0);
-            if (wantsReload && !player.IsSprinting && _weapon.TryStartReload()) ReloadStarted?.Invoke();
         }
 
-        /// <summary>The pistol with a full magazine, and fresh statistics for a new mission.</summary>
+        /// <summary>The pistol with all its balls, and fresh statistics for a new mission.</summary>
         public void ResetForMission()
         {
             _carried = new Weapon[arsenal.Length];
-            _carried[0] = new Weapon(arsenal[0].CreateStats(), arsenal[0].StartingReserve);
+            _carried[0] = new Weapon(arsenal[0].CreateStats(), arsenal[0].Balls);
             Restore(WeaponKind.Pistol, 0, 0);
         }
 
@@ -106,53 +89,51 @@ namespace NightHawkKiller.Gameplay
         public void ResetForMission(MissionSnapshot saved)
         {
             _carried = new Weapon[arsenal.Length];
-            _carried[0] = new Weapon(arsenal[0].CreateStats(), saved.magazine, saved.reserve);
+            _carried[0] = new Weapon(arsenal[0].CreateStats(), 0);
             foreach (CarriedWeapon weapon in saved.weapons)
-                _carried[weapon.kind] = new Weapon(arsenal[weapon.kind].CreateStats(), weapon.magazine, weapon.reserve);
+                _carried[weapon.kind] = new Weapon(arsenal[weapon.kind].CreateStats(), weapon.balls);
             var kind = (WeaponKind)saved.equipped;
             Restore(Has(kind) ? kind : WeaponKind.Pistol, saved.shotsFired, saved.shotsHit);
         }
 
         public void WriteTo(MissionSnapshot saved)
         {
-            saved.magazine = _carried[0].Magazine;
-            saved.reserve = _carried[0].Reserve;
             saved.shotsFired = ShotsFired;
             saved.shotsHit = ShotsHit;
             saved.equipped = (int)Kind;
             saved.weapons.Clear();
             for (int i = 0; i < _carried.Length; i++)
-                if (_carried[i] != null) saved.weapons.Add(new CarriedWeapon { kind = i, magazine = _carried[i].Magazine, reserve = _carried[i].Reserve });
+                if (_carried[i] != null) saved.weapons.Add(new CarriedWeapon { kind = i, balls = _carried[i].Balls });
         }
 
-        /// <summary>Takes a weapon into the hands. One that is already carried gives its ammunition instead.</summary>
+        /// <summary>Takes a weapon into the hands. One that is already carried gives its balls instead.</summary>
         public void Collect(WeaponKind kind)
         {
             WeaponDefinition found = arsenal[(int)kind];
             if (Has(kind))
             {
-                _carried[(int)kind].AddReserve(found.StartingReserve);
+                _carried[(int)kind].Add(found.Balls);
                 AmmoChanged?.Invoke();
                 return;
             }
-            _carried[(int)kind] = new Weapon(found.CreateStats(), found.StartingReserve);
+            _carried[(int)kind] = new Weapon(found.CreateStats(), found.Balls);
             CarriedCount++;
             Equip(kind, true);
         }
 
-        /// <summary>One magazine for every weapon carried.</summary>
+        /// <summary>A bucket has balls for every toy carried.</summary>
         public void CollectAmmo()
         {
-            for (int i = 0; i < _carried.Length; i++) _carried[i]?.AddReserve(arsenal[i].MagazineSize);
+            for (int i = 0; i < _carried.Length; i++) _carried[i]?.Add(arsenal[i].Bucket);
             AmmoChanged?.Invoke();
         }
 
-        /// <summary>Tops the pistol up to a number of rounds, so nobody is ever left without a shot.</summary>
-        public void EnsurePistolRounds(int rounds)
+        /// <summary>Tops the pistol up to a number of balls, so nobody is ever left without a shot.</summary>
+        public void EnsurePistolBalls(int balls)
         {
-            int missing = rounds - _carried[0].Magazine - _carried[0].Reserve;
+            int missing = balls - _carried[0].Balls;
             if (missing <= 0) return;
-            _carried[0].AddReserve(missing);
+            _carried[0].Add(missing);
             AmmoChanged?.Invoke();
         }
 
@@ -170,15 +151,9 @@ namespace NightHawkKiller.Gameplay
 
         private void Equip(WeaponKind kind, bool takesTime)
         {
-            if (_weapon != null && _weapon.IsReloading)
-            {
-                _weapon.CancelReload();
-                ReloadEnded?.Invoke();
-            }
             Kind = kind;
             _weapon = _carried[(int)kind];
             _switching = takesTime ? SwitchSeconds : 0f;
-            player.AimFov = Definition.AimFov;
             WeaponChanged?.Invoke();
             AmmoChanged?.Invoke();
         }
@@ -191,16 +166,7 @@ namespace NightHawkKiller.Gameplay
             balls.Clear();
             CarriedCount = 0;
             foreach (Weapon weapon in _carried) if (weapon != null) CarriedCount++;
-            player.StopAiming();
             Equip(kind, false);
-            ReloadEnded?.Invoke();
-            AmmoChanged?.Invoke();
-        }
-
-        public void AddReserve(int rounds)
-        {
-            _weapon.AddReserve(rounds);
-            AmmoChanged?.Invoke();
         }
 
         private void PullTrigger()
@@ -215,10 +181,9 @@ namespace NightHawkKiller.Gameplay
         private void Shoot()
         {
             ShotsFired++;
-            float spread = player.IsAiming ? Definition.AimSpread : Definition.HipSpread;
             for (int pellet = 0; pellet < Definition.Pellets; pellet++)
             {
-                Vector2 offset = UnityEngine.Random.insideUnitCircle * spread;
+                Vector2 offset = UnityEngine.Random.insideUnitCircle * Definition.Spread;
                 Vector3 direction = view.rotation * Quaternion.Euler(-offset.y, offset.x, 0f) * Vector3.forward;
                 bool lands = TryHit(direction, out RaycastHit hit);
                 Hitbox box = null;

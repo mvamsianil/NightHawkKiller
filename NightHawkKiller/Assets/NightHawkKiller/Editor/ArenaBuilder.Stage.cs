@@ -16,7 +16,7 @@ namespace NightHawkKiller.Editor
         private static MenuStage BuildStage()
         {
             var root = new GameObject("MenuStage");
-            // The sun shines over the camera's shoulder, and the rainbow stands behind the gate.
+            // The sun shines over the camera's shoulder, and the hills stand behind the gate.
             root.transform.SetPositionAndRotation(new Vector3(0f, -200f, 0f), Quaternion.Euler(0f, 22f, 0f));
 
             var camera = new GameObject("MenuCamera").AddComponent<Camera>();
@@ -60,61 +60,71 @@ namespace NightHawkKiller.Editor
             return stage;
         }
 
-        /// <summary>A round red gate in a hedge, with a path, flowers and soft hills.</summary>
+        /// <summary>A red gate in a hedge, with a gravel path, a lawn and flowers.</summary>
         private static void BuildMorning(Transform root)
         {
-            Transform Put(string name, ToyMesh shape, Vector3 at)
+            void Put(string name, Mesh shape, Material material, Vector3 at)
             {
-                GameObject part = ToyPart(name, root, SaveMesh(shape.Build(), "Stage" + name), 0);
-                part.GetComponent<Renderer>().sharedMaterial = _garden;
+                GameObject part = ToyPart(name, root, SaveMesh(shape, "Stage" + name), 0);
+                part.GetComponent<Renderer>().sharedMaterial = material;
                 part.transform.localPosition = at;
-                return part.transform;
             }
 
-            var land = new ToyMesh().Ball(LeafLight, new Vector3(0f, -6f, 14f), new Vector3(60f, 6f, 40f));
-            Color path = Rgb(255, 232, 178), stone = Rgb(244, 212, 150);
-            for (int i = 0; i < 11; i++) // Stepping stones to the gate and through it.
-                land.Turned(i % 2 == 0 ? path : stone, new Vector3(GateAt.x + 0.3f * Mathf.Sin(i * 1.3f), -0.04f, -1.5f + i * 1.2f), Vector3.up, 0f, 0f, 0f, 0.56f, 0.06f, 0.56f, 0.08f, 0.5f, 0.08f, 0f);
-            for (int i = 0; i < 7; i++)
-                land.Ball(i % 2 == 0 ? Leaf : LeafDark, new Vector3(-26f + i * 10f, -1.5f, 34f + 3f * (i % 2)), new Vector3(9f, 5.5f + 1.4f * (i % 3), 5f));
-            Put("Land", land, Vector3.zero);
+            var lawn = new MeshBatch();
+            lawn.Floor(new Vector3(0f, 0f, 40f), 120f);
+            Put("Land", lawn.ToMesh("Land", true), Pattern("Grass", 0.35f), Vector3.zero);
+            var path = new MeshBatch();
+            for (int i = 0; i < 13; i++) path.Floor(new Vector3(GateAt.x, 0.012f, -5f + i * 2f), 2f);
+            Put("Path", path.ToMesh("Path", true), Pattern("Path", 0.4f), Vector3.zero);
 
             var gate = new ToyMesh();
-            Color red = Rgb(255, 96, 88), cap = Rgb(255, 204, 60);
+            Color red = Rgb(214, 74, 56), cap = Rgb(74, 62, 66);
             for (int side = -1; side <= 1; side += 2)
             {
-                gate.Limb(red, new Vector3(side * 1.35f, 0.1f, 0f), new Vector3(side * 1.3f, 2.75f, 0f), 0.17f, 0.15f).Band(cap, new Vector3(side * 1.35f, 0.16f, 0f), 0.17f, 0.17f, 0.15f, 0.06f);
-                gate.Limb(red, new Vector3(0f, 2.86f, 0f), new Vector3(side * 1.95f, 3.06f, 0f), 0.16f).Limb(cap, new Vector3(0f, 3.04f, 0f), new Vector3(side * 2.05f, 3.26f, 0f), 0.1f);
+                gate.Limb(red, new Vector3(side * 1.35f, 0.1f, 0f), new Vector3(side * 1.3f, 2.75f, 0f), 0.15f, 0.13f).Band(cap, new Vector3(side * 1.35f, 0.16f, 0f), 0.15f, 0.15f, 0.15f, 0.04f);
+                gate.Limb(red, new Vector3(0f, 2.86f, 0f), new Vector3(side * 1.95f, 2.98f, 0f), 0.13f).Limb(cap, new Vector3(0f, 3.02f, 0f), new Vector3(side * 2.05f, 3.17f, 0f), 0.09f);
             }
-            gate.Limb(red, new Vector3(-1.6f, 2.35f, 0f), new Vector3(1.6f, 2.35f, 0f), 0.1f).Ball(White, new Vector3(0f, 2.6f, 0.02f), new Vector3(0.26f, 0.26f, 0.13f));
-            Blossom(gate, new Vector3(0f, 2.6f, -0.12f), Quaternion.Euler(0f, 180f, 0f), 0.15f, Pink);
-            Put("Gate", gate, GateAt);
+            gate.Limb(red, new Vector3(-1.6f, 2.35f, 0f), new Vector3(1.6f, 2.35f, 0f), 0.09f);
+            Put("Gate", gate.Build(), _natural, GateAt);
 
-            var hedge = new ToyMesh();
-            for (int side = -1; side <= 1; side += 2)
-                for (int i = 0; i < 7; i++)
+            // A low hedge on either side of the gate, and the maze behind it.
+            var hedge = new MeshBatch();
+            var leaves = new MeshBatch();
+            var random = new System.Random(5);
+            float Any(float low, float high) => low + (high - low) * (float)random.NextDouble();
+            void Row(Vector3 middle, Vector3 size, int tufts)
+            {
+                hedge.RoundBox(middle, size, 0.17f);
+                for (int i = 0; i < tufts; i++)
                 {
-                    float x = side * (2.15f + i * 1.15f);
-                    hedge.Ball(i % 2 == 0 ? Leaf : LeafLight, new Vector3(x, 0.55f, 0.1f * (i % 2)), new Vector3(0.78f, 0.78f + 0.08f * (i % 3), 0.55f));
-                    for (int k = 0; k < 3; k++) // Exactly on the leaves.
-                        Blossom(hedge, new Vector3(x + (k - 1) * 0.36f, 0.55f + 0.26f * ((i + k) % 3 - 0.6f), 0.1f * (i % 2) - 0.02f - 0.55f * Mathf.Sqrt(1f - Square((k - 1) * 0.36f / 0.78f) - Square(0.26f * ((i + k) % 3 - 0.6f) / 0.78f))), Quaternion.Euler(0f, 180f - (k - 1) * 28f, 0f), 0.075f, (i + k) % 3 == 0 ? White : (i + k) % 3 == 1 ? Pink : Sunny);
+                    bool top = i % 3 == 0;
+                    Vector3 at = middle + new Vector3(Any(-0.5f, 0.5f) * size.x, top ? size.y * 0.5f - 0.1f : Any(-0.4f, 0.4f) * size.y, -size.z * 0.5f - 0.03f);
+                    Quaternion turn = Quaternion.Euler(Any(-16f, 16f), Any(-16f, 16f), Any(0f, 360f));
+                    float wide = Any(0.42f, 0.6f);
+                    leaves.Picture(at, turn * Vector3.right * wide, turn * Vector3.up * wide, Vector3.back, new Rect(random.Next(4) * 0.25f, random.Next(100) < 35 ? 0f : 0.5f, 0.25f, 0.5f));
                 }
-            Put("Hedge", hedge, GateAt);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Row(new Vector3(side * 6.55f, 0.65f, 0f), new Vector3(9.9f, 1.3f, 0.9f), 58);
+                Row(new Vector3(side * 8.2f, 1.6f, 7f), new Vector3(13f, 3.2f, 0.6f), 90);
+            }
+            Row(new Vector3(0f, 1.6f, 12f), new Vector3(9f, 3.2f, 0.6f), 40);
+            Put("Hedge", hedge.ToMesh("Hedge", true), Pattern("Hedge", 0.6f), GateAt);
+            Put("Leaves", leaves.ToMesh("Leaves", true), Flowers(), GateAt);
 
-            // Flowers and mushrooms along the path.
+            // Flowers, grass and stones along the path.
             Object[] small = Ornaments();
             Vector3[] spots = { new Vector3(0.95f, 0f, 3.6f), new Vector3(4.5f, 0f, 2.9f), new Vector3(0.6f, 0f, 1.9f), new Vector3(4.75f, 0f, 4.3f), new Vector3(1.3f, 0f, 4.4f), new Vector3(3.95f, 0f, 1.35f), new Vector3(5.3f, 0f, 3.5f), new Vector3(-0.6f, 0f, 3.4f), new Vector3(-1.7f, 0f, 2.6f) };
             for (int i = 0; i < spots.Length; i++)
             {
                 GameObject thing = ToyPart("Flower", root, (Mesh)small[i % small.Length], 0);
-                thing.GetComponent<Renderer>().sharedMaterial = _garden;
+                thing.GetComponent<Renderer>().sharedMaterial = _natural;
                 thing.transform.localPosition = spots[i];
                 thing.transform.localRotation = Quaternion.Euler(0f, 180f + 20f * (i % 3 - 1), 0f);
-                thing.transform.localScale = Vector3.one * 1.1f;
+                thing.transform.localScale = Vector3.one * 1.3f;
             }
         }
-
-        private static float Square(float x) => x * x;
 
         /// <summary>Colour balls that float up like bubbles.</summary>
         private static void Bubbles(Transform root)

@@ -15,22 +15,17 @@ MonoBehaviour:
   displayName: Pop pistol
   damage: 25
   roundsPerMinute: 260
-  magazineSize: 15
-  reloadSeconds: 1.3
   effectiveRange: 30
   headshotMultiplier: 1.5
   automatic: 0
-  startingReserve: 45
+  balls: 60
+  bucket: 15
   pellets: 1
   noise: 8
   sneaky: 1
-  hipSpread: 0.8
-  aimSpread: 0.2
+  spread: 0.6
   recoilPitch: 1.1
   recoilYaw: 0.3
-  aimFov: 46
-  scoped: 0
   shots:
   - {fileID: 8300000, guid: 3206f9602aa914b4d9e8ec4a6853828a, type: 3}
   - {fileID: 8300000, guid: 64568646287f4214da58870c50223870, type: 3}
-  reload: {fileID: 8300000, guid: 02cc945818ddb6f4bbf01bd7a544a890, type: 3}

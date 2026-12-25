@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace NightHawkKiller.World
 {
     /// <summary>Collects boxes and ready-made shapes into one mesh. Texture coordinates follow world metres, so surfaces line up across boxes.</summary>
-    internal sealed class MeshBatch
+    public sealed class MeshBatch
     {
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<Vector3> _normals = new List<Vector3>();
@@ -134,7 +134,8 @@ namespace NightHawkKiller.World
             _triangles.Add(first); _triangles.Add(first + 2); _triangles.Add(first + 1);
         }
 
-        public Mesh ToMesh(string name)
+        /// <summary>Only a mesh that is saved to a file needs to stay readable. The others then take half the memory.</summary>
+        public Mesh ToMesh(string name, bool readable = false)
         {
             var mesh = new Mesh { name = name };
             if (_vertices.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
@@ -144,7 +145,7 @@ namespace NightHawkKiller.World
             mesh.SetUVs(0, _uvs);
             if (_colors.Count == _vertices.Count) mesh.SetColors(_colors);
             mesh.SetTriangles(_triangles, 0);
-            mesh.UploadMeshData(true);
+            mesh.UploadMeshData(!readable);
             return mesh;
         }
     }

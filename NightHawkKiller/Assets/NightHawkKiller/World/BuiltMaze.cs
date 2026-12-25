@@ -151,9 +151,22 @@ namespace NightHawkKiller.World
                 Vector3 leafy = size + new Vector3(0.06f, 0.1f, 0.06f);
                 chunk.Of(_look.Wall).RoundBox(middleOf, leafy, 0.17f);
                 Collide(chunk, middleOf, leafy); // Exactly as thick as it looks, or paint would land inside the leaves.
+                // Leaves grow over the upright corners, where two sides of the texture meet.
+                for (int corner = 0; corner < 4; corner++)
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float end = corner < 2 ? 1f : -1f, side = corner % 2 == 0 ? 1f : -1f;
+                        Vector3 way = Size(end, 0f, side).normalized;
+                        Vector3 edge = Size(end * (length * 0.5f - 0.07f), 0f, side * (WallThickness * 0.5f - 0.05f));
+                        AddSprig(chunk, center + edge + Vector3.up * (0.25f + (i + Between(0f, 0.7f)) * (WallHeight - 0.4f) / 6f), way, Between(0.4f, 0.55f), _rng.Chance(8));
+                    }
                 // Clipped balls sit on some corners, where a hedge begins.
-                if (_rng.Chance(45))
-                    chunk.Of(_look.Trim).Shape(Pick(_look.Toppers), Matrix4x4.Translate(center - Size(length * 0.5f - 0.2f, 0f, 0f) + Vector3.up * (WallHeight + 0.04f)));
+                if (_rng.Chance(30))
+                {
+                    Vector3 end = center - Size(length * 0.5f - 0.2f, 0f, 0f) + Vector3.up * (WallHeight + 0.04f);
+                    chunk.Of(_look.Trim).Shape(Pick(_look.Toppers), Matrix4x4.Translate(end));
+                    Leaves(chunk, end + Vector3.up * 0.3f, 0.3f, 0.5f, 0);
+                }
                 return;
             }
             Solid(chunk, _look.Wall, middleOf, size);
@@ -195,6 +208,7 @@ namespace NightHawkKiller.World
             {
                 case CoverStyle.Planter:
                     chunk.Of(_look.Cover).Shape(Pick(_look.Planters), Matrix4x4.TRS(at, Quaternion.Euler(0f, _rng.Next(4) * 90f, 0f), new Vector3(width / CrateSize, 1f, width / CrateSize)));
+                    Leaves(chunk, at + Vector3.up * 0.86f, 0.36f * width / CrateSize, 0.56f, 35);
                     break;
                 case CoverStyle.Cabinet:
                     Part(trim, 0f, 0.08f, width - 0.1f);
@@ -352,9 +366,9 @@ namespace NightHawkKiller.World
                                 Quaternion.LookRotation(-way) * Quaternion.Euler(0f, Between(-35f, 35f), 0f), Vector3.one * Between(0.85f, 1.2f)));
                         for (int i = 0; i < 9; i++)
                         {
-                            bool top = i >= 6;
+                            bool top = i >= 5;
                             Vector3 at = face + across * Between(-1.9f, 1.9f) + Vector3.up * (top ? WallHeight + Between(-0.35f, -0.2f) : Between(0.35f, 2.8f));
-                            AddSprig(chunk, at + way * -0.075f, -way, Between(0.42f, 0.62f), _rng.Chance(45));
+                            AddSprig(chunk, at + way * -0.075f, -way, Between(0.42f, 0.62f), _rng.Chance(22));
                         }
                         continue;
                     }
@@ -376,6 +390,16 @@ namespace NightHawkKiller.World
             // Four of leaves above, and four in flower below.
             var part = new Rect(_rng.Next(4) * 0.25f, flowers ? 0f : 0.5f, 0.25f, 0.5f);
             chunk.Of(_look.Sprigs).Picture(at, turn * Vector3.right * size, turn * Vector3.up * size, facing, part);
+        }
+
+        /// <summary>Covers a round bush with leaves, all around and on top.</summary>
+        private void Leaves(Chunk chunk, Vector3 middle, float radius, float size, int flowering)
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                Vector3 way = Quaternion.Euler(i < 7 ? 14f : i < 14 ? -18f : i < 19 ? -52f : -90f, i < 14 ? i * 51.4f + (i < 7 ? 0f : 26f) : i * 72f, 0f) * Vector3.forward;
+                AddSprig(chunk, middle + way * radius, way, size * Between(0.85f, 1.1f), _rng.Chance(flowering));
+            }
         }
 
         private Mesh Pick(Mesh[] shapes) => shapes[_rng.Next(shapes.Length)];

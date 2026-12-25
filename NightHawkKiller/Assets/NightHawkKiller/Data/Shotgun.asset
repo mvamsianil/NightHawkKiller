@@ -15,22 +15,17 @@ MonoBehaviour:
   displayName: Rainbow burst
   damage: 14
   roundsPerMinute: 75
-  magazineSize: 6
-  reloadSeconds: 2.2
   effectiveRange: 10
   headshotMultiplier: 1.2
   automatic: 0
-  startingReserve: 18
+  balls: 24
+  bucket: 6
   pellets: 7
   noise: 14
   sneaky: 0
-  hipSpread: 4
-  aimSpread: 2.6
+  spread: 3.4
   recoilPitch: 2.6
   recoilYaw: 0.6
-  aimFov: 50
-  scoped: 0
   shots:
   - {fileID: 8300000, guid: 7eb698ae687d8f6458fa265820eae723, type: 3}
   - {fileID: 8300000, guid: 2abfda3731962054498448cc938c7fb9, type: 3}
-  reload: {fileID: 8300000, guid: 02cc945818ddb6f4bbf01bd7a544a890, type: 3}

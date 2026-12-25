@@ -7,6 +7,8 @@ namespace NightHawkKiller.Core
     public sealed class CarriedWeapon
     {
         public int kind;
+        public int balls;
+        // Before the toys had a single count. Repair moves these into it.
         public int magazine;
         public int reserve;
     }
@@ -16,11 +18,9 @@ namespace NightHawkKiller.Core
     public sealed class MissionSnapshot
     {
         public int level;
-        /// <summary>How often the player has been covered in paint so far.</summary>
-        public int splashes;
         public List<int> defeated = new List<int>();
         public float health;
-        public float damageTaken;
+        // The pistol, in saves that carry nothing else.
         public int magazine;
         public int reserve;
         public int shotsFired;
@@ -28,7 +28,7 @@ namespace NightHawkKiller.Core
         public float seconds;
         public int cell;
         public float yaw;
-        // Since version 2. Older saves carry only the pistol, in the two fields above.
+        // Since version 2.
         public List<CarriedWeapon> weapons = new List<CarriedWeapon>();
         public int equipped;
         public int medkits;
@@ -54,8 +54,6 @@ namespace NightHawkKiller.Core
         public bool muted;
         /// <summary>Camera speed, 1 to 10. 5 is the original feel.</summary>
         public int sensitivity = 5;
-        /// <summary>The same for aiming with zoom. 0 in saves from before 3.2, where one setting did both jobs.</summary>
-        public int aimSensitivity;
         public bool aimAssist = true;
         public bool vibration = true;
         public int graphics = (int)GraphicsLevel.Medium;
@@ -89,7 +87,6 @@ namespace NightHawkKiller.Core
             currentLevel = Clamp(currentLevel, 1, unlocked);
             volume = Clamp(volume, 0, 10);
             sensitivity = Clamp(sensitivity, 1, 10);
-            aimSensitivity = aimSensitivity == 0 ? sensitivity : Clamp(aimSensitivity, 1, 10);
             graphics = Clamp(graphics, (int)GraphicsLevel.Low, (int)GraphicsLevel.High);
             completed ??= new List<int>();
             skipped ??= new List<int>();
@@ -100,14 +97,18 @@ namespace NightHawkKiller.Core
             mission.defeated = Valid(mission.defeated, MissionPlan.EnemyCount - 1, 0);
             int last = Enum.GetValues(typeof(WeaponKind)).Length - 1;
             mission.weapons ??= new List<CarriedWeapon>();
-            mission.weapons.RemoveAll(w => w == null || w.kind < 0 || w.kind > last || w.magazine < 0 || w.reserve < 0);
+            mission.weapons.RemoveAll(w => w == null || w.kind < 0 || w.kind > last || w.balls < 0 || w.magazine < 0 || w.reserve < 0);
+            if (mission.weapons.Count == 0) mission.weapons.Add(new CarriedWeapon { magazine = Math.Max(0, mission.magazine), reserve = Math.Max(0, mission.reserve) });
+            mission.magazine = mission.reserve = 0;
+            foreach (CarriedWeapon weapon in mission.weapons)
+            {
+                weapon.balls += weapon.magazine + weapon.reserve;
+                weapon.magazine = weapon.reserve = 0;
+            }
             mission.collected ??= new List<int>();
             mission.medkits = Clamp(mission.medkits, 0, MissionPlan.MedkitCount);
             mission.equipped = Clamp(mission.equipped, 0, last);
-            mission.magazine = Math.Max(0, mission.magazine);
-            mission.reserve = Math.Max(0, mission.reserve);
             if (!IsUnlocked(mission.level)) hasMission = false;
-            mission.splashes = Math.Max(0, mission.splashes);
         }
 
         private static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));

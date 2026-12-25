@@ -163,12 +163,12 @@ namespace NightHawkKiller.Editor
             buttons.Add(IconButton("Pause", PauseIcon(), safe, TouchControl.Pause, new Vector2(-325f, -85f)));
             Text id = Label("MazeId", safe, "", 28, TextAnchor.UpperRight, Vector2.one, new Vector2(-405f, -102f), new Vector2(420f, 60f));
 
-            // The paint meter: empty when clean, full when it is time to go and wash.
-            Image back = Picture("PaintBack", safe, _white, Palette.Words, Vector2.one, new Vector2(-520f, -54f), new Vector2(236f, 40f));
+            // Full when clean. Every ball that hits takes some away, and only a towel brings it back.
+            Image back = Picture("CleanBack", safe, _white, Palette.Words, Vector2.one, new Vector2(-520f, -54f), new Vector2(236f, 40f));
             Box(back, "Panel", White);
-            Image fill = Picture("PaintFill", back.transform, _white, Pink, Half, Vector2.zero, new Vector2(212f, 18f));
+            Image fill = Picture("CleanFill", back.transform, _white, Palette.Green, Half, Vector2.zero, new Vector2(212f, 18f));
             Fill(fill);
-            Text paint = Label("Paint", safe, "", 32, TextAnchor.MiddleRight, Vector2.one, new Vector2(-652f, -32f), new Vector2(200f, 46f));
+            Text clean = Label("Clean", safe, "", 32, TextAnchor.MiddleRight, Vector2.one, new Vector2(-652f, -32f), new Vector2(200f, 46f));
             BuildMap(game, safe);
 
             // Direction arcs around the crosshair.
@@ -194,13 +194,13 @@ namespace NightHawkKiller.Editor
             Set(hud, "health", health);
             Set(hud, "weapon", weapon);
             Set(hud, "view", view);
-            Set(hud, "paintText", paint);
-            Set(hud, "paintFill", fill);
+            Set(hud, "cleanText", clean);
+            Set(hud, "cleanFill", fill);
             Set(hud, "vignette", vignette);
             SetArray(hud, "arcs", arcs);
             Set(hud, "sneakyPop", sneaky);
-            buttons.Add(Button("SWAP\nTOY", safe, TouchControl.Switch, new Vector2(1f, 0f), new Vector2(-480f, 356f), 140f, false));
-            TouchButton heal = Button("TOWEL", safe, TouchControl.Heal, new Vector2(1f, 0f), new Vector2(-300f, 482f), 136f, false);
+            buttons.Add(Button("SWAP\nTOY", safe, TouchControl.Switch, new Vector2(1f, 0f), new Vector2(-490f, 270f), 150f, false));
+            TouchButton heal = Button("TOWEL", safe, TouchControl.Heal, new Vector2(1f, 0f), new Vector2(-150f, 480f), 150f, false);
             buttons.Add(heal);
             Set(hud, "healLabel", heal.GetComponentInChildren<Text>());
             Set(hud, "healButton", heal.gameObject.AddComponent<CanvasGroup>());

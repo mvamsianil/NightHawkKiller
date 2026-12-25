@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace NightHawkKiller.Core
 {
-    public enum MissionState { Hunting, ExitActive, Respawning, Victory }
+    /// <summary>Covered is the moment between the last ball that hit and the end of the mission.</summary>
+    public enum MissionState { Hunting, ExitActive, Covered, Lost, Victory }
 
     /// <summary>The rules of a mission. Impossible steps are refused, and a ninja can never be counted twice.</summary>
     public sealed class MissionFlow
@@ -12,27 +13,24 @@ namespace NightHawkKiller.Core
         private readonly int _enemies;
 
         public MissionState State { get; private set; } = MissionState.Hunting;
-        /// <summary>How often the player was covered in paint. There is no limit on tries.</summary>
-        public int Splashes { get; private set; }
         public int Defeated => _defeated.Count;
         public int Remaining => _enemies - _defeated.Count;
         public bool IsPlaying => State == MissionState.Hunting || State == MissionState.ExitActive;
-        public bool IsOver => State == MissionState.Victory;
+        public bool IsOver => State == MissionState.Victory || State == MissionState.Lost;
         public event Action Changed;
 
         public MissionFlow(int enemies) => _enemies = enemies;
 
         /// <summary>Picks up a mission that was left in the middle.</summary>
-        public MissionFlow(int enemies, int splashes, IEnumerable<int> defeated) : this(enemies)
+        public MissionFlow(int enemies, IEnumerable<int> defeated) : this(enemies)
         {
-            Splashes = Math.Max(0, splashes);
             foreach (int enemy in defeated) if (enemy >= 0 && enemy < enemies) _defeated.Add(enemy);
             if (Remaining == 0) State = MissionState.ExitActive;
         }
 
         public bool IsDefeated(int enemy) => _defeated.Contains(enemy);
 
-        /// <summary>Counts even while the player is down, for a ninja felled by the player's last shot.</summary>
+        /// <summary>Counts even once the player is covered, for a ninja tagged by the player's last ball.</summary>
         public bool Defeat(int enemy)
         {
             if (IsOver || enemy < 0 || enemy >= _enemies || !_defeated.Add(enemy)) return false;
@@ -41,27 +39,17 @@ namespace NightHawkKiller.Core
             return true;
         }
 
-        public bool PlayerDied()
-        {
-            if (!IsPlaying) return false;
-            Splashes++;
-            State = MissionState.Respawning;
-            Changed?.Invoke();
-            return true;
-        }
+        /// <summary>There is one life for the whole maze, so this can only be followed by the end.</summary>
+        public bool Cover() => Step(IsPlaying, MissionState.Covered);
 
-        public bool Respawned()
-        {
-            if (State != MissionState.Respawning) return false;
-            State = Remaining == 0 ? MissionState.ExitActive : MissionState.Hunting;
-            Changed?.Invoke();
-            return true;
-        }
+        public bool Lose() => Step(State == MissionState.Covered, MissionState.Lost);
 
-        public bool ReachExit()
+        public bool ReachExit() => Step(State == MissionState.ExitActive, MissionState.Victory);
+
+        private bool Step(bool allowed, MissionState next)
         {
-            if (State != MissionState.ExitActive) return false;
-            State = MissionState.Victory;
+            if (!allowed) return false;
+            State = next;
             Changed?.Invoke();
             return true;
         }

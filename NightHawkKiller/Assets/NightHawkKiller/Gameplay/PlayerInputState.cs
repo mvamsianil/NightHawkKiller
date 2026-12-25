@@ -11,8 +11,6 @@ namespace NightHawkKiller.Gameplay
         public Vector2 Look { get; set; }
         public bool FireHeld { get; set; }
         public bool FirePressed { get; set; }
-        public bool AimPressed { get; set; }
-        public bool ReloadPressed { get; set; }
         public bool CrouchPressed { get; set; }
         public bool PausePressed { get; set; }
         public bool JumpPressed { get; set; }
@@ -24,7 +22,7 @@ namespace NightHawkKiller.Gameplay
         public void Clear()
         {
             Move = Look = Vector2.zero;
-            Sprint = FireHeld = FirePressed = AimPressed = ReloadPressed = CrouchPressed = PausePressed = false;
+            Sprint = FireHeld = FirePressed = CrouchPressed = PausePressed = false;
             JumpPressed = SwitchPressed = HealPressed = RestartPressed = ExitPressed = false;
         }
     }

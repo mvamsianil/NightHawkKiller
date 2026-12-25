@@ -8,6 +8,7 @@ Shader "NightHawkKiller/Toon"
         _ShadeColor("Shade", Color) = (0.68,0.66,0.92,1)
         [Toggle] _VertexColor("Use the colours of the mesh", Float) = 0
         _Shine("Shine", Range(0,1)) = 0
+        [Toggle] _Soft("Soft natural light instead of two tones", Float) = 0
         _OutlineColor("Line", Color) = (0.2,0.17,0.4,1)
         _OutlineWidth("Line width in metres", Float) = 0.012
         _PaintColor("Paint", Color) = (1,0.4,0.7,1)
@@ -27,7 +28,7 @@ Shader "NightHawkKiller/Toon"
             float4 _BaseMap_ST;
             half4 _BaseColor, _ShadeColor, _OutlineColor, _PaintColor;
             float _OutlineWidth;
-            half _VertexColor, _Shine, _Paint, _Cutoff;
+            half _VertexColor, _Shine, _Soft, _Paint, _Cutoff;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 
@@ -85,7 +86,8 @@ Shader "NightHawkKiller/Toon"
                 half3 normal = normalize(i.normal);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
                 half facing = dot(normal, sun.direction);
-                half lit = smoothstep(-0.04, 0.08, facing) * smoothstep(0.35, 0.65, sun.shadowAttenuation);
+                half lit = lerp(smoothstep(-0.04, 0.08, facing), saturate(facing * 0.6 + 0.5), _Soft)
+                    * smoothstep(0.35 - 0.35 * _Soft, 0.65 + 0.35 * _Soft, sun.shadowAttenuation);
                 // A gentle slope on top of the two tones keeps walls that face different ways apart.
                 half slope = 0.93 + 0.07 * facing;
 

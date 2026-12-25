@@ -21,6 +21,7 @@ namespace NightHawkKiller.UI
 
         [SerializeField] private MazeGame game;
         [SerializeField] private WeaponController weapon;
+        [SerializeField] private PlayerHealth health;
         [SerializeField] private PlayerAudio sounds;
         [SerializeField] private GameObject hud;
         [SerializeField] private TouchControls controls;
@@ -37,8 +38,8 @@ namespace NightHawkKiller.UI
         [Header("Settings")]
         [Tooltip("The right-hand pages, in the order of the list on the left")]
         [SerializeField] private GameObject[] sections;
-        [SerializeField] private Text soundLevel, lookLevel, aimLevel;
-        [SerializeField] private Image soundPips, lookPips, aimPips;
+        [SerializeField] private Text soundLevel, lookLevel;
+        [SerializeField] private Image soundPips, lookPips;
         [SerializeField] private MenuSwitch soundSwitch, vibrationSwitch, aimHelpSwitch;
         [SerializeField] private string contact;
         [Header("Other screens")]
@@ -196,11 +197,9 @@ namespace NightHawkKiller.UI
                     Section = button.Level;
                     Refresh();
                     break;
-                case MenuAction.SlowerLook: ChangeControls(-1, 0, progress.aimAssist); break;
-                case MenuAction.FasterLook: ChangeControls(1, 0, progress.aimAssist); break;
-                case MenuAction.SlowerAim: ChangeControls(0, -1, progress.aimAssist); break;
-                case MenuAction.FasterAim: ChangeControls(0, 1, progress.aimAssist); break;
-                case MenuAction.AimAssist: ChangeControls(0, 0, !progress.aimAssist); break;
+                case MenuAction.SlowerLook: ChangeControls(-1, progress.aimAssist); break;
+                case MenuAction.FasterLook: ChangeControls(1, progress.aimAssist); break;
+                case MenuAction.AimAssist: ChangeControls(0, !progress.aimAssist); break;
                 case MenuAction.VolumeDown: ChangeVolume(-1); break;
                 case MenuAction.VolumeUp: ChangeVolume(1); break;
                 case MenuAction.Mute:
@@ -237,9 +236,9 @@ namespace NightHawkKiller.UI
             Refresh();
         }
 
-        private void ChangeControls(int look, int aim, bool aimAssist)
+        private void ChangeControls(int look, bool aimAssist)
         {
-            game.SetControls(game.Progress.sensitivity + look, game.Progress.aimSensitivity + aim, aimAssist);
+            game.SetControls(game.Progress.sensitivity + look, aimAssist);
             Refresh();
         }
 
@@ -249,7 +248,6 @@ namespace NightHawkKiller.UI
         {
             GameProgress progress = game.Progress;
             controls.Sensitivity = Speed(progress.sensitivity);
-            controls.AimSensitivity = Speed(progress.aimSensitivity);
             foreach (MenuButton button in _buttons) Refresh(button, progress);
             switch (Current)
             {
@@ -270,7 +268,14 @@ namespace NightHawkKiller.UI
                 case MenuAction.Play: button.Label.text = progress.hasMission ? "RESUME" : "PLAY"; break;
                 case MenuAction.Continue: if (shown && Current == Screens.Confirm) button.Label.text = game.Mode == GameMode.Paused ? "KEEP PLAYING" : "CANCEL"; break;
                 case MenuAction.SaveAndQuit:
-                    if (shown && Current == Screens.Result) button.Label.text = Won ? "HOME (" + Mathf.CeilToInt(_homeIn) + ")" : "HOME";
+                    if (!shown || Current != Screens.Result) break;
+                    button.Label.text = Won ? "HOME (" + Mathf.CeilToInt(_homeIn) + ")" : "HOME";
+                    button.Face.color = Won ? Palette.Chosen : Palette.Card;
+                    break;
+                case MenuAction.Retry:
+                    if (!shown || Current != Screens.Result) break;
+                    button.Label.text = Won ? "PLAY AGAIN" : "TRY AGAIN";
+                    button.Face.color = Won ? Palette.Card : Palette.Chosen; // The bright button is the one most players want.
                     break;
                 case MenuAction.Skip: button.gameObject.SetActive(!Won && game.Level < Campaign.Levels); break;
                 case MenuAction.Section: button.Face.color = button.Level == Section ? Palette.Chosen : Palette.Quiet; break;
@@ -312,8 +317,6 @@ namespace NightHawkKiller.UI
             vibrationSwitch.Show(progress.vibration);
             lookLevel.text = progress.sensitivity.ToString();
             lookPips.fillAmount = progress.sensitivity / 10f;
-            aimLevel.text = progress.aimSensitivity.ToString();
-            aimPips.fillAmount = progress.aimSensitivity / 10f;
             aimHelpSwitch.Show(progress.aimAssist);
         }
 
@@ -337,14 +340,15 @@ namespace NightHawkKiller.UI
 
         private void ShowResult()
         {
-            resultTitle.text = "HOORAY!";
-            resultTitle.color = Palette.Pink;
+            resultTitle.text = Won ? "HOORAY!" : "SPLAT!";
+            resultTitle.color = Won ? Palette.Pink : Palette.Words;
             int seconds = Mathf.FloorToInt(game.Seconds);
             int accuracy = weapon.ShotsFired == 0 ? 0 : Mathf.RoundToInt(100f * weapon.ShotsHit / weapon.ShotsFired);
-            resultInfo.text = "YOU TAGGED ALL TEN AND FOUND THE RAINBOW IN MISSION " + game.Level
+            resultInfo.text = (Won ? "YOU TAGGED ALL TEN AND FOUND THE RAINBOW IN MISSION " + game.Level
+                    : "YOU ARE COVERED IN PAINT! YOU TAGGED " + game.Flow.Defeated + " OF " + MissionPlan.EnemyCount + " NINJAS")
                 + "\n\nTIME   " + seconds / 60 + ":" + (seconds % 60).ToString("00")
                 + "\nCOLOR BALLS   " + weapon.ShotsFired + "     ON TARGET   " + accuracy + "%"
-                + "\n" + (game.Flow.Splashes == 0 ? "YOU WERE NEVER COVERED IN PAINT!" : "COVERED IN PAINT   " + game.Flow.Splashes + (game.Flow.Splashes == 1 ? " TIME" : " TIMES"));
+                + (Won ? "\nSTILL CLEAN   " + Mathf.CeilToInt(health.Health) + "%" : "");
         }
 
         private string Title() => "MISSION " + game.Level + " OF " + Campaign.Levels;

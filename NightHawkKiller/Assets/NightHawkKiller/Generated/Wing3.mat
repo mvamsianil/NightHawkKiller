@@ -13,13 +13,15 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords:
+  - _SOFT_ON
   - _VERTEXCOLOR_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses: []
+  disabledShaderPasses:
+  - SRPDEFAULTUNLIT
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -32,14 +34,15 @@ Material:
     m_Floats:
     - _Cull: 2
     - _Cutoff: 0.5
-    - _OutlineWidth: 0.005
+    - _OutlineWidth: 0
     - _Paint: 0
     - _Shine: 0
+    - _Soft: 1
     - _VertexColor: 1
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.5647059, b: 0.17254902, a: 1}
+    - _BaseColor: {r: 0.9411765, g: 0.57254905, b: 0.23529412, a: 1}
     - _OutlineColor: {r: 0.19999996, g: 0.16999996, b: 0.39999998, a: 1}
     - _PaintColor: {r: 1, g: 0.39999998, b: 0.7, a: 1}
-    - _ShadeColor: {r: 0.68, g: 0.65999997, b: 0.92, a: 1}
+    - _ShadeColor: {r: 0.55, g: 0.62, b: 0.7, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
