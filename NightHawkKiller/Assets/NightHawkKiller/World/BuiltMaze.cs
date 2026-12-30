@@ -77,15 +77,20 @@ namespace NightHawkKiller.World
             }
 
             FindHouses();
+            if (Stony) PlanStonework(plan);
             AddFloor();
             AddWalls();
+            if (Stony) AddPillars();
             foreach (Obstacle obstacle in plan.Obstacles) AddObstacle(obstacle);
             DecorateWalls(plan);
             if (_look.Lawn != null) AddBeds();
             switch (_look.Style)
             {
                 case BuildStyle.Hedge:
-                case BuildStyle.Jungle: AddTrees(); break;
+                case BuildStyle.Jungle:
+                    if (Stony) AddLandmarks();
+                    AddTrees();
+                    break;
                 case BuildStyle.Rock: AddPeaks(); break;
                 default: AddHouses(); break;
             }
@@ -107,7 +112,11 @@ namespace NightHawkKiller.World
         private void AddFloor()
         {
             for (int cell = 0; cell < Maze.Count; cell++)
-                if (!Maze.IsSolid(cell)) ChunkAt(Center(cell)).Of(_look.Floor).Floor(Center(cell), CellSize);
+            {
+                if (Maze.IsSolid(cell)) continue;
+                if (Stony && _panels.Contains(cell)) AddPanel(cell);
+                else ChunkAt(Center(cell)).Of(_look.Floor).Floor(Center(cell), CellSize);
+            }
 
             float width = Maze.Width * CellSize, depth = Maze.Height * CellSize;
             var ground = gameObject.AddComponent<BoxCollider>();
@@ -134,7 +143,7 @@ namespace NightHawkKiller.World
             for (int i = 0; i <= length; i++)
             {
                 int now = i == length ? NoWall : alongX ? WallKind(i, line - 1, i, line, 0) : WallKind(line - 1, i, line, i, 1);
-                if (start >= 0 && (now != kind || i % ChunkCells == 0)) { AddRun(start, i, line, alongX, kind); start = -1; }
+                if (start >= 0 && (now != kind || i % ChunkCells == 0 || Stony && HasPillar(i, line, alongX))) { AddRun(start, i, line, alongX, kind); start = -1; }
                 if (now != NoWall && start < 0) (start, kind) = (i, now);
             }
         }
@@ -159,6 +168,11 @@ namespace NightHawkKiller.World
 
             Chunk chunk = ChunkAt(center);
             Vector3 middleOf = center + Vector3.up * (WallHeight * 0.5f), size = Size(length, WallHeight, WallThickness);
+            if (Stony)
+            {
+                AddGardenWall(chunk, from, to, line, alongX, center, length);
+                return;
+            }
             if (_look.Leafy)
             {
                 AddHedge(chunk, center, length, Size);
@@ -282,7 +296,7 @@ namespace NightHawkKiller.World
             var renderer = holder.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             // Loose leaves would only speckle the hedge behind them with shade.
-            if (material == _look.Plants || material == _look.Lawn || material == _look.Floor || material == _look.Edging && _look.Style != BuildStyle.Courtyard) renderer.shadowCastingMode = ShadowCastingMode.Off;
+            if (material == _look.Plants || material == _look.Lawn || material == _look.Floor || Stony && (material == _look.Panels || material == _look.Glow) || material == _look.Edging && _look.Style != BuildStyle.Courtyard) renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
     }
 }

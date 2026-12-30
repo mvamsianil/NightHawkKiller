@@ -16,41 +16,61 @@ MonoBehaviour:
   title: Sunny garden
   style: 0
   walls:
-  - {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
-  trim: {fileID: 2100000, guid: c1e5ccd9ba9753b44a6bdd436f4fd245, type: 2}
-  floor: {fileID: 2100000, guid: cfcf0df650719c444aea0338afe1d1af, type: 2}
+  - {fileID: 2100000, guid: 58cdaa3ede26a044ca9ed58d3b9b5c0c, type: 2}
+  trim: {fileID: 2100000, guid: 9ec0fe7e972f1754a8d0881d982c65af, type: 2}
+  floor: {fileID: 2100000, guid: 33e02ee1400c3f846bf421d07ac4152d, type: 2}
   roof: {fileID: 0}
-  lawn: {fileID: 2100000, guid: f324be18ed2af5c4186418cad75e502c, type: 2}
-  edging: {fileID: 2100000, guid: 8838af2470fc47542aacd0b2e964c47f, type: 2}
+  lawn: {fileID: 2100000, guid: 04cc32ea16f1b8b4eb2dd31a39552be0, type: 2}
+  edging: {fileID: 2100000, guid: 21db6d724d15f1d439ba1172965698d3, type: 2}
   bedWidth: 0.42
-  plants: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
-  foliage: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
-  crown: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
+  plants: {fileID: 2100000, guid: e136e5dd3a754a049bc88902aed647ae, type: 2}
+  foliage: {fileID: 2100000, guid: e136e5dd3a754a049bc88902aed647ae, type: 2}
+  crown: {fileID: 2100000, guid: 58cdaa3ede26a044ca9ed58d3b9b5c0c, type: 2}
   planters:
-  - {fileID: 4300000, guid: 665c59770abafb14ca7ae9cae1fae75a, type: 2}
-  - {fileID: 4300000, guid: 367e6d7026be8f543b32d99141f18b29, type: 2}
-  - {fileID: 4300000, guid: ff481d70629fe3346a1bba2e17d9200b, type: 2}
-  covers: []
+  - {fileID: 4300000, guid: 0e6e729d2996e20449dba493569ad419, type: 2}
+  - {fileID: 4300000, guid: dd494bfbf0796ac459d26c0da7effc47, type: 2}
+  covers:
+  - {fileID: 4300000, guid: a78cc35c9e6d238479bceffe360a1e2b, type: 2}
+  - {fileID: 4300000, guid: 9fbaa95e024a0c94eae4fe93aca770e7, type: 2}
+  - {fileID: 4300000, guid: 7ff5942320c3d3647b94de38fa39e68d, type: 2}
+  - {fileID: 4300000, guid: f3ca7a13d82531945b3a1270f96d66bc, type: 2}
   ornaments:
-  - {fileID: 4300000, guid: 6a64a7edd98ace346adf26ac8f88ab2f, type: 2}
+  - {fileID: 4300000, guid: c23c51c3b2ebbfa47972127bfa782d59, type: 2}
+  - {fileID: 4300000, guid: 04ef4211dc13bd44a842fd9c634e74a6, type: 2}
+  - {fileID: 4300000, guid: a0183211495a3e24a813658e1af77bfd, type: 2}
+  - {fileID: 4300000, guid: 15117047894f9284faf5d12b129ab3ae, type: 2}
   goods: []
   toppers:
-  - {fileID: 4300000, guid: d23aaffa2d01d0a4e938b0f6e42f4727, type: 2}
-  - {fileID: 4300000, guid: 4756911583c88994a922c0a5eee402a1, type: 2}
+  - {fileID: 4300000, guid: 56ec925c67221dc479a921fd95878c13, type: 2}
   tree: {fileID: 4300000, guid: 686321a45b060d94cad8f9c38a4bc889, type: 2}
   smallTree: {fileID: 4300000, guid: 67c3f9a8d178efa4483de3f58e218be4, type: 2}
+  stone: {fileID: 2100000, guid: 1fe4baceb7f0a3a44b58af7a77fef3e0, type: 2}
+  panels: {fileID: 2100000, guid: 3803fcf724ddd7944a2a1e9e9d996e70, type: 2}
+  glow: {fileID: 2100000, guid: b11704f451e88294f94860aeb72b8b65, type: 2}
+  fixtures:
+  - {fileID: 4300000, guid: 71f0a711b597c2a4b93063c181add517, type: 2}
+  - {fileID: 4300000, guid: 862f51fb1b0586e458dcf18d3f6fc68c, type: 2}
+  - {fileID: 4300000, guid: 4ad17012b2f1bed49a4db340504b2416, type: 2}
+  caps:
+  - {fileID: 4300000, guid: 0dbbfc7457eb7c34d87848064ea773de, type: 2}
+  - {fileID: 4300000, guid: 4d2e6e1e709d3f0438b07ad729f9b588, type: 2}
+  - {fileID: 4300000, guid: 539479bb7915ca84c84f556a6de2678c, type: 2}
+  landmarks:
+  - {fileID: 4300000, guid: f87678d068079a443a873af669ab6b12, type: 2}
+  - {fileID: 4300000, guid: 55fca508fd7666a4eac5c389e1e153b8, type: 2}
+  - {fileID: 4300000, guid: af43a3280bf2f2e48b7b2a6a26fc7653, type: 2}
   butterflies: 1
   mapColor: {r: 0.25882354, g: 0.57254905, b: 0.2901961, a: 1}
   sunAngles: {x: 47, y: 32}
-  hazeColor: {r: 0.8, g: 0.8784314, b: 0.9411765, a: 1}
+  hazeColor: {r: 0.87058824, g: 0.9019608, b: 0.8862745, a: 1}
   haze: 0.004
-  skybox: {fileID: 2100000, guid: 83fdef8fee66f334ca531efbaff2d550, type: 2}
+  skybox: {fileID: 2100000, guid: b4d1c9f6586d3dc43b58479eb20ddd9b, type: 2}
   dark: 0
   footsteps:
-  - {fileID: 8300000, guid: 0bbd151a5459c0846bb1ac9574ae6fce, type: 3}
-  - {fileID: 8300000, guid: 309e7620c54c2c54f9a224242d5b995f, type: 3}
-  - {fileID: 8300000, guid: 32c41e4ad321c7941b1bb874a53eadc5, type: 3}
-  - {fileID: 8300000, guid: 18a80fcd696fa3c4b96addf7a0c61b55, type: 3}
-  - {fileID: 8300000, guid: 4dd7cec5067b61b488b2cffacb33544a, type: 3}
-  - {fileID: 8300000, guid: c1963108c30f87a47b7a9eb520918e99, type: 3}
+  - {fileID: 8300000, guid: d61b9c6eb5bdef640ba2c4e83805a925, type: 3}
+  - {fileID: 8300000, guid: c5839c7246484a84f910801872754cf5, type: 3}
+  - {fileID: 8300000, guid: eaf6cb18b511a94408be929202113658, type: 3}
+  - {fileID: 8300000, guid: d172bba695c0b094283907fd791db226, type: 3}
+  - {fileID: 8300000, guid: ce03cdfff6ce940469594ecd09e1fc40, type: 3}
+  - {fileID: 8300000, guid: 66c93db585158d040a1e727cf7b92635, type: 3}
   ambience: {fileID: 8300000, guid: 2f240ddd1bcdf7844a1a4c6587a572fb, type: 3}

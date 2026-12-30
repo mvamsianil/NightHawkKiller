@@ -54,6 +54,7 @@ namespace NightHawkKiller.World
                     bool free = !taken.Contains(cell * 4 + dir);
                     switch (_look.Style)
                     {
+                        case BuildStyle.Hedge when Stony: Adorn(chunk, face, way, cell * 4 + dir, free); break;
                         case BuildStyle.Hedge:
                         case BuildStyle.Jungle: Overgrow(chunk, face, way, free); break;
                         case BuildStyle.Rock: Weather(chunk, face, way, free); break;
@@ -178,6 +179,7 @@ namespace NightHawkKiller.World
 
         private void Plant(Vector3 at, float size)
         {
+            if (Stony && _landmarks.Exists(l => (l - at).sqrMagnitude < 16f)) return;
             Chunk chunk = ChunkAt(at);
             if (Wild && _rng.Chance(35)) Greenery.Palm(chunk.Of(_look.Foliage), chunk.Of(_look.Trim), at, Between(5f, 7f), Between);
             else Greenery.Tree(chunk.Of(_look.Foliage), chunk.Of(_look.Crown), chunk.Of(_look.Trim), _look.Tree, at, Between(0f, 360f), size * (Wild ? 1.35f : 1f), !Wild, Between);

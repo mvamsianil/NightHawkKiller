@@ -59,6 +59,7 @@
     <Compile Include="Assets\NightHawkKiller\World\BuiltMaze.Houses.cs" />
     <Compile Include="Assets\NightHawkKiller\World\Ninja.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MenuStage.cs" />
+    <Compile Include="Assets\NightHawkKiller\World\BuiltMaze.Garden.cs" />
     <Compile Include="Assets\NightHawkKiller\World\NinjaSounds.cs" />
     <Compile Include="Assets\NightHawkKiller\World\PickupField.cs" />
     <Compile Include="Assets\NightHawkKiller\World\Butterflies.cs" />

@@ -40,6 +40,6 @@ The lettering is not CC0:
 |---|---|---|
 | [Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed), copyright 2017 The Barlow Project Authors | All text in the game | [SIL Open Font License 1.1](../NightHawkKiller/Assets/NightHawkKiller/Art/Fonts/OFL.txt): free in commercial games. Keep the licence file with the fonts, and do not sell the fonts by themselves |
 
-Drawn or generated for this game: the menu pictures (moon, hills, brush strokes, panels and symbols, by `tools/build_menu_art.py`), hedges, leaves, shop fronts, paintings, windows, factory panels, the gun models, icons, and the ambience, pickup and healing sounds. The shop names are plain words, not brands.
+Drawn or generated for this game: the leaves, stone, flowers, floor pictures and horizon of the garden (by `tools/build_v5_art.py`), the menu pictures (moon, hills, brush strokes, panels and symbols, by `tools/build_menu_art.py`), hedges, leaves, shop fronts, paintings, windows, factory panels, the gun models, icons, and the ambience, pickup and healing sounds. The shop names are plain words, not brands.
 
 **Before publishing:** the guns use the real product names Beretta M9, Uzi and AK-47. The makers may hold trademarks on names and designs. Get advice or rename them before the store release.

@@ -24,7 +24,7 @@ Everything below this point is **suggested**, until you approve it.
 
 ## 2. What stays
 
-- Maze engine, map, and the rule that every maze can be finished.
+- Maze engine, map, and the rule that every maze can be finished. **Decided 2026-12-30 (5.0.0):** the map turns with the player, so up is always straight ahead.
 - A fixed number of ninjas in each mission, from 10 to 20 (4.2.0). A tagged ninja leaves for good, and the exit opens after the last one.
 - Ninjas that patrol, hide, listen and search. They never see through walls.
 - Joystick on the left, looking around on the right.

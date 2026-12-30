@@ -33,6 +33,17 @@ namespace NightHawkKiller.World
         [Tooltip("What stands at the walls, lies on counters and sits on top of hedges")]
         [SerializeField] private Mesh[] ornaments, goods, toppers;
         [SerializeField] private Mesh tree, smallTree;
+        [Header("Stonework, for a garden with pillars, walls and landmarks")]
+        [Tooltip("Without it there is none of all this")]
+        [SerializeField] private Material stone;
+        [Tooltip("Pictures laid into the floor, and the light of lamps")]
+        [SerializeField] private Material panels, glow;
+        [Tooltip("Fixed to a wall: a lamp, a niche and a fountain. On a pillar: a lamp and others")]
+        [SerializeField] private Mesh[] fixtures, caps;
+        [Tooltip("The key, the stone ninja and the gate, which show above the hedges")]
+        [SerializeField] private Mesh[] landmarks;
+
+        [Header("More")]
         [SerializeField] private bool butterflies;
         [SerializeField] private Color mapColor;
 
@@ -72,6 +83,12 @@ namespace NightHawkKiller.World
         public Mesh[] Ornaments => ornaments;
         public Mesh[] Goods => goods;
         public Mesh[] Toppers => toppers;
+        public Material Stone => stone;
+        public Material Panels => panels;
+        public Material Glow => glow;
+        public Mesh[] Fixtures => fixtures;
+        public Mesh[] Caps => caps;
+        public Mesh[] Landmarks => landmarks;
         public bool Butterflies => butterflies;
         public Color MapColor => mapColor;
         public bool Dark => dark;
