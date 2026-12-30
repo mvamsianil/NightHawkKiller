@@ -5,21 +5,24 @@ using UnityEngine;
 namespace NightHawkKiller.World
 {
     /// <summary>
-    /// The garden with stone pillars, walls, lamps and landmarks. All of it is only for looking at: the colliders are
-    /// the same as those of plain hedges, and what sticks out of a wall is either flat, high up or in the bed at its foot.
+    /// The garden as a flower park: hedges with large flowers, arches, lamps, birds, a few stone pillars and landmarks. All of it is only for looking at: the colliders are
+    /// the same as those of plain hedges, and what sticks out of a wall is either flat, high up or in the bed at its foot. Benches and pots to hide behind fill the same box as in every other place.
     /// </summary>
     public sealed partial class BuiltMaze
     {
         private const float WallFace = WallThickness * 0.5f + 0.03f, CrownHeight = 3.1f, CrownWide = 0.38f, CrownTall = 0.38f;
-        private const float PanelSize = 1.6f;
 
-        public static readonly Color LampLight = new Color(1f, 0.62f, 0.2f), CrystalLight = new Color(0.2f, 0.55f, 1f), PortalLight = new Color(0.62f, 0.26f, 1f), KeyLight = new Color(1f, 0.76f, 0.26f);
+        public static readonly Color LampLight = new Color(1f, 0.62f, 0.2f);
 
-        private readonly HashSet<int> _pillars = new HashSet<int>(), _panels = new HashSet<int>(), _stoneSides = new HashSet<int>();
+        private readonly HashSet<int> _pillars = new HashSet<int>();
+        private readonly List<(Vector3 at, Vector3 way)> _arches = new List<(Vector3, Vector3)>();
         private readonly List<Vector3> _landmarks = new List<Vector3>();
 
         /// <summary>Where the landmarks stand, if this place has any.</summary>
         public IReadOnlyList<Vector3> Landmarks => _landmarks;
+
+        /// <summary>Where the arches stand, and the way through them.</summary>
+        public IReadOnlyList<(Vector3 at, Vector3 way)> Arches => _arches;
 
         private bool Stony => _look.Stone != null;
 
@@ -31,43 +34,20 @@ namespace NightHawkKiller.World
 
         private bool WallNorth(int x, int y) => y >= 0 && y < Maze.Height && WallKind(x - 1, y, x, y, 1) != NoWall;
 
-        /// <summary>Pillars stand where a hedge ends, and at some of the places where hedges meet.</summary>
-        private void PlanStonework(MissionPlan plan)
+        /// <summary>A few pillars, mostly where a hedge ends.</summary>
+        private void PlanStonework()
         {
             for (int y = 0; y <= Maze.Height; y++)
                 for (int x = 0; x <= Maze.Width; x++)
                 {
                     int walls = (WallEast(x, y) ? 1 : 0) + (WallEast(x - 1, y) ? 1 : 0) + (WallNorth(x, y) ? 1 : 0) + (WallNorth(x, y - 1) ? 1 : 0);
-                    bool straight = walls == 2 && (WallEast(x, y) == WallEast(x - 1, y));
-                    if (walls > 0 && _rng.Chance(walls == 1 ? 85 : straight ? 10 : 34)) _pillars.Add(Node(x, y));
+                    if (walls > 0 && _rng.Chance(walls == 1 ? 24 : 3)) _pillars.Add(Node(x, y));
                 }
-            // Never where something lies or begins, or a picture would look like a part of it.
-            var busy = new HashSet<int>(plan.Medkits) { plan.Entrance, plan.Exit, plan.Blaster };
-            busy.UnionWith(plan.AmmoPickups);
-            for (int cell = 0; cell < Maze.Count; cell++)
-                if (!Maze.IsSolid(cell) && !busy.Contains(cell) && _rng.Chance(12)) _panels.Add(cell);
-        }
-
-        /// <summary>A picture in the floor, level with the slabs around it, so that nothing flickers and paint lands on it.</summary>
-        private void AddPanel(int cell)
-        {
-            Vector3 center = Center(cell);
-            Chunk chunk = ChunkAt(center);
-            MeshBatch floor = chunk.Of(_look.Floor);
-            const float rest = (CellSize - PanelSize) * 0.5f, off = (CellSize + PanelSize) * 0.25f;
-            for (int side = -1; side <= 1; side += 2)
-            {
-                floor.Ground(center + Vector3.forward * (side * off), CellSize, rest);
-                floor.Ground(center + Vector3.right * (side * off), rest, PanelSize);
-            }
-            int picture = _rng.Next(4);
-            Vector3 way = Direction(_rng.Next(4));
-            chunk.Of(_look.Panels).Picture(center, Vector3.Cross(Vector3.up, way) * PanelSize, way * PanelSize, Vector3.up, new Rect((picture & 1) * 0.5f + 0.004f, (picture >> 1) * 0.5f + 0.004f, 0.492f, 0.492f));
         }
 
         // Walls
 
-        /// <summary>A thick hedge with a round, leafy top, or a wall of hewn stone. A pillar takes the place of its end.</summary>
+        /// <summary>A thick hedge with a round, leafy top. A pillar takes the place of its end.</summary>
         private void AddGardenWall(Chunk chunk, int from, int to, int line, bool alongX, Vector3 center, float length)
         {
             Vector3 along = alongX ? Vector3.right : Vector3.forward, outward = alongX ? Vector3.forward : Vector3.right;
@@ -79,20 +59,6 @@ namespace NightHawkKiller.World
             float start = -length * 0.5f + (first ? WallThickness : -0.03f), end = length * 0.5f - (last ? WallThickness : -0.03f);
             Vector3 middle = center + along * ((start + end) * 0.5f);
             float shown = end - start;
-            if ((first || last) && to - from <= 3 && _rng.Chance(34))
-            {
-                for (int i = from; i < to; i++)
-                    for (int side = 0; side < 2; side++)
-                    {
-                        int x = alongX ? i : line - side, y = alongX ? line - side : i;
-                        if (Maze.Inside(x, y)) _stoneSides.Add(Maze.Cell(x, y) * 4 + (alongX ? side == 0 ? 2 : 0 : side == 0 ? 3 : 1));
-                    }
-                MeshBatch stone = chunk.Of(_look.Stone);
-                stone.Box(middle + Vector3.up * 1.54f, Size(shown, 3.08f, WallFace * 2f));
-                stone.Box(middle + Vector3.up * 3.17f, Size(shown + 0.04f, 0.2f, 0.64f));
-                return;
-            }
-
             chunk.Of(_look.Walls[0]).Sides(middle, along, outward, shown, WallFace * 2f, WallHeight, 0.14f);
             AddCrown(chunk, middle, along, outward, shown + 0.1f);
             for (int side = -1; side <= 1; side += 2) // Leaves grow over the upright corners, where two sides of the picture meet.
@@ -100,6 +66,9 @@ namespace NightHawkKiller.World
                     if (!(side < 0 ? first : last))
                         for (int i = 0; i < 4; i++)
                             AddSprig(chunk, middle + along * (side * (shown * 0.5f - 0.05f)) + outward * (hand * (WallFace - 0.06f)) + Vector3.up * (0.4f + (i + Between(0f, 0.7f)) * 0.6f), (along * side + outward * hand).normalized, Between(0.42f, 0.55f), _rng.Chance(8));
+            if (!_rng.Chance(16)) return;
+            Vector3 perch = middle + along * (Between(-0.4f, 0.4f) * shown) + Vector3.up * (CrownHeight + CrownTall * 0.98f);
+            chunk.Of(_look.Trim).Shape(_look.Fixtures[1 + _rng.Next(_look.Fixtures.Length - 1)], Matrix4x4.TRS(perch, Quaternion.Euler(0f, Between(0f, 360f), 0f), Vector3.one));
         }
 
         /// <summary>The round top of a hedge. It is wider than the hedge below, but far above everyone's head.</summary>
@@ -150,38 +119,105 @@ namespace NightHawkKiller.World
 
         // Things on the walls
 
-        private void Adorn(Chunk chunk, Vector3 face, Vector3 way, int side, bool free)
+        private void Adorn(Chunk chunk, Vector3 face, Vector3 way, bool free)
         {
-            Vector3 across = Vector3.Cross(Vector3.up, way), surface = face - way * 0.03f;
-            bool stone = _stoneSides.Contains(side);
-            int fixture = free && _rng.Chance(stone ? 62 : 17) ? _rng.Next(_look.Fixtures.Length) : -1;
-            if (fixture >= 0)
+            Vector3 across = Vector3.Cross(Vector3.up, way);
+            if (free && _rng.Chance(9))
             {
-                // The front of a fixture looks along z.
-                Vector3 at = surface + across * Between(-0.5f, 0.5f);
-                chunk.Of(_look.Trim).Shape(_look.Fixtures[fixture], Matrix4x4.TRS(at, Quaternion.LookRotation(-way), Vector3.one));
-                if (fixture == 0) chunk.Of(_look.Glow).Light(at - way * 0.26f + Vector3.up * 1.98f, 0.9f, LampLight * 0.75f);
-                if (fixture == 1) chunk.Of(_look.Glow).Light(at - way * 0.1f + Vector3.up * 1.25f, 0.85f, CrystalLight * 0.6f);
+                // A lamp as high as in a street. Its light is above the hedge, so it can be seen from far away.
+                Vector3 foot = face + across * Between(-1.2f, 1.2f) - way * 0.23f + Vector3.up * BedHeight;
+                chunk.Of(_look.Trim).Shape(_look.Fixtures[0], Matrix4x4.TRS(foot, Quaternion.LookRotation(way), Vector3.one));
+                chunk.Of(_look.Glow).Light(foot + Vector3.up * 3.62f, 1.1f, LampLight * 0.7f);
             }
-            else if (free && _rng.Chance(20)) Ornament(chunk, face + across * Between(-1.4f, 1.4f) - way * 0.19f, way);
+            else if (free && _rng.Chance(30)) Ornament(chunk, face + across * Between(-1.4f, 1.4f) - way * 0.2f, way);
 
-            for (int i = 0; i < (stone ? 3 : 4); i++) // The upper edge.
+            for (int i = 0; i < 4; i++) // The upper edge.
             {
                 float angle = Between(-20f, 65f) * Mathf.Deg2Rad;
                 Vector3 facing = -way * Mathf.Cos(angle) + Vector3.up * Mathf.Sin(angle), wall = face + way * (WallThickness * 0.5f) + across * Between(-1.8f, 1.8f);
-                if (stone) AddSprig(chunk, face + across * Between(-1.7f, 1.7f) - way * 0.12f + Vector3.up * Between(2.75f, 3.2f), -way, Between(0.4f, 0.6f), _rng.Chance(20));
-                else AddSprig(chunk, wall - way * (Mathf.Cos(angle) * CrownWide) + Vector3.up * (CrownHeight + Mathf.Sin(angle) * CrownTall), facing, Between(0.42f, 0.6f), _rng.Chance(9));
+                AddSprig(chunk, wall - way * (Mathf.Cos(angle) * CrownWide) + Vector3.up * (CrownHeight + Mathf.Sin(angle) * CrownTall), facing, Between(0.42f, 0.6f), _rng.Chance(12));
             }
-            if (fixture >= 0) return;
-            for (int i = 0; i < (stone ? 1 : 4); i++) AddSprig(chunk, face + across * Between(-1.8f, 1.8f) - way * 0.075f + Vector3.up * Between(0.35f, 2.6f), -way, Between(0.42f, 0.6f), _rng.Chance(8));
-            if (!_rng.Chance(22)) return;
-            int color = _rng.Next(4); // A rose climbs up.
-            float middle = Between(-1.1f, 1.1f);
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < 4; i++) AddSprig(chunk, face + across * Between(-1.8f, 1.8f) - way * 0.075f + Vector3.up * Between(0.5f, 2.6f), -way, Between(0.45f, 0.62f), _rng.Chance(26));
+            if (!_rng.Chance(30)) return;
+            int color = _rng.Next(4); // A few large flowers of one colour, close together.
+            float middle = Between(-1.1f, 1.1f), high = Between(1.1f, 2.1f);
+            for (int i = 0; i < 5; i++)
+                Sprig(chunk, face + across * (middle + Between(-0.6f, 0.6f)) + Vector3.up * (high + Between(-0.6f, 0.6f)) - way * 0.09f, -way, Between(0.5f, 0.7f), Greenery.Part(Greenery.Kind.Blooms, color));
+        }
+
+        // Arches
+
+        /// <summary>Arches of leaves and flowers over some paths, from hedge to hedge. They begin above everyone's head.</summary>
+        private void AddArches(MissionPlan plan)
+        {
+            var busy = new HashSet<int> { plan.Entrance, plan.Exit };
+            foreach (Obstacle o in plan.Obstacles) busy.Add(o.Cell);
+            for (int cell = 0; cell < Maze.Count; cell++)
+                for (int dir = 0; dir < 2; dir++)
+                {
+                    if (Maze.IsSolid(cell) || busy.Contains(cell) || Maze.Linked(cell, dir) || Maze.Linked(cell, dir + 2) || !Maze.Linked(cell, dir + 1) || !Maze.Linked(cell, dir + 3 & 3) || !_rng.Chance(38)) continue;
+                    _arches.Add((Center(cell), Direction(dir + 1)));
+                    AddArch(ChunkAt(Center(cell)), Center(cell), Direction(dir + 1));
+                    for (int side = 0; side < 4; side++) if (Maze.Neighbor(cell, side) >= 0) busy.Add(Maze.Neighbor(cell, side));
+                }
+        }
+
+        private void AddArch(Chunk chunk, Vector3 center, Vector3 way)
+        {
+            const float radius = 1.66f, spring = 2.15f, thick = 0.19f;
+            const int rows = 8, posts = 3, bends = 11, columns = posts * 2 + bends;
+            Vector3 across = Vector3.Cross(Vector3.up, -way);
+            var points = new Vector3[rows, columns];
+            int color = _rng.Next(4);
+            for (int c = 0; c < columns; c++)
             {
-                float up = i / 9f;
-                Sprig(chunk, face + across * (middle + Between(-0.7f, 0.7f) * (1f - 0.7f * up)) + Vector3.up * (0.45f + up * 2.3f) - way * 0.09f, -way, Between(0.45f, 0.62f), Greenery.Part(Greenery.Kind.Blooms, color));
+                // From the ground up one side, around, and down the other.
+                float turn = Mathf.Clamp01((c - posts) / (bends - 1f)) * Mathf.PI;
+                float below = c < posts ? spring * (1f - (float)c / posts) : c >= posts + bends ? spring * (c - posts - bends + 1f) / posts : 0f;
+                Vector3 outside = Vector3.up * Mathf.Sin(turn) - across * Mathf.Cos(turn), at = center + Vector3.up * (spring - below) + outside * radius;
+                for (int r = 0; r < rows; r++)
+                {
+                    float angle = r / (rows - 1f) * 2f * Mathf.PI, wave = thick * (0.85f + 0.3f * Bump(at.x * 2f, r % (rows - 1), at.z * 2f + at.y));
+                    points[r, c] = at + (way * Mathf.Cos(angle) + outside * Mathf.Sin(angle)) * wave;
+                }
+                if (at.y < 0.3f) continue;
+                for (int side = -1; side <= 1; side += 2)
+                    for (int i = 0; i < 2; i++)
+                    {
+                        bool flower = _rng.Chance(at.y > spring ? 42 : 20);
+                        Vector3 place = at + way * (side * (thick + 0.01f)) + outside * Between(-0.1f, 0.16f) + Vector3.up * Between(-0.15f, 0.15f);
+                        Sprig(chunk, place, way * side, Between(0.42f, 0.58f), Greenery.Part(flower ? Greenery.Kind.Blooms : Greenery.Kind.Leaves, flower && _rng.Chance(75) ? color : _rng.Next(4)));
+                    }
+                if (at.y > spring) AddSprig(chunk, at + outside * thick, outside, Between(0.42f, 0.58f), _rng.Chance(30));
             }
+            chunk.Of(_look.Walls[0]).Rough(points);
+        }
+
+        // Things to hide behind
+
+        /// <summary>A bench in front of a clipped hedge, pots with water or flowers, or a fountain. The collider is made elsewhere.</summary>
+        private void AddParkCover(Chunk chunk, Vector3 at, float wide, Vector3? wall)
+        {
+            Mesh[] others = wall.HasValue ? _look.Seats : _look.Covers;
+            Quaternion turn = Quaternion.LookRotation(wall.HasValue ? -wall.Value : Direction(_rng.Next(4)));
+            Matrix4x4 place = Matrix4x4.TRS(at, turn, new Vector3(wide, 1f, wide));
+            if (_rng.Chance(34))
+            {
+                chunk.Of(_look.Trim).Shape(Pick(_look.Planters), place);
+                int flowers = 1 + _rng.Next(3);
+                for (int i = 0; i < 7; i++)
+                {
+                    Vector3 spot = i == 6 ? Vector3.zero : Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward * (0.33f * wide);
+                    Greenery.Tuft(chunk.Of(_look.Plants), at + spot + Vector3.up * 0.64f, Between(0f, 90f), Between(0.5f, 0.62f), _rng.Chance(80) ? flowers : 1 + _rng.Next(3));
+                }
+                return;
+            }
+            int chosen = _rng.Next(others.Length);
+            chunk.Of(_look.Trim).Shape(others[chosen], place);
+            if (!wall.HasValue || chosen != 0) return;
+            Vector3 front = -wall.Value, side = Vector3.Cross(Vector3.up, front), back = at - front * 0.4f;
+            chunk.Of(_look.Walls[0]).RoundBox(back + Vector3.up * 0.61f, Abs(side) * 1.2f + Abs(front) * 0.4f + Vector3.up * 1.22f, 0.12f);
+            for (int i = 0; i < 7; i++) AddSprig(chunk, back + side * Between(-0.5f, 0.5f) + front * 0.16f + Vector3.up * Between(1.02f, 1.2f), (front + Vector3.up).normalized, Between(0.3f, 0.42f), _rng.Chance(25));
         }
 
         // Landmarks
@@ -203,7 +239,7 @@ namespace NightHawkKiller.World
                 float most = float.MinValue;
                 foreach (Vector3 spot in spots)
                 {
-                    float score = i == 0 ? -(spot - heart).sqrMagnitude : float.MaxValue; // The key is close to the middle.
+                    float score = i == 0 ? -(spot - heart).sqrMagnitude : float.MaxValue; // The fountain is close to the middle.
                     foreach (Vector3 other in _landmarks) score = Mathf.Min(score, (spot - other).sqrMagnitude);
                     if (score > most) (best, most) = (spot, score);
                 }
@@ -212,14 +248,7 @@ namespace NightHawkKiller.World
                 Vector3 look = Mathf.Abs(to.x) > Mathf.Abs(to.z) ? new Vector3(Mathf.Sign(to.x), 0f, 0f) : new Vector3(0f, 0f, to.z < 0f ? -1f : 1f);
                 Chunk chunk = ChunkAt(best);
                 chunk.Of(_look.Trim).Shape(_look.Landmarks[i], Matrix4x4.TRS(best, Quaternion.LookRotation(look), Vector3.one));
-                MeshBatch light = chunk.Of(_look.Glow);
-                if (i == 0)
-                {
-                    light.Light(best + Vector3.up * 4.1f, 1.15f, KeyLight, 15f);
-                    light.Light(best + Vector3.up * 5.6f, 2.3f, KeyLight * 0.6f);
-                }
-                else if (i == 1) foreach (float lamp in new[] { -1.5f, 1.55f }) light.Light(best + look * 0.9f + Vector3.Cross(Vector3.up, look) * lamp + Vector3.up * 3.9f, 1f, LampLight * 0.75f);
-                else light.Light(best + look * 0.3f + Vector3.up * 5f, 2.1f, PortalLight * 0.6f);
+                if (i == 1) chunk.Of(_look.Glow).Light(best + Vector3.up * 5f, 1.8f, LampLight * 0.8f); // The lamp in the pavilion.
             }
         }
     }

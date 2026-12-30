@@ -116,7 +116,9 @@ namespace NightHawkKiller.Editor
             // Trees behind the maze.
             var wood = new MeshBatch();
             Mesh tree = Tree();
-            for (int i = 0; i < 12; i++) Greenery.Tree(leaves, hedge, wood, tree, new Vector3(-17f + i * 3.1f + Any(-0.8f, 0.8f), 0f, 15f + Any(0f, 5f)), Any(0f, 360f), Any(1.1f, 1.6f), true, Any);
+            var pink = new MeshBatch();
+            for (int i = 0; i < 12; i++) Greenery.Tree(leaves, i % 3 == 1 ? pink : hedge, wood, tree, new Vector3(-17f + i * 3.1f + Any(-0.8f, 0.8f), 0f, 15f + Any(0f, 5f)), Any(0f, 360f), Any(1.1f, 1.6f), true, Any, i % 3 == 1 ? 2 : 0);
+            Put("Blossom", pink.ToMesh("Blossom", true), V5Crown("Blossom"), GateAt);
             Put("Trees", wood.ToMesh("Trees", true), _natural, GateAt);
             Put("Hedge", hedge.ToMesh("Hedge", true), V5Hedge(), GateAt);
             Put("Leaves", leaves.ToMesh("Leaves", true), V5Flowers(), GateAt);

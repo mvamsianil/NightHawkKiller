@@ -1,6 +1,6 @@
 # Visual redesign plan for version 5.0.0
 
-Written 2026-12-30. **The garden is built and is version 5.0.0, together with a map that turns with the player (both decided 2026-12-30). The other five places still have the look of 4.2.0.**
+Written 2026-12-30. **The garden is built: version 5.0.0 brought the first new look and a map that turns with the player, and 5.1.0 the flower park (all decided 2026-12-30). The other five places still have the look of 4.2.0.**
 
 ## 1. Decided and open
 
@@ -9,6 +9,7 @@ Written 2026-12-30. **The garden is built and is version 5.0.0, together with a 
 | Places | Decided 2026-12-30: the six of 4.2.0 |
 | Look | Decided 2026-12-30: polished cartoon, as in your picture `Garden.jpg` |
 | Sample | Decided 2026-12-30: the garden, on its own branch |
+| Garden, second picture | Decided 2026-12-30, after 5.0.0: a tidy flower park as in `Newlook garden.png`, with the current ninjas and toys. Built as version 5.1.0: leafy hedges with large flowers, arches, benches, water pots, fountains, street lamps, pink and orange trees, birds, light paving and a painted sky. The key, the stone ninja, the gate, the stone walls and the floor pictures of 5.0.0 are gone from the garden. Largest garden measured: 391,371 triangles. Not measured on a phone yet |
 | Ninjas and toys | Stay cartoons, as approved on 2026-12-25 |
 | Rules, controls, missions | Do not change. The map turns with the player since 5.0.0 |
 

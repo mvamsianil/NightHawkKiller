@@ -336,7 +336,136 @@ def far():
     horizon("V5Garden", picture, cover, up)
 
 
-WORK = {f.__name__: f for f in (flowers, hedge, grass, slabs, blocks, edging, panels, far)}
+# The flower park of version 5.1: larger leaves, large flowers, neat paving and a painted sky
+
+def heart(down):
+    return 0.96 * np.sin(math.pi * np.clip(down, 0, 0.985) ** 1.35) ** 0.75
+
+
+PARK = (((168, 220, 62), (84, 158, 36)), ((146, 206, 52), (70, 144, 34)), ((188, 230, 84), (104, 172, 44)), ((128, 192, 48), (62, 132, 34)))
+PINK, HOT, CORAL, LILAC = (255, 134, 178), (244, 74, 138), (255, 138, 96), (178, 132, 246)
+GOLD, YELLOW, SNOW = (255, 214, 72), (255, 216, 58), (255, 250, 244)
+
+
+def park_leaves():
+    return [shaped(heart, 256, 210, t, b, tuple(min(255, v + 34) for v in t)) for t, b in PARK]
+
+
+def blossom(petal, middle=GOLD, petals=5, size=300):
+    """A large open flower with broad petals, dark at its heart."""
+    out = Image.new("RGBA", (size, size))
+    light, deep = tuple(min(255, int(v * 1.06 + 14)) for v in petal), tuple(int(v * 0.72) for v in petal)
+    one = shaped(lambda d: 0.98 * np.sin(math.pi * np.clip(d * 0.86 + 0.13, 0, 1)) ** 0.55, int(size * 0.5), int(size * 0.46), light, deep, tuple(min(255, v + 30) for v in petal))
+    for i in range(petals):
+        a = 2 * math.pi * i / petals
+        stamp(out, one.rotate(-math.degrees(a), Image.Resampling.BICUBIC, expand=True), size / 2 + math.sin(a) * size * 0.235, size / 2 - math.cos(a) * size * 0.235)
+    draw = ImageDraw.Draw(out)
+    for r, tone in ((0.1, deep), (0.065, middle)):
+        draw.ellipse([size * (0.5 - r), size * (0.5 - r), size * (0.5 + r), size * (0.5 + r)], fill=tone + (255,))
+    return out
+
+
+def park_plant(seed, flower_, count=5, size=(130, 176)):
+    """A garden flower: broad leaves from one root, and blossoms on stems above them."""
+    leaf = [shaped(pointed, 300, 120, t, b) for t, b in PARK]
+    out, rng = base.fronds(leaf, seed, 11, (0.4, 0.58), 66), np.random.default_rng(seed)
+    draw = ImageDraw.Draw(out)
+    spots = [(CELL * (0.5 + 0.36 * math.sin((k - (count - 1) / 2) * 0.62) + rng.normal(0, 0.015)), CELL * (0.2 + 0.11 * abs(k - (count - 1) / 2) + 0.13 * (k % 2))) for k in range(count)]
+    for x, y in spots:
+        draw.line([(x, y), ((x * 2 + CELL / 2) / 3, CELL * 0.72), (CELL / 2, CELL - 6)], fill=(86, 146, 44, 255), width=9, joint="curve")
+    for x, y in spots:
+        stamp(out, scaled(flower_, rng.uniform(*size), rng.uniform(-30, 30), 1, rng.uniform(0.94, 1.04)), x, y)
+    return out
+
+
+def park_flowers():
+    base.plants = painted_plants
+    leaf = park_leaves()
+    fire = [shaped(heart, 256, 210, t, b, (255, 214, 120)) for t, b in (((255, 162, 56), (222, 84, 34)), ((255, 128, 46), (204, 62, 32)), ((255, 188, 72), (232, 110, 38)))]
+    single = []
+    for i, colour in enumerate((PINK, HOT, CORAL, LILAC)):
+        back = spray(leaf, 80 + i, 9, (150, 200), spread=0.3)
+        stamp(back, scaled(blossom(colour), 330, 20 * i), CELL / 2, CELL / 2)
+        single.append(back)
+    sheet("V5ParkFlowers", [
+        [spray(leaf, 60 + i, 15, (190, 250), spread=0.27) for i in range(4)],
+        single,
+        [base.meadow(40), park_plant(91, blossom(LILAC)), park_plant(92, blossom(YELLOW, (232, 140, 40), 6)), park_plant(93, blossom(HOT))],
+        [spray(leaf, 70, 40, (140, 200), spread=0.35), spray(leaf, 71, 40, (140, 200), spread=0.35),
+         spray(leaf, 72, 14, (110, 150), [blossom(PINK), blossom((255, 176, 206)), blossom(PINK)], (120, 160), 34, 0.34), spray(fire, 73, 46, (140, 200), spread=0.35)],
+    ])
+
+
+def park_hedge():
+    leafy("V5ParkHedge", park_leaves(), (118, 172), 1150, 6, (30, 74, 20), 34)
+
+
+def crowns():
+    """The crowns of the trees that are not green."""
+    leafy("V5ParkBlossom", [blossom(PINK), blossom((255, 168, 202)), blossom((255, 196, 220)), blossom((248, 116, 166))], (92, 136), 1150, 7, (206, 92, 142), 34)
+    fire = [shaped(heart, 256, 210, t, b, (255, 214, 120)) for t, b in (((255, 162, 56), (226, 92, 36)), ((255, 132, 46), (212, 70, 34)), ((255, 190, 72), (236, 122, 40)))]
+    leafy("V5ParkAutumn", fire, (112, 166), 1100, 8, (168, 56, 26), 34)
+
+
+def paving():
+    """Rows of smooth, light stones with round corners."""
+    n, rows, rng = 1024, 4, np.random.default_rng(61)
+    x, y = bent(n, 62, 1.4)
+    x, y = x % n, y % n
+    row = np.minimum((y / n * rows).astype(int), rows - 1)
+    gap, which, first, r = np.zeros((n, n)), np.zeros((n, n), int), 0, 46.0
+    for k_row in range(rows):
+        parts = rng.uniform(0.8, 1.35, 3)
+        cuts = np.cumsum(parts) / parts.sum() * n
+        along = (x + rng.uniform(0, n)) % n
+        k = np.minimum(np.searchsorted(cuts, along), len(cuts) - 1)
+        start = np.concatenate([[0], cuts[:-1]])
+        side, up = np.minimum(along - start[k], cuts[k] - along), np.minimum(y - k_row * n / rows, (k_row + 1) * n / rows - y)
+        corner = r - np.hypot(np.maximum(r - side, 0), np.maximum(r - up, 0))
+        here = row == k_row
+        gap = np.where(here, np.where((side < r) & (up < r), corner, np.minimum(side, up)), gap)
+        which = np.where(here, first + k, which)
+        first += len(cuts)
+    stonework("V5Paving", np.clip(gap - 4, 0, 200), which, ((230, 208, 190), (220, 200, 188), (238, 216, 194), (212, 196, 188), (228, 200, 180)), 63, (158, 134, 118), (146, 178, 78), -2.2, 0.035)
+
+
+def park_edging():
+    n = 512
+    x, y = bent(n, 41, 1.6)
+    x, y = x % n, np.clip(y, 0, n - 1)
+    k = np.minimum((x / n * 3).astype(int), 2)
+    side = np.minimum(x - k * n / 3, (k + 1) * n / 3 - x)
+    up = 1 - y / n
+    low, high = np.where(up < 0.4, 0.0, 0.4) * n, np.where(up < 0.4, 0.4, 1.0) * n
+    stonework("V5ParkEdging", np.clip(np.minimum(side, np.minimum(up * n - low, high - up * n) + 2), 0, 200), k, ((236, 220, 200), (226, 212, 196), (242, 226, 204)), 64, (150, 130, 104), (146, 178, 78), -2.2)
+
+
+def sky():
+    """A clear blue sky with a few small, round clouds."""
+    rows, rng = WIDE // 4, np.random.default_rng(71)
+    up = 90 - (np.arange(rows) + 0.5)[:, None] / PER_DEGREE
+    t = np.clip(up / 62, 0, 1) ** 0.7
+    pixels = np.array([176, 224, 252.0]) + (np.array([44, 142, 236.0]) - np.array([176, 224, 252.0])) * t[..., None]
+    pixels = np.broadcast_to(pixels, (rows, WIDE, 3)).copy()
+    y, x = np.mgrid[0:rows, 0:WIDE].astype(float)
+    for i in range(17):
+        cx, high, wide = (i + rng.uniform(0.15, 0.85)) * WIDE / 17, rng.uniform(13, 40), rng.uniform(4.5, 9) * PER_DEGREE
+        cy = (90 - high) * PER_DEGREE
+        body = np.zeros((rows, WIDE))
+        away = (x - cx + WIDE / 2) % WIDE - WIDE / 2
+        for k in range(7):
+            f = k / 6 * 2 - 1
+            r = wide * (0.36 - 0.2 * abs(f)) * rng.uniform(0.85, 1.15)
+            d = np.hypot(away - f * wide, (y - cy + r * 0.55) * 1.25) / r
+            body = np.maximum(body, smooth(1.0, 0.9, d))
+        body *= smooth(cy + 6, cy, y)  # A flat foot.
+        shade = np.clip((y - cy + wide * 0.4) / (wide * 0.44), 0, 1) ** 1.6
+        tone = np.array([255, 255, 255.0]) + (np.array([206, 228, 246.0]) - 255) * (0.9 * shade)[..., None]
+        pixels += (tone - pixels) * (0.96 * gaussian_filter(body, 0.9))[..., None]
+    write(pixels, "SkyV5", 94)
+
+
+WORK = {f.__name__: f for f in (flowers, hedge, grass, slabs, blocks, edging, panels, far, park_flowers, park_hedge, crowns, paving, park_edging, sky)}
 
 
 def run(name):

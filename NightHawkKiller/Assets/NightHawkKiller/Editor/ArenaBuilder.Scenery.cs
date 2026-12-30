@@ -110,7 +110,7 @@ namespace NightHawkKiller.Editor
             Set(place, "theme", theme);
             Set(place, "title", title);
             describe((field, value) => Set(place, field, value));
-            foreach (string field in new[] { "fixtures", "caps", "landmarks" }) SetArray(place, field, new Object[0]); // Most places have none.
+            foreach (string field in new[] { "blossom", "fixtures", "seats", "caps", "landmarks" }) SetArray(place, field, new Object[0]); // Most places have none.
             foreach ((string field, Object[] items) in lists) SetArray(place, field, items);
             SetArray(place, "footsteps", Clips(steps, 6));
             Set(place, "ambience", Clip(ambience));
@@ -127,7 +127,7 @@ namespace NightHawkKiller.Editor
             string path = $"{Root}/Art/Kids/{name}.png";
             if (!File.Exists(path)) path = $"{Root}/Art/Kids/{name}.jpg";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter ?? throw new Exception("Missing picture " + name);
-            bool cutout = name == "Faces" || name == "Flowers" || name == "V5Flowers" || name == "Wild" || name == "Heart", splat = name.StartsWith("Splat"), sky = name.StartsWith("Sky") || name.StartsWith("Horizon");
+            bool cutout = name == "Faces" || name == "Flowers" || name == "V5Flowers" || name == "V5ParkFlowers" || name == "Wild" || name == "Heart", splat = name.StartsWith("Splat"), sky = name.StartsWith("Sky") || name.StartsWith("Horizon");
             bool repeats = !cutout && !splat && !sky && name != "AppIcon";
             importer.textureType = name.EndsWith("Relief") ? TextureImporterType.NormalMap : TextureImporterType.Default;
             // The sky must join up at its sides.
@@ -190,10 +190,10 @@ namespace NightHawkKiller.Editor
             });
         }
 
-        /// <summary>The same sky everywhere, above another horizon.</summary>
-        private static Material Sky(string horizon)
+        /// <summary>A sky above a horizon. Most places have the same sky.</summary>
+        private static Material Sky(string horizon, string above = "Sky")
         {
-            Texture2D sky = KidsArt("Sky"), far = KidsArt("Horizon" + horizon);
+            Texture2D sky = KidsArt(above), far = KidsArt("Horizon" + horizon);
             return SaveMaterial("Sky" + horizon, "NightHawkKiller/Sky", m =>
             {
                 m.SetTexture("_Sky", sky);

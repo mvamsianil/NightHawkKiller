@@ -52,6 +52,6 @@ Material:
     - _OutlineColor: {r: 0.19999996, g: 0.16999996, b: 0.39999998, a: 1}
     - _PaintColor: {r: 1, g: 0.39999998, b: 0.7, a: 1}
     - _ShadeColor: {r: 0.6, g: 0.68, b: 0.76, a: 1}
-    - _SunColor: {r: 1.1, g: 1.02, b: 0.84, a: 1}
+    - _SunColor: {r: 1.1, g: 1.04, b: 0.9, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

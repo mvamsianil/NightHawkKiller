@@ -121,6 +121,20 @@ namespace NightHawkKiller.Tests
                     view.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at + Vector3.up * 5f - from));
                     yield return Take(name + "-landmark-" + (i + 1));
                 }
+                for (int i = 0; i < Mathf.Min(2, _game.Maze.Arches.Count); i++)
+                {
+                    (Vector3 at, Vector3 way) = _game.Maze.Arches[i];
+                    if (!maze.Linked(_game.Maze.CellAt(at - way * 4f), way.x > 0.5f ? 1 : 0)) way = -way;
+                    view.transform.SetPositionAndRotation(at - way * 4.2f + Vector3.up * 1.5f, Quaternion.LookRotation(way + Vector3.up * 0.06f));
+                    yield return Take(name + "-arch-" + (i + 1));
+                }
+                Obstacle[] stands = _game.Plan.Obstacles.Where(o => o.Kind == ObstacleKind.AgainstWall).ToArray();
+                for (int i = 0; _game.Maze.Arches.Count > 0 && i < Mathf.Min(6, stands.Length); i++)
+                {
+                    Vector3 way = BuiltMaze.Direction(stands[i].Dir), at = _game.Maze.Center(stands[i].Cell) + way * 1.2f, from = at - way * 2.6f + Vector3.Cross(Vector3.up, way) * 1f + Vector3.up * 1.5f;
+                    view.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at + Vector3.up * 0.7f - from));
+                    yield return Take(name + "-cover-" + (i + 1));
+                }
                 view.transform.localPosition = local;
                 view.transform.localRotation = turned;
                 player.enabled = true;
