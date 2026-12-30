@@ -31,7 +31,7 @@ namespace NightHawkKiller.Core
     public sealed class LayoutLibrary
     {
         public const double MinDifference = 0.05;
-        public static readonly int[] Sizes = { 10, 12, 14, 16 };
+        public static readonly int[] Sizes = { 10, 12, 14, 16, 18 };
 
         public IReadOnlyList<LayoutEntry> Entries { get; }
 
@@ -72,12 +72,11 @@ namespace NightHawkKiller.Core
         }
 
         /// <summary>A new valid layout for a mission beyond the library.</summary>
-        public static LayoutEntry Fresh(int number, int size, Rng rng)
+        public static LayoutEntry Fresh(int number, int size, MazeFamily[] families, Rng rng)
         {
-            int families = Enum.GetValues(typeof(MazeFamily)).Length;
             while (true)
             {
-                var entry = new LayoutEntry(number, (MazeFamily)rng.Next(families), size, (uint)rng.Next(int.MaxValue), 0, 0);
+                var entry = new LayoutEntry(number, families[rng.Next(families.Length)], size, (uint)rng.Next(int.MaxValue), 0, 0);
                 if (MissionValidator.CheckLayout(entry.Generate()) == null) return entry;
             }
         }

@@ -36,8 +36,8 @@ namespace NightHawkKiller.Core
     [Serializable]
     public sealed class GameProgress
     {
-        /// <summary>3: endless missions with new mazes, and only two toys.</summary>
-        public const int CurrentVersion = 3;
+        /// <summary>4: six places, each with mazes of its own.</summary>
+        public const int CurrentVersion = 4;
 
         public int version = CurrentVersion;
         public int currentLevel = 1;
@@ -64,11 +64,19 @@ namespace NightHawkKiller.Core
             Unlock(level + 1);
         }
 
-        /// <summary>Opens the next level without counting this one as done.</summary>
-        public void Skip(int level)
+        /// <summary>The skipped mission that has to be finished before another one can be skipped, or 0.</summary>
+        public int Owed(int level) => IsCompleted(level) ? 0 : skipped.Find(other => other != level);
+
+        /// <summary>
+        /// Opens the next level without counting this one as done. Only one mission at a time can be left out:
+        /// false when there already is another.
+        /// </summary>
+        public bool Skip(int level)
         {
+            if (Owed(level) > 0) return false;
             if (!completed.Contains(level) && !skipped.Contains(level)) skipped.Add(level);
             Unlock(level + 1);
+            return true;
         }
 
         private void Unlock(int level) => unlocked = Math.Max(unlocked, Math.Min(level, Campaign.Highest));

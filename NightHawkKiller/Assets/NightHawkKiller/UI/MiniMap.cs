@@ -11,9 +11,7 @@ namespace NightHawkKiller.UI
     {
         private const int CellPixels = 12;
 
-        private static readonly Color32 Outside = new Color32(150, 214, 120, 150);
         private static readonly Color32 Path = new Color32(255, 240, 206, 245);
-        private static readonly Color32 Wall = new Color32(66, 158, 74, 255);
 
         [SerializeField] private MazeGame game;
         [SerializeField] private RawImage map;
@@ -78,8 +76,10 @@ namespace NightHawkKiller.UI
             int width = maze.Width * CellPixels + 2, height = maze.Height * CellPixels + 2;
             if (_texture != null) Destroy(_texture);
             _texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            // Walls in the colour of the place, and what cannot be walked on in a paler one.
+            Color32 wall = game.Scenery.MapColor, outside = Color32.Lerp(wall, Color.white, 0.45f);
             var pixels = new Color32[width * height];
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = Outside;
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = outside;
             for (int cell = 0; cell < maze.Count; cell++)
                 if (!maze.IsSolid(cell)) Fill(maze.X(cell) * CellPixels, maze.Y(cell) * CellPixels, CellPixels + 2, CellPixels + 2, Path);
             for (int cell = 0; cell < maze.Count; cell++)
@@ -90,8 +90,8 @@ namespace NightHawkKiller.UI
                 {
                     if (maze.Linked(cell, dir)) continue;
                     int dx = MazeLayout.DeltaX(dir), dy = MazeLayout.DeltaY(dir);
-                    if (dx != 0) Fill(dx > 0 ? x + CellPixels : x, y, 2, CellPixels + 2, Wall);
-                    else Fill(x, dy > 0 ? y + CellPixels : y, CellPixels + 2, 2, Wall);
+                    if (dx != 0) Fill(dx > 0 ? x + CellPixels : x, y, 2, CellPixels + 2, wall);
+                    else Fill(x, dy > 0 ? y + CellPixels : y, CellPixels + 2, 2, wall);
                 }
             }
             _texture.SetPixels32(pixels);

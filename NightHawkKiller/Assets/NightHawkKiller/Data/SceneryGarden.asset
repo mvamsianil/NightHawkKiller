@@ -14,56 +14,37 @@ MonoBehaviour:
   m_EditorClassIdentifier: NightHawkKiller.World::NightHawkKiller.World.SceneryDefinition
   theme: 11
   title: Sunny garden
-  wall: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
+  style: 0
+  walls:
+  - {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
   trim: {fileID: 2100000, guid: c1e5ccd9ba9753b44a6bdd436f4fd245, type: 2}
   floor: {fileID: 2100000, guid: cfcf0df650719c444aea0338afe1d1af, type: 2}
-  ceiling: {fileID: 0}
-  ceilingHeight: 0
-  cover: {fileID: 2100000, guid: c1e5ccd9ba9753b44a6bdd436f4fd245, type: 2}
-  coverStyle: 1
-  lamp: {fileID: 0}
-  lampStyle: 0
-  sprigs: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
-  hedge: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
-  leafyWalls: 1
+  roof: {fileID: 0}
   lawn: {fileID: 2100000, guid: f324be18ed2af5c4186418cad75e502c, type: 2}
   edging: {fileID: 2100000, guid: 8838af2470fc47542aacd0b2e964c47f, type: 2}
+  bedWidth: 0.42
+  plants: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
+  foliage: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
+  crown: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
   planters:
   - {fileID: 4300000, guid: 665c59770abafb14ca7ae9cae1fae75a, type: 2}
   - {fileID: 4300000, guid: 367e6d7026be8f543b32d99141f18b29, type: 2}
   - {fileID: 4300000, guid: ff481d70629fe3346a1bba2e17d9200b, type: 2}
+  covers: []
   ornaments:
   - {fileID: 4300000, guid: 6a64a7edd98ace346adf26ac8f88ab2f, type: 2}
+  goods: []
   toppers:
   - {fileID: 4300000, guid: d23aaffa2d01d0a4e938b0f6e42f4727, type: 2}
   - {fileID: 4300000, guid: 4756911583c88994a922c0a5eee402a1, type: 2}
   tree: {fileID: 4300000, guid: 686321a45b060d94cad8f9c38a4bc889, type: 2}
   smallTree: {fileID: 4300000, guid: 67c3f9a8d178efa4483de3f58e218be4, type: 2}
-  panels: {fileID: 0}
-  innerPanels:
-    chance: 0
-    firstPicture: 0
-    pictures: 0
-    size: {x: 0, y: 0}
-    height: 0
-  outerPanels:
-    chance: 0
-    firstPicture: 0
-    pictures: 0
-    size: {x: 0, y: 0}
-    height: 0
-  sunColor: {r: 1, g: 0.97, b: 0.88, a: 1}
-  sunIntensity: 1
-  sunAngles: {x: 46, y: 32}
-  skyLight: {r: 1, g: 1, b: 1, a: 1}
-  sideLight: {r: 1, g: 1, b: 1, a: 1}
-  groundLight: {r: 1, g: 1, b: 1, a: 1}
-  fogColor: {r: 0.75, g: 0.92, b: 1, a: 1}
-  fogDensity: 0
-  skybox: {fileID: 2100000, guid: 15d40c141a899b74eb4973e94b2cd8ad, type: 2}
-  lampColor: {r: 1, g: 1, b: 1, a: 1}
-  lampIntensity: 0
-  lampRange: 1
+  butterflies: 1
+  mapColor: {r: 0.25882354, g: 0.57254905, b: 0.2901961, a: 1}
+  sunAngles: {x: 47, y: 32}
+  hazeColor: {r: 0.8, g: 0.8784314, b: 0.9411765, a: 1}
+  haze: 0.004
+  skybox: {fileID: 2100000, guid: 83fdef8fee66f334ca531efbaff2d550, type: 2}
   dark: 0
   footsteps:
   - {fileID: 8300000, guid: 0bbd151a5459c0846bb1ac9574ae6fce, type: 3}

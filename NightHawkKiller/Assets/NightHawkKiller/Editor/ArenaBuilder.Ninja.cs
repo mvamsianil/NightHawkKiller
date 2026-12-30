@@ -60,7 +60,7 @@ namespace NightHawkKiller.Editor
             for (int i = 0; i < ninjas.Length; i++) ninjas[i] = BuildNinja();
 
             var root = new GameObject("NinjaSquad");
-            var balls = new Object[36]; // Four volleys of four, twice over.
+            var balls = new Object[44]; // Five volleys of four, twice over.
             for (int i = 0; i < balls.Length; i++) balls[i] = ColorBall("NinjaBall", root.transform, 0.24f, 0);
             var pool = root.AddComponent<NinjaBalls>();
             SetArray(pool, "balls", balls);

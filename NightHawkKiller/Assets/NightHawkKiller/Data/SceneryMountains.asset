@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54d0085123832ef4b92e8d14d9c6041c, type: 3}
+  m_Name: SceneryMountains
+  m_EditorClassIdentifier: NightHawkKiller.World::NightHawkKiller.World.SceneryDefinition
+  theme: 19
+  title: Mountains
+  style: 5
+  walls:
+  - {fileID: 2100000, guid: 25e5d9788d527c14c99b98fe7d16dce7, type: 2}
+  trim: {fileID: 2100000, guid: c1e5ccd9ba9753b44a6bdd436f4fd245, type: 2}
+  floor: {fileID: 2100000, guid: 6def7d1fbadfb364b81a1f360e924e3a, type: 2}
+  roof: {fileID: 0}
+  lawn: {fileID: 2100000, guid: f324be18ed2af5c4186418cad75e502c, type: 2}
+  edging: {fileID: 0}
+  bedWidth: 0.4
+  plants: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
+  foliage: {fileID: 2100000, guid: 76bb2c3c17b0b65449087d7f68bcd738, type: 2}
+  crown: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
+  planters: []
+  covers: []
+  ornaments:
+  - {fileID: 4300000, guid: e6361087328b0d44abbafc1af5ba0ab7, type: 2}
+  - {fileID: 4300000, guid: 76d2560d9decc3d4c912e5ced42f99b4, type: 2}
+  goods: []
+  toppers: []
+  tree: {fileID: 4300000, guid: 686321a45b060d94cad8f9c38a4bc889, type: 2}
+  smallTree: {fileID: 4300000, guid: 67c3f9a8d178efa4483de3f58e218be4, type: 2}
+  butterflies: 0
+  mapColor: {r: 0.4862745, g: 0.45490196, b: 0.42352942, a: 1}
+  sunAngles: {x: 47, y: 32}
+  hazeColor: {r: 0.76862746, g: 0.8392157, b: 0.91764706, a: 1}
+  haze: 0.007
+  skybox: {fileID: 2100000, guid: ab29bae3abcb4fc4e9d18b34dc4b77cb, type: 2}
+  dark: 0
+  footsteps:
+  - {fileID: 8300000, guid: d61b9c6eb5bdef640ba2c4e83805a925, type: 3}
+  - {fileID: 8300000, guid: c5839c7246484a84f910801872754cf5, type: 3}
+  - {fileID: 8300000, guid: eaf6cb18b511a94408be929202113658, type: 3}
+  - {fileID: 8300000, guid: d172bba695c0b094283907fd791db226, type: 3}
+  - {fileID: 8300000, guid: ce03cdfff6ce940469594ecd09e1fc40, type: 3}
+  - {fileID: 8300000, guid: 66c93db585158d040a1e727cf7b92635, type: 3}
+  ambience: {fileID: 8300000, guid: 5bad3446f6c7c9440a523b64393abb67, type: 3}

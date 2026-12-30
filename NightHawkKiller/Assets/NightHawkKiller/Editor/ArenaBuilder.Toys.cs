@@ -193,6 +193,7 @@ namespace NightHawkKiller.Editor
             into.indexFormat = from.indexFormat;
             into.vertices = from.vertices;
             into.normals = from.normals;
+            into.tangents = from.tangents;
             into.colors = from.colors;
             var coordinates = new List<Vector3>();
             for (int channel = 0; channel < 3; channel++)

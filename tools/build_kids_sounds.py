@@ -1,7 +1,9 @@
 """Makes the cartoon sounds from pure tones and noise, so nothing is recorded or borrowed.
 
-    python tools/build_kids_sounds.py
+    python tools/build_kids_sounds.py           the sounds of the five places
+    python tools/build_kids_sounds.py effects   all other sounds: pops, splats, giggles. They come out slightly different from the ones in the game.
 """
+import sys
 import wave
 from pathlib import Path
 
@@ -105,7 +107,105 @@ def boing(low, high, seconds):
     return (tone(bend, t) + 0.3 * tone(bend * 2, t)) * fade(t, 0.005, seconds * 0.4)
 
 
-def main():
+def quiet_place(name, make, seconds=14, peak=0.42):
+    """A loop that runs into its own beginning."""
+    n, x = int(seconds * RATE), int(1.5 * RATE)
+    t = np.arange(n + x) / RATE
+    out = make(t)
+    f = np.linspace(0, 1, x)
+    out[:x] = out[:x] * np.sqrt(f) + out[n:] * np.sqrt(1 - f)
+    out = out[:n] / np.abs(out[:n]).max() * peak
+    with wave.open(str(OUT / f"{name}.wav"), "wb") as file:
+        file.setparams((1, 2, RATE, 0, "NONE", ""))
+        file.writeframes((out * 32767).astype("<i2").tobytes())
+
+
+def breeze(t, high=600, gust=0.6):
+    """Wind that comes and goes."""
+    return noise(t, 90, high) * (1 - gust + gust * (0.5 + 0.5 * np.sin(2 * np.pi * t / 7 + 1.4 * np.sin(2 * np.pi * t / 14))))
+
+
+def add(out, at, part, level=1.0, echo=0.0):
+    for wait, share in ((0, 1.0), (0.09, echo), (0.21, echo * 0.5)):
+        i = int((at + wait) * RATE)
+        if share and i < len(out):
+            out[i:i + len(part)] += level * share * part[:len(out) - i]
+
+
+def bird(pitch, count, gap=0.13, sweep=900):
+    """A few short whistles."""
+    t = clock(0.09)
+    return place([(k * gap, tone(pitch * RNG.uniform(0.96, 1.05) + (-1) ** k * sweep * (t / 0.09 - 0.5), t) * bell(t, 0, 0.09) * RNG.uniform(0.6, 1)) for k in range(count)], count * gap + 0.1)
+
+
+def calls(out, birds, level):
+    for at, pitch, count in birds:
+        add(out, at + RNG.uniform(0, 0.3), bird(pitch, count), level, 0.3)
+
+
+def courtyard(t):
+    out = 0.16 * breeze(t, 900)
+    drops = noise(t, 900, 3200) * np.maximum(0, noise(t, 0.5, 14)) ** 1.5  # Water running into a stone bowl.
+    out += 0.3 * drops / np.abs(drops).max()
+    for at, note in ((1.2, 1047), (1.75, 1319), (5.1, 1568), (5.5, 1175), (6.2, 1047), (10.4, 1319), (10.8, 1760), (11.6, 1175)):  # Chimes in the wind.
+        add(out, at, chime((note,), 0, 2.2, 0.7), 0.16, 0.25)
+    calls(out, ((3.4, 3900, 4), (8.2, 4600, 3), (12.6, 3500, 5)), 0.2)
+    return out
+
+
+def market(t):
+    out = 0.1 * breeze(t, 500, 0.2)
+    for i in range(14):  # Many people talking far away: only the rise and fall of voices, no words.
+        pitch = 115 + 13 * i + 14 * noise(t, 0.2, 2.5)
+        syllables = np.maximum(0, noise(t, 0.6, 5)) ** 0.8
+        source = sum(tone(pitch * h, t) / h ** 1.2 for h in (1, 2, 3, 4, 5, 7))
+        out += 0.055 * source * syllables * (0.6 + 0.4 * np.sin(2 * np.pi * t / 14 * (1 + i % 3) + i))
+    for at, count in ((2.1, 2), (6.9, 3), (11.8, 2)):  # The bell of a bicycle.
+        for k in range(count):
+            add(out, at + k * 0.16, chime((2350, 2960), 0, 0.5, 0.12), 0.09, 0.4)
+    for at in (4.4, 9.3):  # A small brass bell.
+        add(out, at, chime((830, 1246), 0, 2.4, 0.8), 0.09, 0.3)
+    calls(out, ((7.9, 3300, 5), (12.9, 3700, 4)), 0.12)
+    return out
+
+
+def street(t):
+    out = 0.2 * noise(t, 45, 210) + 0.09 * breeze(t, 700)
+    for at, long, level in ((1.0, 4.2, 0.5), (6.4, 3.6, 0.36), (9.6, 4.0, 0.45)):  # Cars that pass a few streets away.
+        out += level * noise(t, 130, 850) * bell(t, at, long) ** 1.4
+    calls(out, ((0.6, 4300, 4), (4.9, 4800, 3), (5.9, 4400, 6), (11.2, 4600, 3), (13.0, 5000, 4)), 0.24)
+    return out
+
+
+def jungle(t):
+    cicadas = noise(t, 4300, 6200) * (0.55 + 0.45 * np.sin(2 * np.pi * 34 * t)) * (0.35 + 0.65 * np.sin(np.pi * t / 7) ** 2)
+    out = 0.13 * breeze(t, 700) + 0.13 * cicadas
+    for start, pitch in ((0.9, 640), (4.7, 700), (8.8, 610), (12.2, 680)):  # Frogs.
+        for k in range(4):
+            c = clock(0.13)
+            add(out, start + k * 0.24, tone(pitch + 130 * c / 0.13, c) * (0.6 + 0.4 * np.sin(2 * np.pi * 62 * c)) * bell(c, 0, 0.13), 0.13, 0.35)
+    for at, low in ((2.6, 1250), (7.1, 1420), (11.0, 1180)):  # A large bird with a long, bending call.
+        c = clock(0.75)
+        add(out, at, tone(low + 620 * np.sin(np.pi * c / 0.75) ** 2, c) * bell(c, 0, 0.75), 0.2, 0.5)
+    calls(out, ((1.7, 2900, 6), (5.8, 3500, 4), (9.9, 2600, 7)), 0.22)
+    return out
+
+
+def mountains(t):
+    out = 0.75 * breeze(t, 380, 0.7) + 0.2 * breeze(t, 1500, 0.9) ** 3
+    for at in (3.2, 9.7):  # An eagle, high up.
+        for k in range(3):
+            c = clock(0.42)
+            add(out, at + k * 0.5, tone(2700 - 900 * (c / 0.42) ** 1.5, c) * bell(c, 0, 0.42), 0.075, 0.6)
+    return out
+
+
+def places():
+    for name, make in (("Courtyard", courtyard), ("Market", market), ("Street", street), ("Jungle", jungle), ("Mountains", mountains)):
+        quiet_place("Ambient" + name, make)
+
+
+def effects():
     for i, pitch in enumerate((420, 480)):
         save(f"PopPistol{i + 1}", poof(pitch))
         save(f"PopBlaster{i + 1}", poof(pitch * 1.2, 0.15), 0.7)
@@ -144,5 +244,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    effects() if "effects" in sys.argv[1:] else places()
     print("made", len(list(OUT.glob("*.wav"))), "sounds in the folder")

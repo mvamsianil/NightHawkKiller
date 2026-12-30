@@ -4,6 +4,7 @@ Shader "NightHawkKiller/Toon"
     Properties
     {
         _BaseMap("Picture", 2D) = "white" {}
+        [Normal] _BumpMap("Relief", 2D) = "bump" {}
         _BaseColor("Colour", Color) = (1,1,1,1)
         _ShadeColor("Shade", Color) = (0.68,0.66,0.92,1)
         [Toggle] _VertexColor("Use the colours of the mesh", Float) = 0
@@ -32,11 +33,13 @@ Shader "NightHawkKiller/Toon"
             half _VertexColor, _Shine, _Soft, _Foot, _Paint, _Cutoff;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        float4 _PlaceHaze; // The colour of the air in this place, and how much of it there is in a metre.
 
         struct Attributes
         {
             float4 position : POSITION;
             float3 normal : NORMAL;
+            float4 tangent : TANGENT;
             half4 color : COLOR;
             float2 uv : TEXCOORD0;
             float3 rest : TEXCOORD1; // Where the point is on the body at rest, so paint stays put while it moves.
@@ -54,6 +57,7 @@ Shader "NightHawkKiller/Toon"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local _NORMALMAP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
 
             struct Varyings
@@ -64,7 +68,14 @@ Shader "NightHawkKiller/Toon"
                 float3 world : TEXCOORD1;
                 half3 normal : TEXCOORD2;
                 float3 rest : TEXCOORD3;
+                half haze : TEXCOORD4;
+                #ifdef _NORMALMAP
+                    half4 tangent : TEXCOORD5;
+                #endif
             };
+            #ifdef _NORMALMAP
+                TEXTURE2D(_BumpMap);
+            #endif
 
             Varyings Vert(Attributes i)
             {
@@ -75,6 +86,10 @@ Shader "NightHawkKiller/Toon"
                 o.uv = TRANSFORM_TEX(i.uv, _BaseMap);
                 o.color = lerp(half4(1, 1, 1, 1), i.color, _VertexColor);
                 o.rest = i.rest;
+                o.haze = 1 - exp(-distance(o.world, _WorldSpaceCameraPos) * _PlaceHaze.a);
+                #ifdef _NORMALMAP
+                    o.tangent = half4(TransformObjectToWorldDir(i.tangent.xyz), i.tangent.w);
+                #endif
                 return o;
             }
 
@@ -87,6 +102,15 @@ Shader "NightHawkKiller/Toon"
 
                 half3 normal = normalize(i.normal);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
+                half fill = 1;
+                #ifdef _NORMALMAP
+                    half3 bump = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BaseMap, i.uv));
+                    half3 flat = normal, side = normalize(i.tangent.xyz);
+                    normal = normalize(side * bump.x + cross(flat, side) * i.tangent.w * bump.y + flat * bump.z);
+                    // In the shade the light comes from the sky, opposite the sun, so the relief can still be seen there.
+                    half3 sky = normalize(half3(-sun.direction.x, 1.2, -sun.direction.z));
+                    fill += 0.55 * (dot(normal, sky) - dot(flat, sky));
+                #endif
                 half facing = dot(normal, sun.direction);
                 half lit = lerp(smoothstep(-0.04, 0.08, facing), saturate(facing * 0.6 + 0.5), _Soft)
                     * smoothstep(0.35 - 0.35 * _Soft, 0.65 + 0.35 * _Soft, sun.shadowAttenuation);
@@ -103,11 +127,11 @@ Shader "NightHawkKiller/Toon"
                     base.rgb = lerp(base.rgb, _PaintColor.rgb, wet);
                 }
 
-                half3 color = base.rgb * lerp(_ShadeColor.rgb, half3(1, 1, 1), lit) * slope * lerp(1, lerp(0.62, 1, smoothstep(0, 0.9, i.world.y)), _Foot);
+                half3 color = base.rgb * lerp(_ShadeColor.rgb * fill, half3(1, 1, 1), lit) * slope * lerp(1, lerp(0.62, 1, smoothstep(0, 0.9, i.world.y)), _Foot);
                 half3 view = GetWorldSpaceNormalizeViewDir(i.world);
                 half gloss = dot(normal, normalize(view + sun.direction));
                 color += smoothstep(0.965, 0.98, gloss) * lit * max(_Shine, wet * 0.6) * 0.75;
-                return half4(color, 1);
+                return half4(lerp(color, _PlaceHaze.rgb, i.haze), 1);
             }
             ENDHLSL
         }

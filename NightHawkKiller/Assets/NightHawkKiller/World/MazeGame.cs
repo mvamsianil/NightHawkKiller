@@ -34,7 +34,6 @@ namespace NightHawkKiller.World
         [SerializeField] private PlayerInputState input;
         [SerializeField] private NinjaSquad squad;
         [SerializeField] private MazeExit exit;
-        [SerializeField] private LanternLights lanterns;
         [SerializeField] private PaintSplats splats;
         [SerializeField] private Butterflies butterflies;
         [SerializeField] private MenuStage stage;
@@ -124,11 +123,10 @@ namespace NightHawkKiller.World
 
         public void Retry() => PlayLevel(Level);
 
-        /// <summary>On to the next mission, whether this one is done or not.</summary>
+        /// <summary>On to the next mission. One that is not done can be left out, but only one at a time.</summary>
         public void SkipLevel()
         {
-            Progress.Skip(Level);
-            PlayLevel(Level + 1);
+            if (Progress.Skip(Level)) PlayLevel(Level + 1);
         }
 
         /// <summary>Leaves the level. Unless it is over, it can be resumed from the menu.</summary>
@@ -182,10 +180,13 @@ namespace NightHawkKiller.World
         private void ApplySettings()
         {
             AudioListener.volume = Progress.muted ? 0f : Progress.volume / 10f;
-            assist.enabled = Progress.aimAssist;
+            AllowAimHelp();
             Haptics.Enabled = Progress.vibration;
             PictureQuality.Apply((GraphicsLevel)Progress.graphics, Mode == GameMode.Menu, sun);
         }
+
+        /// <summary>Good players no longer need it, so the later missions do without.</summary>
+        private void AllowAimHelp() => assist.enabled = Progress.aimAssist && (Plan == null || Plan.Rules.AimHelp);
 
         private void Look(Theme theme)
         {
@@ -237,10 +238,12 @@ namespace NightHawkKiller.World
         {
             RemoveMaze();
             Plan = plan;
+            AllowAimHelp();
             Flow = saved == null ? new MissionFlow(plan.Spawns.Count) : new MissionFlow(plan.Spawns.Count, saved.defeated);
             Flow.Changed += OnFlowChanged;
             Seconds = saved?.seconds ?? 0f;
             Look(plan.Theme);
+            butterflies.gameObject.SetActive(Scenery.Butterflies);
             Maze = BuiltMaze.Build(plan, Scenery);
             NinjaSounds.Walk(Scenery.Footsteps);
             sounds.Enter(Scenery.Footsteps, Scenery.Ambience);
@@ -249,7 +252,6 @@ namespace NightHawkKiller.World
             if (saved != null) _collected.UnionWith(saved.collected);
             pickups.Place(plan, Maze, _collected);
             splats.Clear();
-            lanterns.Use(Maze.Lanterns, Scenery);
             exit.Place(Maze.Center(plan.Exit));
             exit.SetOpen(Flow.State == MissionState.ExitActive);
 
@@ -297,8 +299,7 @@ namespace NightHawkKiller.World
                 return;
             }
 
-            lanterns.Follow(player.transform.position);
-            butterflies.Follow(Maze, player.transform.position);
+            if (Scenery.Butterflies) butterflies.Follow(Maze, player.transform.position);
             if (weapon.AllDry) weapon.EnsurePistolBalls(Plan.Rules.SpareBalls); // Nobody ever runs out of colour.
             if (Flow.State == MissionState.Covered && (_downFor += Time.deltaTime) >= DownSeconds) Flow.Lose();
             if (!Flow.IsPlaying) return;

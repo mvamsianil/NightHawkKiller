@@ -65,6 +65,36 @@ namespace NightHawkKiller.Editor
 
         public ToyMesh Ball(Color color, Vector3 center, float radius) => Ball(color, center, Vector3.one * radius);
 
+        /// <summary>The upper part of a small ball with few corners, for things that come in heaps.</summary>
+        public ToyMesh Bead(Color color, Vector3 center, float radius)
+        {
+            var profile = new List<(Vector2 at, Vector2 way)>();
+            for (int i = 0; i <= 3; i++)
+            {
+                float a = Mathf.PI * (0.34f + 0.22f * i);
+                var p = new Vector2(Mathf.Sin(a), -Mathf.Cos(a));
+                profile.Add((p, p));
+            }
+            return Lathe(color, Matrix4x4.TRS(center, Quaternion.identity, Vector3.one * radius), profile, 7);
+        }
+
+        private ToyMesh Box(Color color, Vector3 center, Vector3 size, Quaternion turn)
+        {
+            for (int face = 0; face < 6; face++)
+            {
+                Vector3 normal = Vector3.zero, up = Vector3.zero;
+                int axis = face / 2;
+                normal[axis] = face % 2 == 0 ? 1f : -1f;
+                up[axis == 1 ? 2 : 1] = 1f;
+                Vector3 right = Vector3.Cross(up, -normal);
+                int first = _vertices.Count;
+                for (int i = 0; i < 4; i++)
+                    Add(color, center + turn * Vector3.Scale(normal + right * (i == 1 || i == 2 ? 1f : -1f) + up * (i >= 2 ? 1f : -1f), size * 0.5f), turn * normal);
+                _triangles.AddRange(new[] { first, first + 3, first + 2, first, first + 2, first + 1 });
+            }
+            return this;
+        }
+
         /// <summary>A round bar with soft ends. The two ends may differ in thickness.</summary>
         public ToyMesh Limb(Color color, Vector3 from, Vector3 to, float radius, float endRadius = -1f)
         {
@@ -261,6 +291,7 @@ namespace NightHawkKiller.Editor
         /// <summary>A block with rounded edges.</summary>
         public ToyMesh Block(Color color, Vector3 center, Vector3 size, float round, Quaternion? turn = null)
         {
+            if (_closeness < 1f && round <= 0.05f) return Box(color, center, size, turn ?? Quaternion.identity); // Nobody sees the soft edge from further away.
             Quaternion q = turn ?? Quaternion.identity;
             Vector3 half = size * 0.5f;
             round = Mathf.Min(round, Mathf.Min(half.x, Mathf.Min(half.y, half.z)));

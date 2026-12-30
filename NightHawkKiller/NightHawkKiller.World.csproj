@@ -52,20 +52,22 @@
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Data\BCLExtensions\TargetingPacks\netstandard2.1\analyzers\dotnet\roslyn4.4\cs\System.Text.Json.SourceGeneration.dll" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Assets\NightHawkKiller\World\LanternLights.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MazeGame.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MazeExit.cs" />
     <Compile Include="Assets\NightHawkKiller\World\Greenery.cs" />
     <Compile Include="Assets\NightHawkKiller\World\BuiltMaze.cs" />
+    <Compile Include="Assets\NightHawkKiller\World\BuiltMaze.Houses.cs" />
     <Compile Include="Assets\NightHawkKiller\World\Ninja.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MenuStage.cs" />
     <Compile Include="Assets\NightHawkKiller\World\NinjaSounds.cs" />
     <Compile Include="Assets\NightHawkKiller\World\PickupField.cs" />
     <Compile Include="Assets\NightHawkKiller\World\Butterflies.cs" />
+    <Compile Include="Assets\NightHawkKiller\World\BuiltMaze.Rocks.cs" />
     <Compile Include="Assets\NightHawkKiller\World\MeshBatch.cs" />
     <Compile Include="Assets\NightHawkKiller\World\NinjaSquad.cs" />
     <Compile Include="Assets\NightHawkKiller\World\SceneryDefinition.cs" />
     <Compile Include="Assets\NightHawkKiller\World\NinjaRig.cs" />
+    <Compile Include="Assets\NightHawkKiller\World\BuiltMaze.Plants.cs" />
     <Compile Include="Assets\NightHawkKiller\World\NinjaBalls.cs" />
   </ItemGroup>
   <ItemGroup>

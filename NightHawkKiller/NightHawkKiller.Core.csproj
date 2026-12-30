@@ -71,6 +71,7 @@
     <Compile Include="Assets\NightHawkKiller\Core\TouchRouter.cs" />
     <Compile Include="Assets\NightHawkKiller\Core\Maze\MazeGenerator.cs" />
     <Compile Include="Assets\NightHawkKiller\Core\WeaponStats.cs" />
+    <Compile Include="Assets\NightHawkKiller\Core\Maze\MazeGenerator.Places.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\NightHawkKiller\Core\NightHawkKiller.Core.asmdef" />

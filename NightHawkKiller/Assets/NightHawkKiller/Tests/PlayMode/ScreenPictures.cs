@@ -28,6 +28,9 @@ namespace NightHawkKiller.Tests
         [UnityTest]
         public IEnumerator Play() => InTheScene(TakePlay());
 
+        [UnityTest]
+        public IEnumerator Places() => InTheScene(TakePlaces());
+
         private IEnumerator InTheScene(IEnumerator pictures)
         {
             string folder = Path.Combine(Application.temporaryCachePath, "progress-pictures-" + System.Diagnostics.Process.GetCurrentProcess().Id);
@@ -67,6 +70,54 @@ namespace NightHawkKiller.Tests
             yield return Portraits();
         }
 
+        /// <summary>Every place: down a long path, at a crossing, close to a wall, and from above.</summary>
+        private IEnumerator TakePlaces()
+        {
+            for (int level = 1; level < 12; level++) _game.Progress.Complete(level);
+            for (int level = 7; level <= 12; level++)
+            {
+                _game.PlayLevel(level);
+                yield return null;
+                yield return null;
+                string name = "place-" + _game.Scenery.Theme.ToString().ToLowerInvariant();
+                int triangles = 0;
+                foreach (MeshFilter part in _game.Maze.GetComponentsInChildren<MeshFilter>()) triangles += (int)part.sharedMesh.GetIndexCount(0) / 3;
+                Debug.Log("[Pictures] " + name + " has " + triangles + " triangles in " + _game.Maze.GetComponentsInChildren<MeshFilter>().Length + " parts");
+                foreach (Ninja ninja in _game.Squad.Ninjas) ninja.gameObject.SetActive(false);
+                PlayerController player = _game.Player;
+                MazeLayout maze = _game.Plan.Maze;
+                int Reach(int c, int d)
+                {
+                    int steps = 0;
+                    for (int at = c; maze.Linked(at, d); at = maze.Neighbor(at, d)) steps++;
+                    return steps;
+                }
+                var views = (from c in Enumerable.Range(0, maze.Count) where !maze.IsSolid(c) from d in Enumerable.Range(0, 4) orderby Reach(c, d) descending, c select (cell: c, dir: d)).ToArray();
+                var chosen = new[] { views[0], views.First(v => Mathf.Abs(maze.X(v.cell) - maze.X(views[0].cell)) + Mathf.Abs(maze.Y(v.cell) - maze.Y(views[0].cell)) > 5) };
+                for (int i = 0; i < 2; i++)
+                {
+                    player.Teleport(_game.Maze.Center(chosen[i].cell) + Vector3.up * 0.05f - BuiltMaze.Direction(chosen[i].dir) * 0.9f, chosen[i].dir * 90f + (i == 0 ? 6f : -14f));
+                    yield return new WaitForSeconds(0.2f);
+                    yield return Take(name + "-" + (i + 1));
+                }
+                int near = views.First(v => !maze.Linked(v.cell, v.dir + 1 & 3) && Reach(v.cell, v.dir) > 0).cell;
+                int facing = Enumerable.Range(0, 4).First(d => !maze.Linked(near, d));
+                player.Teleport(_game.Maze.Center(near) + Vector3.up * 0.05f - BuiltMaze.Direction(facing) * 1.2f, facing * 90f + 22f);
+                yield return new WaitForSeconds(0.2f);
+                yield return Take(name + "-3");
+                player.enabled = false;
+                Camera view = Camera.main;
+                Vector3 local = view.transform.localPosition;
+                Quaternion turned = view.transform.localRotation;
+                float width = maze.Width * BuiltMaze.CellSize;
+                view.transform.SetPositionAndRotation(new Vector3(width * 0.5f, 15f, -5f), Quaternion.Euler(33f, 0f, 0f));
+                yield return Take(name + "-4");
+                view.transform.localPosition = local;
+                view.transform.localRotation = turned;
+                player.enabled = true;
+            }
+        }
+
         private IEnumerator TakeMenus()
         {
             yield return Take("home-new");
@@ -104,6 +155,9 @@ namespace NightHawkKiller.Tests
             foreach (Ninja ninja in _game.Squad.Ninjas) ninja.GetComponent<Damageable>().ApplyDamage(1000f);
             _game.Flow.ReachExit();
             yield return Take("result");
+            _game.Progress.skipped.Add(3);
+            _game.Progress.completed.Remove(3);
+            _game.Progress.completed.Remove(1);
             _game.PlayLevel(1);
             yield return null;
             for (int i = 0; i < 6; i++) _game.Squad.Ninjas[i].GetComponent<Damageable>().ApplyDamage(1000f);

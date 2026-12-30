@@ -279,9 +279,14 @@ namespace NightHawkKiller.UI
                     button.Face.color = Won ? Palette.Card : Palette.Chosen; // The bright button is the one most players want.
                     break;
                 case MenuAction.Skip:
-                    if (!shown || Current != Screens.Result) break;
-                    button.Label.text = Won ? "NEXT MISSION" : "SKIP MISSION";
-                    button.Face.color = Won ? Palette.Chosen : Palette.Card;
+                    if (!shown) break;
+                    // One mission can be left out. Before the next one, it has to be finished.
+                    int owed = progress.Owed(game.Level);
+                    bool next = Current == Screens.Result && Won;
+                    button.Label.text = next ? "NEXT MISSION" : owed > 0 ? "FINISH MISSION " + owed + " FIRST" : "SKIP MISSION";
+                    button.Label.color = owed > 0 ? Palette.Faint : Palette.Words;
+                    button.Button.interactable = owed == 0;
+                    button.Face.color = next ? Palette.Chosen : Palette.Card;
                     break;
                 case MenuAction.Section: button.Face.color = button.Level == Section ? Palette.Chosen : Palette.Quiet; break;
                 case MenuAction.Graphics: button.Face.color = button.Level == progress.graphics ? Palette.Chosen : Palette.Card; break;

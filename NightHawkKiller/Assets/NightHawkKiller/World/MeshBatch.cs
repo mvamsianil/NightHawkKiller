@@ -30,6 +30,87 @@ namespace NightHawkKiller.World
             foreach (int index in shape.triangles) _triangles.Add(first + index);
         }
 
+        /// <summary>A painted box. Only for materials that use the colours of the mesh.</summary>
+        public void Block(Color color, Vector3 center, Vector3 size, Quaternion? turn = null)
+        {
+            Quaternion q = turn ?? Quaternion.identity;
+            for (int face = 0; face < 6; face++)
+            {
+                Vector3 normal = default, right = default, up = default;
+                int axis = face / 2;
+                normal[axis] = face % 2 == 0 ? 1f : -1f;
+                up[axis == 1 ? 2 : 1] = 1f;
+                right = Vector3.Cross(up, -normal);
+                Sheet(color, center + q * Vector3.Scale(normal - right - up, size * 0.5f), center + q * Vector3.Scale(normal + right - up, size * 0.5f),
+                    center + q * Vector3.Scale(normal + right + up, size * 0.5f), center + q * Vector3.Scale(normal - right + up, size * 0.5f));
+            }
+        }
+
+        /// <summary>A painted flat piece with four corners, seen from the side where they run left below, right below, right above, left above.</summary>
+        public void Sheet(Color color, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool bothSides = false)
+        {
+            int first = _vertices.Count;
+            Vector3 normal = Vector3.Cross(d - a, b - a).normalized;
+            if (normal == Vector3.zero) normal = Vector3.Cross(c - a, b - a).normalized;
+            Color paint = color.linear;
+            foreach (Vector3 corner in new[] { a, b, c, d })
+            {
+                _vertices.Add(corner);
+                _normals.Add(normal);
+                _tangents.Add(new Vector4(1f, 0f, 0f, -1f));
+                _uvs.Add(Vector2.zero);
+                _colors.Add(paint);
+            }
+            Triangles(first);
+            if (bothSides) Sheet(color, b, a, d, c);
+        }
+
+        /// <summary>One side of a roof, between its lower edge from a to b and its upper edge from d to c. The picture runs up the slope.</summary>
+        public void Slope(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            int first = _vertices.Count;
+            Vector3 across = (b - a).normalized, normal = Vector3.Cross(d - a, b - a).normalized, up = Vector3.Cross(across, normal);
+            float start = Vector3.Dot(a, across);
+            foreach (Vector3 corner in new[] { a, b, c, d })
+            {
+                _vertices.Add(corner);
+                _normals.Add(normal);
+                _tangents.Add(new Vector4(across.x, across.y, across.z, -1f));
+                _uvs.Add(new Vector2(start + Vector3.Dot(corner - a, across), Mathf.Abs(Vector3.Dot(corner - a, up))));
+            }
+            Triangles(first);
+        }
+
+        /// <summary>A rough surface through rows of points, from below upwards. In each row they run to the right, seen from outside.</summary>
+        public void Rough(Vector3[,] points)
+        {
+            int rows = points.GetLength(0), columns = points.GetLength(1), first = _vertices.Count;
+            var along = new float[columns];
+            float up = 0f;
+            for (int r = 0; r < rows; r++)
+            {
+                if (r > 0) up += Vector3.Distance(points[r - 1, columns / 2], points[r, columns / 2]);
+                for (int c = 0; c < columns; c++)
+                {
+                    if (r == 0 && c > 0) along[c] = along[c - 1] + Vector3.Distance(points[0, c - 1], points[0, c]);
+                    Vector3 right = points[r, Mathf.Min(c + 1, columns - 1)] - points[r, Mathf.Max(c - 1, 0)], rise = points[Mathf.Min(r + 1, rows - 1), c] - points[Mathf.Max(r - 1, 0), c];
+                    if (right.sqrMagnitude < 1e-6f) right = points[0, Mathf.Min(c + 1, columns - 1)] - points[0, Mathf.Max(c - 1, 0)];
+                    right.Normalize();
+                    _vertices.Add(points[r, c]);
+                    _normals.Add(Vector3.Cross(rise, right).normalized);
+                    _tangents.Add(new Vector4(right.x, right.y, right.z, -1f));
+                    _uvs.Add(new Vector2(along[c], up));
+                }
+            }
+            for (int r = 0; r + 1 < rows; r++)
+                for (int c = 0; c + 1 < columns; c++)
+                {
+                    int a = first + r * columns + c, d = a + columns;
+                    _triangles.Add(a); _triangles.Add(d); _triangles.Add(d + 1);
+                    _triangles.Add(a); _triangles.Add(d + 1); _triangles.Add(a + 1);
+                }
+        }
+
         private static readonly float[] Bend = { 0f, 0.35f, 0.7f, 1f };
 
         /// <summary>A ball whose texture is measured in metres, as on the boxes.</summary>
