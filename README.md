@@ -57,6 +57,13 @@ The code and the project folder still use the old name, NightHawkKiller. The sce
 
 The ninjas' faces, the paint and the menu shapes are drawn by `tools/build_kids_art.py`, and the surfaces, plants and skies of the places are made from free photographs by `tools/build_place_art.py`, which downloads them once into `tools/cache` (both need `numpy`, `scipy` and `pillow`), and the sounds are made by `tools/build_kids_sounds.py` (needs `numpy`). To see every menu screen and place as a picture, run `unity test . --mode PlayMode --filter ScreenPictures`; they are saved in `Logs/screens`.
 
+## Releases
+
+Every build that goes to a phone or to GitHub has its own version number. Every version has a file `docs/PR-v<version>.md` that says what changed, what did not, how it was tested and what is still open. Its text is also the description of the pull request.
+
+- [5.1.0](docs/PR-v5.1.0.md)
+- [5.0.0](docs/PR-v5.0.0.md)
+
 ## Documents
 
 - [Requirements for kids](docs/RequirementsForKids.md)
