@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: b518c96892ae2f54ebc72aeeb1df849f, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _NORMALMAP
   m_InvalidKeywords:
   - _SOFT_ON
   m_LightmapFlags: 4
@@ -26,8 +27,12 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: dedbfb1879714c943ac016a5a35d4012, type: 3}
+        m_Texture: {fileID: 2800000, guid: bfce636ec1572f84289ea432241c0e8a, type: 3}
         m_Scale: {x: 0.4, y: 0.4}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 34d710cb1ee533b4a9f1733b8c559c2a, type: 3}
+        m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:

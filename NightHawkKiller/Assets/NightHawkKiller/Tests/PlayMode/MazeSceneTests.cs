@@ -59,12 +59,12 @@ namespace NightHawkKiller.Tests
             SaveStore.Folder = null;
         }
 
-        /// <summary>Another campaign level, going round all four difficulties and never repeating.</summary>
+        /// <summary>Another campaign level, going round all five difficulties and never repeating. The place changes every time.</summary>
         private void NextMaze()
         {
-            int[] first = { 1, 6, 13, 21 }, count = { 5, 7, 8, 32 };
-            int tier = _round % 4;
-            _game.Load(Campaign.Create(first[tier] + _round / 4 % count[tier], _game.Library));
+            int[] first = { 1, 6, 13, 21, 31 }, count = { 5, 7, 8, 10, 32 };
+            int tier = _round % 5;
+            _game.Load(Campaign.Create(first[tier] + _round / 5 % count[tier], _game.Library));
             _round++;
         }
 
@@ -642,28 +642,88 @@ namespace NightHawkKiller.Tests
         private IEnumerator AimAndPop(PlayerInputState input, Ninja target)
         {
             yield return new WaitForSeconds(0.3f);
+            target.enabled = false; // It stands still, or it could walk out of the way of the ball.
             Vector3 to = target.transform.position - _player.transform.position; // It may have walked on meanwhile.
             _player.Teleport(_player.transform.position, Quaternion.LookRotation(to).eulerAngles.y);
-            yield return null;
+            // Down to its body: ninjas are smaller than the player, so a level ball may fly over the cap.
+            Transform eye = Camera.main.transform;
+            for (int i = 0; i < 30; i++)
+            {
+                Vector3 body = eye.InverseTransformPoint(target.GetComponent<AimTarget>().Point);
+                float up = Mathf.Atan2(body.y, body.z) * Mathf.Rad2Deg;
+                if (Mathf.Abs(up) < 0.3f) break;
+                input.Look = new Vector2(0f, up);
+                yield return null;
+            }
+            input.Look = Vector2.zero;
             input.FirePressed = true;
             yield return null;
             input.FirePressed = false;
             Assert.AreEqual(0, _weapon.ShotsHit, "the ball is still in the air");
             yield return new WaitForSeconds(0.35f);
+            target.enabled = true;
         }
 
         [UnityTest]
-        public IEnumerator Garden_IsComplete_AndSunny()
+        public IEnumerator EveryPlace_IsComplete_AndSunny()
         {
-            foreach (int level in new[] { 1, 6, 13, 21, 80 })
+            var titles = new HashSet<string>();
+            foreach (int level in new[] { 1, 2, 3, 4, 5, 6, 31, 32, 33, 34, 35, 36 })
             {
                 _game.Load(Campaign.Create(level, _game.Library));
                 yield return null;
-                Assert.AreEqual(Theme.Garden, _game.Scenery.Theme);
+                Assert.AreEqual(Campaign.ThemeOf(level), _game.Scenery.Theme);
+                titles.Add(_game.Scenery.Title);
                 Assert.IsNotNull(RenderSettings.skybox);
                 Assert.AreEqual(0f, RenderSettings.fogDensity);
-                Assert.IsFalse(_game.Maze.GetComponentsInChildren<MeshRenderer>().Any(r => r.sharedMaterial == null));
+                foreach (MeshRenderer part in _game.Maze.GetComponentsInChildren<MeshRenderer>())
+                {
+                    Assert.IsNotNull(part.sharedMaterial);
+                    // What is painted needs a colour in every corner.
+                    if (part.sharedMaterial == _game.Scenery.Trim) Assert.IsTrue(part.GetComponent<MeshFilter>().sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), _game.Scenery.Title);
+                }
+                foreach (Collider wall in _game.Maze.GetComponentsInChildren<Collider>()) Assert.IsTrue(wall is BoxCollider box && box.size.x > 0f && box.size.y > 0f && box.size.z > 0f);
             }
+            Assert.AreEqual(6, titles.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator AimHelp_StopsAfterMissionTwenty_AndComesBackBefore()
+        {
+            var assist = Object.FindAnyObjectByType<AimAssist>();
+            _game.Progress.unlocked = 21;
+            _game.SetControls(5, true);
+            Assert.IsTrue(assist.enabled);
+            _game.PlayLevel(20);
+            yield return null;
+            Assert.IsTrue(assist.enabled);
+            _game.PlayLevel(21);
+            yield return null;
+            Assert.IsFalse(assist.enabled);
+            _game.SetControls(6, true);
+            Assert.IsFalse(assist.enabled, "changing a setting does not bring it back");
+            _game.PlayLevel(1);
+            yield return null;
+            Assert.IsTrue(assist.enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator SecondSkip_IsRefused_UntilTheFirstMissionIsFinished()
+        {
+            _game.SkipLevel();
+            yield return null;
+            Assert.AreEqual(2, _game.Level);
+            _game.Pause();
+            yield return null;
+            CollectionAssert.Contains(Texts(), "FINISH MISSION 1 FIRST");
+            MenuButton skip = Object.FindObjectsByType<MenuButton>(FindObjectsSortMode.None).Single(b => b.Action == MenuAction.Skip);
+            Assert.IsFalse(skip.Button.interactable);
+            _game.SkipLevel();
+            Assert.AreEqual((2, 2), (_game.Level, _game.Progress.unlocked));
+            _game.PlayLevel(1);
+            _game.Pause();
+            yield return null;
+            Assert.IsTrue(skip.Button.interactable, "the mission that was skipped can be left again");
         }
 
         [UnityTest]
@@ -731,21 +791,21 @@ namespace NightHawkKiller.Tests
         }
 
         [UnityTest]
-        public IEnumerator HardestMission_HasFifteenNinjas_FewHelps_AndIsFollowedByAnother()
+        public IEnumerator HardestMission_HasTwentyNinjas_FewHelps_AndIsFollowedByAnother()
         {
             _game.Progress.unlocked = 41;
             _game.PlayLevel(41); // Beyond the forty there used to be.
             yield return null;
             yield return null;
-            Assert.AreEqual((15, 15), (_game.Squad.Ninjas.Count(n => n.IsAlive), Object.FindAnyObjectByType<MiniMap>().GetComponentsInChildren<RectTransform>().Count(m => m.name == "Ninja")));
+            Assert.AreEqual((20, 20), (_game.Squad.Ninjas.Count(n => n.IsAlive), Object.FindAnyObjectByType<MiniMap>().GetComponentsInChildren<RectTransform>().Count(m => m.name == "Ninja")));
             string[] hud = Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None).Select(t => t.text).ToArray();
-            CollectionAssert.Contains(hud, "NINJAS TAGGED 0/15");
+            CollectionAssert.Contains(hud, "NINJAS TAGGED 0/20");
             Assert.IsTrue(hud.Any(t => t.StartsWith("MISSION 41\n")));
             Assert.AreEqual((1, 2, 0), (_game.Pickups.Items.Count(i => i.Kind == PickupKind.Weapon), _game.Pickups.Items.Count(i => i.Kind == PickupKind.Ammo), _game.Pickups.Items.Count(i => i.Kind == PickupKind.Medkit)));
-            for (int i = 0; i < 14; i++) Kill(_game.Squad.Ninjas[i]);
+            for (int i = 0; i < 19; i++) Kill(_game.Squad.Ninjas[i]);
             yield return StandOn(_game.Plan.Exit);
-            Assert.AreEqual(MissionState.Hunting, _game.Flow.State, "fourteen are not enough");
-            Kill(_game.Squad.Ninjas[14]);
+            Assert.AreEqual(MissionState.Hunting, _game.Flow.State, "nineteen are not enough");
+            Kill(_game.Squad.Ninjas[19]);
             yield return StandOn(_game.Plan.Exit);
             Assert.AreEqual(MissionState.Victory, _game.Flow.State);
             yield return new WaitForSecondsRealtime(0.4f);
@@ -755,7 +815,7 @@ namespace NightHawkKiller.Tests
             Assert.AreEqual((GameMode.Playing, 42, true), (_game.Mode, _game.Level, _game.Progress.IsCompleted(41)));
             Assert.IsEmpty(_game.Progress.skipped);
 
-            _game.PlayLevel(1); // Back to fewer: nothing of the other five may stay behind.
+            _game.PlayLevel(1); // Back to fewer: nothing of the other ten may stay behind.
             yield return null;
             yield return null;
             Assert.AreEqual((10, 10), (_game.Squad.Ninjas.Count, Object.FindObjectsByType<Ninja>(FindObjectsSortMode.None).Length));

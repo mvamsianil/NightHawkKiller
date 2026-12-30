@@ -3,10 +3,14 @@ using System.Collections.Generic;
 
 namespace NightHawkKiller.Core
 {
-    public enum MazeFamily { Backtracker, Prim, Braided, Rooms, Ring, Cavern, Hub, Hybrid }
+    /// <summary>
+    /// The kinds of layout. The last five belong to one place each: homes around courtyards, the lanes of a market,
+    /// the blocks of a town, trails through a jungle, and ledges around mountain tops.
+    /// </summary>
+    public enum MazeFamily { Backtracker, Prim, Braided, Rooms, Ring, Cavern, Hub, Hybrid, Courtyards, Lanes, Blocks, Trails, Ledges }
 
     /// <summary>Builds a layout from a family, a size and a seed. The same three values always give the same layout.</summary>
-    public static class MazeGenerator
+    public static partial class MazeGenerator
     {
         /// <summary>Raise this whenever a change here alters existing layouts, then rebuild the library.</summary>
         public const int Version = 1;
@@ -40,6 +44,11 @@ namespace NightHawkKiller.Core
                 case MazeFamily.Cavern: Cavern(maze, rng); break;
                 case MazeFamily.Hub: Hub(maze, rng, region); break;
                 case MazeFamily.Hybrid: Hybrid(maze, rng, region); break;
+                case MazeFamily.Courtyards: Courtyards(maze, rng, region); break;
+                case MazeFamily.Lanes: Lanes(maze, rng); break;
+                case MazeFamily.Blocks: Blocks(maze, rng); break;
+                case MazeFamily.Trails: Trails(maze, rng, region); break;
+                case MazeFamily.Ledges: Ledges(maze, rng); break;
                 default: throw new ArgumentOutOfRangeException(nameof(family));
             }
 

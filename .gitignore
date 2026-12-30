@@ -1,9 +1,11 @@
 # Unity generated folders
-/NightHawkKiller/[Ll]ibrary/
 /NightHawkKiller/[Tt]emp/
 /NightHawkKiller/.utmp/
 /NightHawkKiller/[Oo]bj/
+/NightHawkKiller/[Bb]uild/
+/NightHawkKiller/[Ll]ibrary/
 /NightHawkKiller/[Ll]ogs/
+/NightHawkKiller/[Uu]serSettings/
 /NightHawkKiller/[Mm]emoryCaptures/
 /NightHawkKiller/[Rr]ecordings/
 
@@ -36,3 +38,6 @@ Thumbs.db
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Downloaded pictures
+/tools/cache/

@@ -20,7 +20,8 @@ namespace NightHawkKiller.Tests
                 MissionPlan plan = Campaign.Create(level, library);
                 Assert.IsNull(MissionValidator.Check(plan), "level " + level);
                 Assert.IsTrue(shapes.Add(MazeAnalysis.ShapeHash(plan.Maze)), "layout repeated at level " + level);
-                Assert.AreEqual(Theme.Garden, plan.Theme, "the only place with a cartoon look so far");
+                Assert.AreEqual(Campaign.Tour[(level - 1) % 6], plan.Theme, "every mission is in another place");
+                CollectionAssert.Contains(Campaign.FamiliesOf(plan.Theme), plan.Entry.Family, "every place has its own kind of maze");
                 StringAssert.Contains($"-T{(int)plan.Theme:00}-", plan.Id);
                 if (level % 10 != 0) continue;
                 MissionPlan again = Campaign.Create(level, library);
@@ -36,7 +37,7 @@ namespace NightHawkKiller.Tests
         {
             LevelRules before = LevelRules.For(1);
             Assert.AreEqual((10, 1, LevelRules.MostBuckets, LevelRules.MostTowels, Difficulty.Easy), (before.Ninjas, before.MaxAttackers, before.Buckets, before.Towels, before.Difficulty));
-            for (int level = 2; level <= 60; level++)
+            for (int level = 2; level <= 80; level++)
             {
                 LevelRules now = LevelRules.For(level);
                 string at = "level " + level;
@@ -49,17 +50,21 @@ namespace NightHawkKiller.Tests
                     && now.Towels <= before.Towels && now.SpareBalls <= before.SpareBalls, at + " helps more");
                 before = now;
             }
-            Assert.AreEqual((15, 4, 2, 0, Difficulty.Expert), (before.Ninjas, before.MaxAttackers, before.Buckets, before.Towels, before.Difficulty));
+            Assert.AreEqual((20, 5, 2, 0, Difficulty.Extreme), (before.Ninjas, before.MaxAttackers, before.Buckets, before.Towels, before.Difficulty));
             Assert.GreaterOrEqual(before.SpareBalls, 8, "nobody may get stuck without a ball");
             Assert.GreaterOrEqual(before.DetectSeconds, 0.45f, "a ninja still needs a moment to be sure");
-            Assert.AreEqual(15, LevelRules.For(20).Ninjas);
+            Assert.AreEqual((15, 20), (LevelRules.For(15).Ninjas, LevelRules.For(30).Ninjas));
+            for (int tier = 0; tier < 5; tier++) // From easy to extreme.
+                Assert.AreEqual((Difficulty)(tier + 1), LevelRules.For(new[] { 5, 12, 20, 30, 31 }[tier]).Difficulty);
+            Assert.IsTrue(LevelRules.For(20).AimHelp);
+            Assert.IsFalse(LevelRules.For(21).AimHelp);
         }
 
         [Test]
         public void Progress_SkippingUnlocksWithoutCompleting_AndThereIsAlwaysANextOne()
         {
             var progress = new GameProgress();
-            progress.Skip(1);
+            Assert.IsTrue(progress.Skip(1));
             Assert.IsTrue(progress.IsUnlocked(2));
             Assert.IsFalse(progress.IsCompleted(1));
             progress.Complete(1);
@@ -69,6 +74,33 @@ namespace NightHawkKiller.Tests
             progress.currentLevel = 41;
             progress.Repair();
             Assert.AreEqual((41, 41), (progress.unlocked, progress.currentLevel));
+        }
+
+        [Test]
+        public void Skipping_IsAllowedForOneMissionAtATime()
+        {
+            var progress = new GameProgress();
+            Assert.AreEqual(0, progress.Owed(1));
+            Assert.IsTrue(progress.Skip(1));
+            Assert.AreEqual((1, 2), (progress.Owed(2), progress.unlocked));
+            Assert.IsFalse(progress.Skip(2), "mission 1 comes first");
+            Assert.IsFalse(progress.IsUnlocked(3));
+            Assert.IsTrue(progress.Skip(1), "the same one again is not another one");
+            progress.Complete(2);
+            Assert.IsTrue(progress.Skip(2), "a finished mission is no skip: this is the way on");
+            Assert.IsFalse(progress.Skip(3));
+            progress.Complete(1);
+            Assert.IsTrue(progress.Skip(3), "nothing is owed any more");
+            Assert.AreEqual(3, progress.Owed(4));
+
+            // Somebody who skipped several in an older version has to finish all of them.
+            progress = new GameProgress { unlocked = 6, skipped = new List<int> { 2, 4 } };
+            progress.Repair();
+            Assert.IsFalse(progress.Skip(6));
+            progress.Complete(2);
+            Assert.AreEqual(4, progress.Owed(6));
+            progress.Complete(4);
+            Assert.IsTrue(progress.Skip(6));
         }
 
         [Test]

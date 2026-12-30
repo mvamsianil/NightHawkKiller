@@ -25,7 +25,7 @@ Everything below this point is **suggested**, until you approve it.
 ## 2. What stays
 
 - Maze engine, map, and the rule that every maze can be finished.
-- A fixed number of ninjas in each mission, from 10 to 15 (4.1.0). A tagged ninja leaves for good, and the exit opens after the last one.
+- A fixed number of ninjas in each mission, from 10 to 20 (4.2.0). A tagged ninja leaves for good, and the exit opens after the last one.
 - Ninjas that patrol, hide, listen and search. They never see through walls.
 - Joystick on the left, looking around on the right.
 - Resume, saved progress, missions without an end (4.1.0), Settings with two panes, vibration.
@@ -72,7 +72,7 @@ No blood, no bodies, no screams, no skulls and no real weapons, anywhere in the 
 |---|---|
 | K19 | Four action buttons: **Pop**, **Swap toy**, **Hide** (tap twice to jump) and **Towel** |
 | K20 | **Decided 2026-12-25:** Aim and Refill are removed, and so is the zoom. The toys are more accurate instead. The Towel button stays, because the bar no longer fills by itself and the player should choose the moment |
-| K21 | Aim help is on and stronger. It still never fires by itself |
+| K21 | Aim help is on and stronger. It still never fires by itself. **Decided 2026-12-25 (4.2.0):** from mission 21 on there is no aim help, whatever is chosen in Settings |
 | K22 | Pictures on the buttons, so children who cannot read English can play |
 | K23 | The first mission teaches one thing at a time: walk, look, pop, find the exit |
 
@@ -80,21 +80,25 @@ No blood, no bodies, no screams, no skulls and no real weapons, anywhere in the 
 
 | No. | Today | Kid-friendly version |
 |---|---|---|
-| K24 | Mazes from 10×10 to 16×16 | **Decided 2026-12-25 (4.1.0):** mazes grow from mission to mission, and there is always a next one |
+| K24 | Mazes from 10×10 to 16×16 | **Decided 2026-12-25 (4.2.0):** from 10×10 to 18×18. Mazes grow with the difficulty, and there is always a next one |
 | K25 | 5 to 9 minutes for a mission | 3 to 5 minutes |
-| K26 | Up to three ninjas attack together | **Decided 2026-12-25 (4.1.0):** one at a time in missions 1 to 3, two up to mission 11, three up to mission 23, then four |
+| K26 | Up to three ninjas attack together | **Decided 2026-12-25 (4.2.0):** one at a time in missions 1 to 3, two up to mission 9, three up to 19, four up to 34, then five |
 | K27 | The last ninjas are hard to find | An arrow points to the nearest ninja when three or fewer are left, or after 45 seconds without finding one |
-| K28 | Easy, Normal, Hard, Expert | **Decided 2026-12-25 (4.1.0):** every mission is a little harder than the one before, up to mission 30 (table below) |
+| K28 | Easy, Normal, Hard, Expert | **Decided 2026-12-25 (4.2.0):** Easy to mission 5, Normal to 12, Hard to 20, Expert to 30, then Extreme. Every mission is at least as hard as the one before, up to mission 50 (table below) |
 | K29 | Accuracy and damage on the results screen | One to three stars. A player covered in paint sees a friendly "Splat!" with "Try again", never the word "failed" |
 
-How the missions get harder (4.1.0):
+How the missions get harder (4.2.0):
 
-| Mission | 1 | 5 | 10 | 20 | 30 and later |
-|---|---|---|---|---|---|
-| Ninjas | 10 | 11 | 12 | 15 | 15 |
-| Buckets of balls | 8 | 7 | 6 | 3 | 2 |
-| Towels | 2 | 2 | 1 | 1 | 0 |
-| Ninjas that attack together | 1 | 2 | 2 | 3 | 4 |
+| Mission | 1 | 5 | 10 | 20 | 30 | 50 and later |
+|---|---|---|---|---|---|---|
+| Difficulty | Easy | Easy | Normal | Hard | Expert | Extreme |
+| Ninjas | 10 | 11 | 13 | 16 | 20 | 20 |
+| Buckets of balls | 8 | 7 | 6 | 3 | 2 | 2 |
+| Towels | 2 | 2 | 1 | 1 | 0 | 0 |
+| Ninjas that attack together | 1 | 2 | 3 | 4 | 4 | 5 |
+| Aim help | Yes | Yes | Yes | Yes | No | No |
+
+**K62, decided 2026-12-25 (4.2.0):** a player can skip a mission, but only one at a time. It has to be finished before another one can be skipped.
 
 Ninjas also notice the player sooner, throw faster and call more friends. The Missions page shows only the newest missions and the next one, never the whole list.
 
@@ -128,7 +132,8 @@ Changed on 2026-12-25 to follow the reference picture you sent.
 
 | No. | Today | Kid-friendly version |
 |---|---|---|
-| K30 | Hedge garden | The same garden in bright sunshine, with flowers, butterflies and fountains |
+| K30 | Hedge garden | **Decided 2026-12-25 (4.2.0):** a more realistic garden in bright sunshine, with leaves, flowers and a sky from photographs, and butterflies |
+| K61 | | **Decided 2026-12-25 (4.2.0):** five new places: Chinese courtyard, Indian market, American street, jungle and mountains. Each has its own maze layouts, look and sounds. The place changes with every mission |
 | K31 | Grand villa | Giant playroom with toys and building blocks |
 | K32 | Steel factory | Toy factory with moving belts and gift boxes |
 | K33 | Shopping mall | Candy shop street |
@@ -170,7 +175,7 @@ These come from a short search on 2026-12-25. Check them again before release, a
 |---|---|---|
 | 1. Look and feel | One sunny garden maze with the pop pistol, colour pop balls and splats, cartoon ninjas, a bright, natural garden and sky, and new sounds, as a separate app on your phone | You like how the ninjas, the garden and the paint look and feel |
 | 2. Easy to play | Fewer buttons, "All clean" bar and one life (done 2026-12-25), hint arrow, smaller mazes, first mission that teaches | A child can finish the first mission without help |
-| 3. The whole game | Five places, stars and stickers, new menus, music | The missions can be finished, checked by automated tests |
+| 3. The whole game | Five places (done in 4.2.0), stars and stickers, new menus, music | The missions can be finished, checked by automated tests |
 | 4. Ready for the store | For parents page, privacy page, icon, store pictures, age rating | The Google Play checks are passed |
 
 **Main risks**

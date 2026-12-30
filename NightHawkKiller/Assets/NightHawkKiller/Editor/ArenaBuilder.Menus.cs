@@ -106,7 +106,7 @@ namespace NightHawkKiller.Editor
             info.lineSpacing = 1.05f;
             Item(MenuAction.Play, Rect("Resume", saved, Right, Right, new Vector2(-452f, 0f), new Vector2(270f, 100f)), "RESUME", 40, "Panel", true);
             Item(MenuAction.StartOver, Rect("StartOver", saved, Right, Right, new Vector2(-162f, 0f), new Vector2(284f, 100f)), "START OVER", 40, "Panel");
-            Text hint = Label("Hint", safe, "FINISH OR SKIP A MISSION TO OPEN THE NEXT ONE!", 34, TextAnchor.MiddleLeft, TopLeft, new Vector2(74f, -200f), new Vector2(1200f, 50f));
+            Text hint = Label("Hint", safe, "FINISH A MISSION TO OPEN THE NEXT ONE. YOU CAN SKIP ONE AT A TIME!", 34, TextAnchor.MiddleLeft, TopLeft, new Vector2(74f, -200f), new Vector2(1200f, 50f));
             hint.color = Palette.Soft;
 
             // Large cards for the newest missions only. What they say is decided when the page opens.
@@ -197,7 +197,7 @@ namespace NightHawkKiller.Editor
 
             at = Section("Aim", "AIM HELP");
             Set(menus, "aimHelpSwitch", SwitchRow(at, 130f, "AimHelp", "AIM HELP", MenuAction.AimAssist));
-            Note(at, 278f, "Slows the view when your aim is already close to a ninja, and pulls it slightly towards them. It never pops for you.");
+            Note(at, 278f, "Slows the view when your aim is already close to a ninja, and pulls it slightly towards them. It never pops for you.\n\nIt works up to mission " + LevelRules.LastAimHelp + ". From mission " + (LevelRules.LastAimHelp + 1) + " on you aim all by yourself, whatever you choose here.");
 
             at = Section("Graphics", "GRAPHICS");
             for (int i = 0; i < 3; i++)
@@ -234,11 +234,12 @@ namespace NightHawkKiller.Editor
 
         private static string Topic(string title, string text) => "<color=#" + ColorUtility.ToHtmlStringRGB(Palette.Pink) + ">" + title + "</color>\n" + text + "\n\n";
 
-        private static string GameInfo => Topic("THE GAME", "Cheeky ninjas are hiding in the garden maze. Tag them all with color pop balls, and the rainbow gate wakes up. Then run to the rainbow!")
+        private static string GameInfo => Topic("THE GAME", "Cheeky ninjas are hiding in a maze: in a garden, a Chinese courtyard, an Indian market, an American street, a jungle or the mountains. Every mission takes you to another place. Tag them all with color pop balls, and the rainbow gate wakes up. Then run to the rainbow!")
             + Topic("MOVING", "Slide your left thumb to walk, and push all the way forward to run. Slide your right thumb to look around. Tap HIDE once to duck or stand, and twice quickly to jump. Ninjas hear running from further away.")
             + Topic("POPPING", "Hold POP! to shoot color balls. The number shows how many are left. Tag a ninja that has not noticed you with a single ball, and it is a SNEAKY POP! That does not work on ninjas with a purple headband.")
             + Topic("PAINT ON YOU", "The ninjas throw color balls too. Step aside! Every ball that hits you takes some of the ALL CLEAN bar, and it does not fill up again by itself. When it is empty you are covered in paint, and the mission starts from the beginning.")
-            + Topic("MISSIONS", "There is always a next one, and it is a little harder. You start with 10 ninjas in a small maze. From mission 20 there are 15. They notice you sooner, help each other and throw faster, while there are fewer buckets and towels.")
+            + Topic("MISSIONS", "There is always a next one, and it is a little harder: EASY up to mission 5, NORMAL up to 12, HARD up to 20, EXPERT up to 30, and EXTREME after that. You start with 10 ninjas in a small maze. From mission 30 there are 20. They notice you sooner, help each other and throw faster, while there are fewer buckets and towels. From mission 21 there is no aim help.")
+            + Topic("SKIPPING", "Stuck? You can skip a mission, but only one at a time. Go back and finish it before you skip another.")
             + Topic("TOYS", "You start with the Pop pistol. The Color blaster lies somewhere in every maze: it is faster, but loud. Walk over it to take it, and tap SWAP TOY to change. A bucket has color balls for both. There is nothing to refill.")
             + Topic("TOWELS", "Tap TOWEL to wipe all the paint off and fill the ALL CLEAN bar. The first missions have two, later ones have one, and from mission 25 you must do without. Save them for when you need them!")
             + Topic("THE MAP", "At the top left. You are the dark arrow, ninjas are pink dots, the Color blaster is orange, towels are blue crosses and the rainbow gate is the purple ring.")
@@ -254,7 +255,7 @@ namespace NightHawkKiller.Editor
 
         private static string DeveloperInfo => Topic("DESIGNED AND DEVELOPED BY", AndroidBuild.Developer + "\n" + AndroidBuild.Contact)
             + Topic("VERSION", AndroidBuild.Product + " " + AndroidBuild.Version)
-            + Topic("WITH THANKS TO", "Footsteps and garden sounds are built from public-domain (CC0) recordings. Everything else you see and hear was made for this game.\n\n"
+            + Topic("WITH THANKS TO", "The walls, floors, plants and sky are made from public-domain (CC0) photographs by Poly Haven and ambientCG. Footsteps and garden sounds are built from public-domain (CC0) recordings. Everything else you see and hear was made for this game.\n\n"
                 + "The lettering is Lilita One, copyright 2011 Juan Montoreano, and Balsamiq Sans, copyright 2011 The Balsamiq Sans Project Authors, both under the SIL Open Font License 1.1.");
 
         // The other screens
@@ -267,11 +268,19 @@ namespace NightHawkKiller.Editor
             Set(menus, "pauseInfo", Label("Info", safe, "", 36, TextAnchor.MiddleCenter, Half, new Vector2(0f, 296f), new Vector2(1200f, 50f)));
             MenuItem(MenuAction.Continue, "CONTINUE", safe, new Vector2(0f, 186f), new Vector2(580f, 112f), true);
             MenuItem(MenuAction.Retry, "START AGAIN", safe, new Vector2(0f, 62f), new Vector2(580f, 104f));
-            MenuItem(MenuAction.Skip, "SKIP MISSION", safe, new Vector2(0f, -54f), new Vector2(580f, 104f));
+            Shrink(MenuItem(MenuAction.Skip, "SKIP MISSION", safe, new Vector2(0f, -54f), new Vector2(580f, 104f)));
             MenuItem(MenuAction.Settings, "SETTINGS", safe, new Vector2(0f, -170f), new Vector2(580f, 104f));
             MenuItem(MenuAction.SaveAndQuit, "PLAY LATER", safe, new Vector2(0f, -286f), new Vector2(580f, 104f));
             Label("Hint", safe, "YOUR GAME IS SAVED", 28, TextAnchor.MiddleCenter, Half, new Vector2(0f, -372f), new Vector2(900f, 40f)).color = Palette.Soft;
             return page;
+        }
+
+        /// <summary>Smaller letters when the words are long.</summary>
+        private static void Shrink(MenuButton button)
+        {
+            button.Label.resizeTextMaxSize = button.Label.fontSize;
+            button.Label.resizeTextMinSize = 24;
+            button.Label.resizeTextForBestFit = true;
         }
 
         private static CanvasGroup ResultPage(MenuController menus, Transform canvas)
@@ -282,7 +291,7 @@ namespace NightHawkKiller.Editor
             Text info = Label("Info", safe, "", 42, TextAnchor.MiddleCenter, Half, new Vector2(0f, 104f), new Vector2(1300f, 340f));
             info.lineSpacing = 1.1f;
             Set(menus, "resultInfo", info);
-            MenuItem(MenuAction.Skip, "SKIP MISSION", safe, new Vector2(0f, -168f), new Vector2(560f, 110f));
+            Shrink(MenuItem(MenuAction.Skip, "SKIP MISSION", safe, new Vector2(0f, -168f), new Vector2(560f, 110f)));
             MenuItem(MenuAction.Retry, "PLAY AGAIN", safe, new Vector2(-250f, -310f), new Vector2(460f, 112f));
             MenuItem(MenuAction.SaveAndQuit, "HOME", safe, new Vector2(250f, -310f), new Vector2(460f, 112f));
             return page;

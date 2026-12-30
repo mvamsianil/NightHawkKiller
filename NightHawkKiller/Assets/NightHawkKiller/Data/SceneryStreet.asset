@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54d0085123832ef4b92e8d14d9c6041c, type: 3}
+  m_Name: SceneryStreet
+  m_EditorClassIdentifier: NightHawkKiller.World::NightHawkKiller.World.SceneryDefinition
+  theme: 17
+  title: American street
+  style: 4
+  walls:
+  - {fileID: 2100000, guid: fa150e76caf6629408b79abae1fc272c, type: 2}
+  - {fileID: 2100000, guid: a686095e8ced6e8468bd65fc8fb8a883, type: 2}
+  - {fileID: 2100000, guid: e59f4948649bc0c4589929846cf2f828, type: 2}
+  - {fileID: 2100000, guid: a697c805d3863b543bd90e9f528130ee, type: 2}
+  - {fileID: 2100000, guid: 902bb4196447bb642b3ad2046f86eb34, type: 2}
+  - {fileID: 2100000, guid: a93bc13e3a8685344be800cfa220d473, type: 2}
+  trim: {fileID: 2100000, guid: c1e5ccd9ba9753b44a6bdd436f4fd245, type: 2}
+  floor: {fileID: 2100000, guid: 2c3b8f21a845c164a93c42feb59612ac, type: 2}
+  roof: {fileID: 2100000, guid: 9e2b1df438b56e745af423851edc568f, type: 2}
+  lawn: {fileID: 2100000, guid: 7ec85d032ffe5124c834a39b300c762c, type: 2}
+  edging: {fileID: 2100000, guid: 8838af2470fc47542aacd0b2e964c47f, type: 2}
+  bedWidth: 0.78
+  plants: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
+  foliage: {fileID: 2100000, guid: 92ccb2242572ab248b65ddc440d4fe30, type: 2}
+  crown: {fileID: 2100000, guid: 0c42d4dd9be836a45be904688a08bf64, type: 2}
+  planters:
+  - {fileID: 4300000, guid: 695599da756e6fe439240612e4456804, type: 2}
+  covers:
+  - {fileID: 4300000, guid: 22766052ca66a354a830aef122ea6ffc, type: 2}
+  - {fileID: 4300000, guid: a4888072d8787fe4c8bfa251440cdfd6, type: 2}
+  - {fileID: 4300000, guid: e807e416c0b7f834fb8ff812aea46180, type: 2}
+  ornaments:
+  - {fileID: 4300000, guid: d828bc8a24f9b2a4e824fa48db36cb49, type: 2}
+  - {fileID: 4300000, guid: 45c987a5dc91e78428b192d8b7141b77, type: 2}
+  - {fileID: 4300000, guid: 9153f074ef0dadf4e97400083077219c, type: 2}
+  goods:
+  - {fileID: 4300000, guid: c68a1286e9d512249ae1d02df315d383, type: 2}
+  toppers:
+  - {fileID: 4300000, guid: 5a77d060cc0b78448bcf3b1620a7115c, type: 2}
+  tree: {fileID: 4300000, guid: 686321a45b060d94cad8f9c38a4bc889, type: 2}
+  smallTree: {fileID: 4300000, guid: 67c3f9a8d178efa4483de3f58e218be4, type: 2}
+  butterflies: 0
+  mapColor: {r: 0.5019608, g: 0.47843137, b: 0.4862745, a: 1}
+  sunAngles: {x: 47, y: 32}
+  hazeColor: {r: 0.8156863, g: 0.87058824, b: 0.9254902, a: 1}
+  haze: 0.005
+  skybox: {fileID: 2100000, guid: 7161e083bd53d3146b315266a1be8f64, type: 2}
+  dark: 0
+  footsteps:
+  - {fileID: 8300000, guid: 32ea4182c5b04c94bb989b8be77080fe, type: 3}
+  - {fileID: 8300000, guid: 86a78d284845bd84f933eebdd84f9d42, type: 3}
+  - {fileID: 8300000, guid: 269b27e2a06534949b44c259f697286f, type: 3}
+  - {fileID: 8300000, guid: b1ea8ce4647054740bcdc4732c0cdc1c, type: 3}
+  - {fileID: 8300000, guid: 702641464a3e2a94e981ef60fc5e6368, type: 3}
+  - {fileID: 8300000, guid: f931bca0775b736488d58c147147d023, type: 3}
+  ambience: {fileID: 8300000, guid: e4743c0bff8418242a70e9c0034ecda5, type: 3}

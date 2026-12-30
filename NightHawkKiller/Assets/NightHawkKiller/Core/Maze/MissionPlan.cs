@@ -2,10 +2,10 @@ using System.Collections.Generic;
 
 namespace NightHawkKiller.Core
 {
-    public enum Difficulty { Easy = 1, Normal, Hard, Expert }
+    public enum Difficulty { Easy = 1, Normal, Hard, Expert, Extreme }
 
     /// <summary>Where a mission takes place. The numbers are part of mission IDs, so they never change.</summary>
-    public enum Theme { Fortress = 3, Garden = 11, Villa = 12, Factory = 13, Mall = 14 }
+    public enum Theme { Garden = 11, Courtyard = 15, Market = 16, Street = 17, Jungle = 18, Mountains = 19 }
 
     /// <summary>In the order they are switched through.</summary>
     public enum WeaponKind { Pistol, Blaster }

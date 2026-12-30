@@ -15,7 +15,7 @@ namespace NightHawkKiller.Tests
             AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/NightHawkKiller/Data/Layouts.txt").text);
 
         /// <summary>Of the hardest mission in a maze of this size, which has the most ninjas to find room for.</summary>
-        private static LevelRules RulesOf(LayoutEntry entry) => LevelRules.For(new[] { 5, 12, 20, 30 }[Array.IndexOf(LayoutLibrary.Sizes, entry.Size)]);
+        private static LevelRules RulesOf(LayoutEntry entry) => LevelRules.For(new[] { 5, 12, 20, 30, 50 }[Array.IndexOf(LayoutLibrary.Sizes, entry.Size)]);
 
         [Test]
         public void Library_HasOverAHundredValidLayouts_AllDistinct()

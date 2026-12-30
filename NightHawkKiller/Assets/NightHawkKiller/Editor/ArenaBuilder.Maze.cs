@@ -70,7 +70,6 @@ namespace NightHawkKiller.Editor
             Set(game, "sun", sun);
             Set(game, "pickups", BuildPickups());
             Set(game, "exit", ExitGate());
-            Set(game, "lanterns", Lights(root));
             Set(game, "stage", BuildStage());
             BuildPlayerAndHud(game);
 
@@ -130,24 +129,6 @@ namespace NightHawkKiller.Editor
                 float angle = Mathf.PI * i / parts;
                 return new Vector3(Mathf.Cos(angle) * radius, 0.15f + Mathf.Sin(angle) * radius * 1.6f, 0f);
             }
-        }
-
-        private static LanternLights Lights(GameObject owner)
-        {
-            var lights = new UnityEngine.Object[3];
-            for (int i = 0; i < lights.Length; i++)
-            {
-                var light = new GameObject("LanternLight").AddComponent<Light>();
-                light.transform.SetParent(owner.transform);
-                light.type = LightType.Point;
-                light.color = new Color(1f, 0.62f, 0.3f);
-                light.range = 9f;
-                light.intensity = 0f;
-                lights[i] = light;
-            }
-            var lanterns = owner.AddComponent<LanternLights>();
-            SetArray(lanterns, "lights", lights);
-            return lanterns;
         }
 
         private static void BuildMazeHud(MazeGame game, GameObject canvas, Transform safe, PlayerHealth health,
