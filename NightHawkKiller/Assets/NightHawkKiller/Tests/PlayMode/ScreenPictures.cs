@@ -74,8 +74,10 @@ namespace NightHawkKiller.Tests
         private IEnumerator TakePlaces()
         {
             for (int level = 1; level < 12; level++) _game.Progress.Complete(level);
+            string only = System.Environment.GetEnvironmentVariable("PICTURE_PLACE"); // Such as Garden, for a quick look at one.
             for (int level = 7; level <= 12; level++)
             {
+                if (!string.IsNullOrEmpty(only) && Campaign.ThemeOf(level).ToString() != only) continue;
                 _game.PlayLevel(level);
                 yield return null;
                 yield return null;
@@ -112,6 +114,27 @@ namespace NightHawkKiller.Tests
                 float width = maze.Width * BuiltMaze.CellSize;
                 view.transform.SetPositionAndRotation(new Vector3(width * 0.5f, 15f, -5f), Quaternion.Euler(33f, 0f, 0f));
                 yield return Take(name + "-4");
+                Vector3 heart = new Vector3(width, 0f, maze.Height * BuiltMaze.CellSize) * 0.5f;
+                for (int i = 0; i < _game.Maze.Landmarks.Count; i++)
+                {
+                    Vector3 at = _game.Maze.Landmarks[i], from = at + Vector3.up * 4.4f + (heart - at).normalized * 8f;
+                    view.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at + Vector3.up * 5f - from));
+                    yield return Take(name + "-landmark-" + (i + 1));
+                }
+                for (int i = 0; i < Mathf.Min(2, _game.Maze.Arches.Count); i++)
+                {
+                    (Vector3 at, Vector3 way) = _game.Maze.Arches[i];
+                    if (!maze.Linked(_game.Maze.CellAt(at - way * 4f), way.x > 0.5f ? 1 : 0)) way = -way;
+                    view.transform.SetPositionAndRotation(at - way * 4.2f + Vector3.up * 1.5f, Quaternion.LookRotation(way + Vector3.up * 0.06f));
+                    yield return Take(name + "-arch-" + (i + 1));
+                }
+                Obstacle[] stands = _game.Plan.Obstacles.Where(o => o.Kind == ObstacleKind.AgainstWall).ToArray();
+                for (int i = 0; _game.Maze.Arches.Count > 0 && i < Mathf.Min(6, stands.Length); i++)
+                {
+                    Vector3 way = BuiltMaze.Direction(stands[i].Dir), at = _game.Maze.Center(stands[i].Cell) + way * 1.2f, from = at - way * 2.6f + Vector3.Cross(Vector3.up, way) * 1f + Vector3.up * 1.5f;
+                    view.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at + Vector3.up * 0.7f - from));
+                    yield return Take(name + "-cover-" + (i + 1));
+                }
                 view.transform.localPosition = local;
                 view.transform.localRotation = turned;
                 player.enabled = true;

@@ -192,7 +192,10 @@ namespace NightHawkKiller.Editor
         {
             Image frame = Picture("Map", safe, null, White, new Vector2(0f, 1f), new Vector2(200f, -182f), Vector2.one * 320f);
             Box(frame, "Panel", new Color(1f, 1f, 1f, 0.85f));
-            var map = Rect("Maze", frame.transform, Half, Half, Vector2.zero, Vector2.one * 292f).gameObject.AddComponent<RawImage>();
+            // The maze turns behind this window, which cuts off what sticks out.
+            RectTransform window = Rect("Window", frame.transform, Half, Half, Vector2.zero, Vector2.one * 296f);
+            window.gameObject.AddComponent<RectMask2D>();
+            var map = Rect("Maze", window, Half, Half, Vector2.zero, Vector2.one * 296f).gameObject.AddComponent<RawImage>();
             map.raycastTarget = false;
             RectTransform Mark(string name, Sprite sprite, Color color, float size) =>
                 Picture(name, frame.transform, sprite, color, Half, Vector2.zero, Vector2.one * size).rectTransform;

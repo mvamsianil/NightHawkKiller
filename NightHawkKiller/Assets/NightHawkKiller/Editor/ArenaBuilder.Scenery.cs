@@ -43,7 +43,6 @@ namespace NightHawkKiller.Editor
         {
             Material hedge = Hedge(), flowers = Flowers(), wild = Plants("Wild"), roofTiles = Pattern("GreyTiles", 0.55f, false, null, Bright(1.35f)), pavement = Pattern("Sidewalk", 0.4f);
             Mesh tree = Tree(), smallTree = SmallTree();
-            var pots = new Object[] { Planter("PlanterA", Rgb(204, 116, 78), Rgb(218, 134, 94)), Planter("PlanterB", Rgb(222, 214, 196), Rgb(236, 230, 214)), Planter("PlanterC", Rgb(166, 118, 76), Rgb(186, 138, 92)) };
 
             Object Make(Theme theme, string title, BuildStyle style, string steps, Color map, Color air, float haze, Material floor, Material plants, Material foliage, Material crown, Object[] walls, Object[] planters, Object[] covers, Object[] ornaments, Object[] goods, Object[] toppers, Action<Action<string, object>> more = null) =>
                 Place(theme, title, p =>
@@ -66,16 +65,9 @@ namespace NightHawkKiller.Editor
                 }, steps, "Ambient" + theme, ("walls", walls), ("planters", planters), ("covers", covers), ("ornaments", ornaments), ("goods", goods), ("toppers", toppers));
 
             var none = new Object[0];
-            var stones = new Object[] { Stones("Stones", Rgb(164, 162, 156)) };
             return new[]
             {
-                Make(Theme.Garden, "Sunny garden", BuildStyle.Hedge, "StepGrass", Rgb(66, 146, 74), Rgb(204, 224, 240), 0.004f, Pattern("Path", 0.4f), flowers, flowers, hedge, new Object[] { hedge }, pots, none, stones, none,
-                    new Object[] { Bush("TopperRound", 1f), Bush("TopperFlat", 0.72f) }, p =>
-                    {
-                        p("lawn", Pattern("Grass", 0.5f, true, "Bed"));
-                        p("edging", Pattern("Edging", 1f));
-                        p("bedWidth", 0.42f);
-                    }),
+                V5Garden(),
                 Make(Theme.Courtyard, "Chinese courtyard", BuildStyle.Courtyard, "StepStone", Rgb(176, 84, 70), Rgb(214, 226, 238), 0.006f, Pattern("Pavers", 0.4f, false, null, Bright(1.35f)), flowers, wild, hedge,
                     new Object[] { Pattern("CourtyardWall", 0.4f, false, null, Bright(1.15f)), Pattern("CourtyardWall", 0.4f, false, null, Bright(1.15f)), Pattern("GreyBrick", 0.6f, false, "HouseBrick", Bright(1.5f)) },
                     new Object[] { Planter("PlanterStone", Rgb(150, 154, 152), Rgb(174, 178, 174)), Planter("PlanterGlazed", Rgb(58, 108, 132), Rgb(76, 130, 152)) },
@@ -118,6 +110,7 @@ namespace NightHawkKiller.Editor
             Set(place, "theme", theme);
             Set(place, "title", title);
             describe((field, value) => Set(place, field, value));
+            foreach (string field in new[] { "blossom", "fixtures", "seats", "caps", "landmarks" }) SetArray(place, field, new Object[0]); // Most places have none.
             foreach ((string field, Object[] items) in lists) SetArray(place, field, items);
             SetArray(place, "footsteps", Clips(steps, 6));
             Set(place, "ambience", Clip(ambience));
@@ -134,7 +127,7 @@ namespace NightHawkKiller.Editor
             string path = $"{Root}/Art/Kids/{name}.png";
             if (!File.Exists(path)) path = $"{Root}/Art/Kids/{name}.jpg";
             var importer = AssetImporter.GetAtPath(path) as TextureImporter ?? throw new Exception("Missing picture " + name);
-            bool cutout = name == "Faces" || name == "Flowers" || name == "Wild" || name == "Heart", splat = name.StartsWith("Splat"), sky = name.StartsWith("Sky") || name.StartsWith("Horizon");
+            bool cutout = name == "Faces" || name == "Flowers" || name == "V5Flowers" || name == "V5ParkFlowers" || name == "Wild" || name == "Heart", splat = name.StartsWith("Splat"), sky = name.StartsWith("Sky") || name.StartsWith("Horizon");
             bool repeats = !cutout && !splat && !sky && name != "AppIcon";
             importer.textureType = name.EndsWith("Relief") ? TextureImporterType.NormalMap : TextureImporterType.Default;
             // The sky must join up at its sides.
@@ -184,7 +177,7 @@ namespace NightHawkKiller.Editor
         private static Material Plants(string picture, bool foot = true)
         {
             Texture2D sheet = KidsArt(picture);
-            return Toon(foot ? picture : "Meadow", m =>
+            return Toon(foot ? picture : picture == "Flowers" ? "Meadow" : picture + "Meadow", m =>
             {
                 m.SetTexture("_BaseMap", sheet);
                 m.SetFloat("_VertexColor", 0f);
@@ -197,10 +190,10 @@ namespace NightHawkKiller.Editor
             });
         }
 
-        /// <summary>The same sky everywhere, above another horizon.</summary>
-        private static Material Sky(string horizon)
+        /// <summary>A sky above a horizon. Most places have the same sky.</summary>
+        private static Material Sky(string horizon, string above = "Sky")
         {
-            Texture2D sky = KidsArt("Sky"), far = KidsArt("Horizon" + horizon);
+            Texture2D sky = KidsArt(above), far = KidsArt("Horizon" + horizon);
             return SaveMaterial("Sky" + horizon, "NightHawkKiller/Sky", m =>
             {
                 m.SetTexture("_Sky", sky);
@@ -233,9 +226,6 @@ namespace NightHawkKiller.Editor
 
         /// <summary>The stem and the inside of a small tree that stands in a pot.</summary>
         private static Mesh SmallTree() => Prop("SmallTree", new ToyMesh(0.4f).Limb(Bark, new Vector3(0f, 0.7f, 0f), new Vector3(0.02f, 2.2f, 0f), 0.045f, 0.035f).Ball(LeafDark, new Vector3(0f, 2.4f, 0f), 0.36f));
-
-        /// <summary>A clipped ball of leaves on top of a hedge.</summary>
-        private static Mesh Bush(string name, float height) => Prop(name, new ToyMesh().Ball(LeafDark, new Vector3(0f, 0.02f, 0f), new Vector3(0.3f, 0.12f, 0.3f)).Ball(LeafDark, new Vector3(0f, 0.3f * height, 0f), new Vector3(0.3f, 0.3f * height, 0.3f)));
 
         private static Object[] Butterflies()
         {

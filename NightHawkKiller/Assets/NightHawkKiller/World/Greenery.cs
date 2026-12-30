@@ -85,12 +85,13 @@ namespace NightHawkKiller.World
             }
         }
 
-        /// <summary>A tree: its wood, balls of leaves, and pictures of leaves that break up their outline. A few are in blossom.</summary>
-        public static void Tree(MeshBatch leaves, MeshBatch crown, MeshBatch wood, Mesh shape, Vector3 foot, float turn, float size, bool blossoms, System.Func<float, float, float> between)
+        /// <summary>A tree: its wood, balls of leaves, and pictures of leaves that break up their outline. A few are in blossom, unless the picture is given: 0 for green leaves, 2 and 3 for the others.</summary>
+        public static void Tree(MeshBatch leaves, MeshBatch crown, MeshBatch wood, Mesh shape, Vector3 foot, float turn, float size, bool blossoms, System.Func<float, float, float> between, int picture = -1)
         {
             Matrix4x4 at = Matrix4x4.TRS(foot, Quaternion.Euler(0f, turn, 0f), Vector3.one * size);
             wood.Shape(shape, at);
             int blossom = blossoms && between(0f, 1f) < 0.22f ? 2 : 0, color = between(0f, 1f) < 0.5f ? 0 : 1;
+            if (picture >= 0) (blossom, color) = (picture, 0);
             foreach (Vector4 ball in Crown)
             {
                 crown.Ball(at.MultiplyPoint3x4(ball), ball.w * size * 0.93f);

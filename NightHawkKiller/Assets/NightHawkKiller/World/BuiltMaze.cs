@@ -77,15 +77,20 @@ namespace NightHawkKiller.World
             }
 
             FindHouses();
+            if (Stony) PlanStonework();
             AddFloor();
             AddWalls();
+            if (Stony) AddPillars();
             foreach (Obstacle obstacle in plan.Obstacles) AddObstacle(obstacle);
             DecorateWalls(plan);
             if (_look.Lawn != null) AddBeds();
             switch (_look.Style)
             {
                 case BuildStyle.Hedge:
-                case BuildStyle.Jungle: AddTrees(); break;
+                case BuildStyle.Jungle:
+                    if (Stony) { AddArches(plan); AddLandmarks(); }
+                    AddTrees();
+                    break;
                 case BuildStyle.Rock: AddPeaks(); break;
                 default: AddHouses(); break;
             }
@@ -107,7 +112,10 @@ namespace NightHawkKiller.World
         private void AddFloor()
         {
             for (int cell = 0; cell < Maze.Count; cell++)
-                if (!Maze.IsSolid(cell)) ChunkAt(Center(cell)).Of(_look.Floor).Floor(Center(cell), CellSize);
+            {
+                if (Maze.IsSolid(cell)) continue;
+                ChunkAt(Center(cell)).Of(_look.Floor).Floor(Center(cell), CellSize);
+            }
 
             float width = Maze.Width * CellSize, depth = Maze.Height * CellSize;
             var ground = gameObject.AddComponent<BoxCollider>();
@@ -134,7 +142,7 @@ namespace NightHawkKiller.World
             for (int i = 0; i <= length; i++)
             {
                 int now = i == length ? NoWall : alongX ? WallKind(i, line - 1, i, line, 0) : WallKind(line - 1, i, line, i, 1);
-                if (start >= 0 && (now != kind || i % ChunkCells == 0)) { AddRun(start, i, line, alongX, kind); start = -1; }
+                if (start >= 0 && (now != kind || i % ChunkCells == 0 || Stony && HasPillar(i, line, alongX))) { AddRun(start, i, line, alongX, kind); start = -1; }
                 if (now != NoWall && start < 0) (start, kind) = (i, now);
             }
         }
@@ -159,6 +167,11 @@ namespace NightHawkKiller.World
 
             Chunk chunk = ChunkAt(center);
             Vector3 middleOf = center + Vector3.up * (WallHeight * 0.5f), size = Size(length, WallHeight, WallThickness);
+            if (Stony)
+            {
+                AddGardenWall(chunk, from, to, line, alongX, center, length);
+                return;
+            }
             if (_look.Leafy)
             {
                 AddHedge(chunk, center, length, Size);
@@ -228,11 +241,11 @@ namespace NightHawkKiller.World
                 return;
             }
             float offset = (CellSize - WallThickness - CrateSize) * 0.5f;
-            AddCover(center + Direction(obstacle.Dir) * offset, CrateSize);
+            AddCover(center + Direction(obstacle.Dir) * offset, CrateSize, Direction(obstacle.Dir));
         }
 
-        /// <summary>Something 1.2 m high to hide behind. Only its looks depend on the place.</summary>
-        private void AddCover(Vector3 at, float width)
+        /// <summary>Something 1.2 m high to hide behind. Only its looks depend on the place. Some stand at a wall, in the given direction.</summary>
+        private void AddCover(Vector3 at, float width, Vector3? wall = null)
         {
             const float height = CrateSize;
             Chunk chunk = ChunkAt(at);
@@ -243,6 +256,11 @@ namespace NightHawkKiller.World
                 return;
             }
             float wide = width / CrateSize;
+            if (Stony)
+            {
+                AddParkCover(chunk, at, wide, wall);
+                return;
+            }
             int chosen = _rng.Next(_look.Planters.Length + _look.Covers.Length);
             Matrix4x4 place = Matrix4x4.TRS(at, Quaternion.Euler(0f, _rng.Next(4) * 90f, 0f), new Vector3(wide, 1f, wide));
             if (chosen >= _look.Planters.Length)
@@ -282,7 +300,7 @@ namespace NightHawkKiller.World
             var renderer = holder.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             // Loose leaves would only speckle the hedge behind them with shade.
-            if (material == _look.Plants || material == _look.Lawn || material == _look.Floor || material == _look.Edging && _look.Style != BuildStyle.Courtyard) renderer.shadowCastingMode = ShadowCastingMode.Off;
+            if (material == _look.Plants || material == _look.Lawn || material == _look.Floor || material == _look.Glow || material == _look.Edging && _look.Style != BuildStyle.Courtyard) renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
     }
 }

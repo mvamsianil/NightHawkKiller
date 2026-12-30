@@ -11,6 +11,9 @@ Shader "NightHawkKiller/Toon"
         _Shine("Shine", Range(0,1)) = 0
         [Toggle] _Soft("Soft natural light instead of two tones", Float) = 0
         [Toggle] _Foot("Darker near the ground", Float) = 0
+        _SunColor("Sunlight", Color) = (1,1,1,1)
+        _TopLight("Brighter at the top of the walls", Range(0,1)) = 0
+        [Toggle] _Glow("Colours without alpha shine by themselves", Float) = 0
         _OutlineColor("Line", Color) = (0.2,0.17,0.4,1)
         _OutlineWidth("Line width in metres", Float) = 0.012
         _PaintColor("Paint", Color) = (1,0.4,0.7,1)
@@ -28,9 +31,9 @@ Shader "NightHawkKiller/Toon"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
-            half4 _BaseColor, _ShadeColor, _OutlineColor, _PaintColor;
+            half4 _BaseColor, _ShadeColor, _OutlineColor, _PaintColor, _SunColor;
             float _OutlineWidth;
-            half _VertexColor, _Shine, _Soft, _Foot, _Paint, _Cutoff;
+            half _VertexColor, _Shine, _Soft, _Foot, _Paint, _Cutoff, _TopLight, _Glow;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         float4 _PlaceHaze; // The colour of the air in this place, and how much of it there is in a metre.
@@ -127,7 +130,8 @@ Shader "NightHawkKiller/Toon"
                     base.rgb = lerp(base.rgb, _PaintColor.rgb, wet);
                 }
 
-                half3 color = base.rgb * lerp(_ShadeColor.rgb * fill, half3(1, 1, 1), lit) * slope * lerp(1, lerp(0.62, 1, smoothstep(0, 0.9, i.world.y)), _Foot);
+                half3 color = base.rgb * lerp(_ShadeColor.rgb * fill, _SunColor.rgb, lit) * slope * lerp(1, lerp(0.62, 1, smoothstep(0, 0.9, i.world.y)), _Foot) * (1 + _TopLight * smoothstep(2.0, 3.5, i.world.y));
+                color = lerp(color, base.rgb, saturate(1 - i.color.a) * _Glow);
                 half3 view = GetWorldSpaceNormalizeViewDir(i.world);
                 half gloss = dot(normal, normalize(view + sun.direction));
                 color += smoothstep(0.965, 0.98, gloss) * lit * max(_Shine, wet * 0.6) * 0.75;

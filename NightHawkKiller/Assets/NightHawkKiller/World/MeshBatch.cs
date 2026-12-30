@@ -137,6 +137,37 @@ namespace NightHawkKiller.World
                 }
         }
 
+        private static readonly float[] Turns = { -45f, -20f, 0f, 0f, 20f, 45f };
+
+        /// <summary>The four sides of a hedge with soft upright edges. Its top is made separately, and nobody sees its underside.</summary>
+        public void Sides(Vector3 foot, Vector3 along, Vector3 outward, float length, float thickness, float height, float round)
+        {
+            for (int face = 0; face < 4; face++)
+            {
+                Vector3 way = (face % 2 == 0 ? outward : along) * (face < 2 ? 1f : -1f), right = Vector3.Cross(Vector3.up, -way), axis = face % 2 == 0 ? along : outward;
+                float half = (face % 2 == 0 ? length : thickness) * 0.5f - round, deep = (face % 2 == 0 ? thickness : length) * 0.5f - round;
+                int first = _vertices.Count;
+                for (int c = 0; c < Turns.Length; c++)
+                {
+                    float turn = Turns[c] * Mathf.Deg2Rad;
+                    Vector3 normal = way * Mathf.Cos(turn) + right * Mathf.Sin(turn), at = foot + right * (c < 3 ? -half : half) + way * deep + normal * round;
+                    for (int up = 0; up < 2; up++)
+                    {
+                        _vertices.Add(at + Vector3.up * (up * height));
+                        _normals.Add(normal);
+                        _tangents.Add(new Vector4(axis.x, axis.y, axis.z, -1f));
+                        _uvs.Add(new Vector2(Vector3.Dot(at, axis), foot.y + up * height));
+                    }
+                }
+                for (int c = 0; c + 1 < Turns.Length; c++)
+                {
+                    int a = first + c * 2;
+                    _triangles.Add(a); _triangles.Add(a + 1); _triangles.Add(a + 3);
+                    _triangles.Add(a); _triangles.Add(a + 3); _triangles.Add(a + 2);
+                }
+            }
+        }
+
         /// <summary>A box with soft edges, without its underside.</summary>
         public void RoundBox(Vector3 center, Vector3 size, float round)
         {
@@ -225,6 +256,23 @@ namespace NightHawkKiller.World
                 _normals.Add(facing);
                 _tangents.Add(new Vector4(across.x, across.y, across.z, -1f));
                 _uvs.Add(new Vector2(far ? part.xMax : part.xMin, high ? part.yMax : part.yMin));
+            }
+            Triangles(first);
+        }
+
+        /// <summary>A soft round light, or with a height a beam that rises from the point. Only for the material of lights.</summary>
+        public void Light(Vector3 at, float radius, Color color, float height = 0f)
+        {
+            int first = _vertices.Count;
+            Color light = color.linear;
+            for (int i = 0; i < 4; i++)
+            {
+                bool far = i == 1 || i == 2, high = i >= 2;
+                _vertices.Add(at + Vector3.up * (high ? height : 0f));
+                _normals.Add(Vector3.up);
+                _tangents.Add(new Vector4(radius, height, 0f, 1f));
+                _uvs.Add(new Vector2(far ? 1f : -1f, high ? 1f : height > 0f ? 0f : -1f));
+                _colors.Add(light);
             }
             Triangles(first);
         }

@@ -60,7 +60,7 @@ namespace NightHawkKiller.Editor
             return stage;
         }
 
-        /// <summary>A red gate in a hedge, with a gravel path, a lawn and flowers.</summary>
+        /// <summary>A red gate in a hedge, with a path of stone, a lawn and flowers.</summary>
         private static void BuildMorning(Transform root)
         {
             void Put(string name, Mesh shape, Material material, Vector3 at)
@@ -72,10 +72,10 @@ namespace NightHawkKiller.Editor
 
             var lawn = new MeshBatch();
             lawn.Floor(new Vector3(0f, 0f, 40f), 120f);
-            Put("Land", lawn.ToMesh("Land", true), Pattern("Grass", 0.35f), Vector3.zero);
+            Put("Land", lawn.ToMesh("Land", true), Sunlit(Pattern("V5Grass", 0.45f, false, "V5Lawn")), Vector3.zero);
             var path = new MeshBatch();
             for (int i = 0; i < 13; i++) path.Floor(new Vector3(GateAt.x, 0.012f, -5f + i * 2f), 2f);
-            Put("Path", path.ToMesh("Path", true), Pattern("Path", 0.4f), Vector3.zero);
+            Put("Path", path.ToMesh("Path", true), V5Slabs(), Vector3.zero);
 
             var gate = new ToyMesh();
             Color red = Rgb(214, 74, 56), cap = Rgb(74, 62, 66);
@@ -116,10 +116,12 @@ namespace NightHawkKiller.Editor
             // Trees behind the maze.
             var wood = new MeshBatch();
             Mesh tree = Tree();
-            for (int i = 0; i < 12; i++) Greenery.Tree(leaves, hedge, wood, tree, new Vector3(-17f + i * 3.1f + Any(-0.8f, 0.8f), 0f, 15f + Any(0f, 5f)), Any(0f, 360f), Any(1.1f, 1.6f), true, Any);
+            var pink = new MeshBatch();
+            for (int i = 0; i < 12; i++) Greenery.Tree(leaves, i % 3 == 1 ? pink : hedge, wood, tree, new Vector3(-17f + i * 3.1f + Any(-0.8f, 0.8f), 0f, 15f + Any(0f, 5f)), Any(0f, 360f), Any(1.1f, 1.6f), true, Any, i % 3 == 1 ? 2 : 0);
+            Put("Blossom", pink.ToMesh("Blossom", true), V5Crown("Blossom"), GateAt);
             Put("Trees", wood.ToMesh("Trees", true), _natural, GateAt);
-            Put("Hedge", hedge.ToMesh("Hedge", true), Hedge(), GateAt);
-            Put("Leaves", leaves.ToMesh("Leaves", true), Flowers(), GateAt);
+            Put("Hedge", hedge.ToMesh("Hedge", true), V5Hedge(), GateAt);
+            Put("Leaves", leaves.ToMesh("Leaves", true), V5Flowers(), GateAt);
 
             // Wild flowers and grass on both sides of the path.
             var meadow = new MeshBatch();
@@ -128,7 +130,7 @@ namespace NightHawkKiller.Editor
                 float along = Any(-1f, 6.5f), side = i % 2 == 0 ? 1f : -1f;
                 Greenery.Tuft(meadow, new Vector3(GateAt.x + side * (1.12f + Mathf.Pow(Any(0f, 1f), 2f) * 2.6f), 0f, along), Any(0f, 90f), Any(0.22f, 0.44f), i % 5 < 2 ? 1 + i / 5 % 3 : Greenery.PlainGrass);
             }
-            Put("Meadow", meadow.ToMesh("Meadow", true), Flowers(false), Vector3.zero);
+            Put("Meadow", meadow.ToMesh("Meadow", true), V5Flowers(false), Vector3.zero);
         }
 
         /// <summary>Colour balls that float up like bubbles.</summary>

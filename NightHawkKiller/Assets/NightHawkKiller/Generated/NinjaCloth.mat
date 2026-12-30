@@ -37,15 +37,18 @@ Material:
     - _Cull: 2
     - _Cutoff: 0.5
     - _Foot: 0
+    - _Glow: 0
     - _OutlineWidth: 0.013
     - _Paint: 0
     - _Shine: 0
     - _Soft: 0
+    - _TopLight: 0
     - _VertexColor: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _OutlineColor: {r: 0.11764706, g: 0.09019608, b: 0.17254902, a: 1}
     - _PaintColor: {r: 1, g: 0.39999998, b: 0.7, a: 1}
     - _ShadeColor: {r: 0.74, g: 0.74, b: 0.9, a: 1}
+    - _SunColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

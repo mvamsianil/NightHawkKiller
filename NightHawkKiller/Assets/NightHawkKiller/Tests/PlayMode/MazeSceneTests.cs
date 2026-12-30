@@ -688,6 +688,26 @@ namespace NightHawkKiller.Tests
         }
 
         [UnityTest]
+        public IEnumerator GardenLandmarks_NeverStandOnAPath()
+        {
+            foreach (int level in new[] { 1, 7, 13, 19, 25, 31, 61, 91 })
+            {
+                _game.Load(Campaign.Create(level, _game.Library));
+                yield return null;
+                Assert.AreEqual(Theme.Garden, _game.Scenery.Theme);
+                BuiltMaze built = _game.Maze;
+                Assert.AreEqual(3, built.Landmarks.Count);
+                foreach (Vector3 at in built.Landmarks)
+                {
+                    bool outside = at.x < 0f || at.z < 0f || at.x > built.Maze.Width * BuiltMaze.CellSize || at.z > built.Maze.Height * BuiltMaze.CellSize;
+                    Assert.IsTrue(outside || built.Maze.IsSolid(built.CellAt(at)), _game.Plan.Id);
+                }
+                int triangles = built.GetComponentsInChildren<MeshFilter>().Sum(m => (int)m.sharedMesh.GetIndexCount(0) / 3);
+                Debug.Log($"[Garden] mission {level}: {built.Maze.Width}x{built.Maze.Height}, {triangles} triangles");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AimHelp_StopsAfterMissionTwenty_AndComesBackBefore()
         {
             var assist = Object.FindAnyObjectByType<AimAssist>();
@@ -865,19 +885,29 @@ namespace NightHawkKiller.Tests
         }
 
         [UnityTest]
-        public IEnumerator Map_ShowsPlayerNinjasAndExitWhereTheyAre()
+        public IEnumerator Map_TurnsWithThePlayer_AndShowsNinjasAndExitWhereTheyAre()
         {
             yield return null;
             var map = Object.FindAnyObjectByType<MiniMap>();
             RectTransform[] marks = map.GetComponentsInChildren<RectTransform>();
             Assert.AreEqual(10, marks.Count(m => m.name == "Ninja"));
             RectTransform player = marks.Single(m => m.name == "Player"), exit = marks.Single(m => m.name == "Exit");
-            Vector3 between = _game.Exit.transform.position - _player.transform.position;
-            Vector2 drawn = exit.anchoredPosition - player.anchoredPosition;
-            Assert.Less(Vector2.Angle(new Vector2(between.x, between.z), drawn), 1f);
             float half = ((RectTransform)map.transform).rect.width * 0.5f;
-            foreach (RectTransform mark in marks.Where(m => m.name == "Ninja"))
-                Assert.IsTrue(Mathf.Abs(mark.anchoredPosition.x) < half && Mathf.Abs(mark.anchoredPosition.y) < half);
+            RectTransform maze = marks.Single(m => m.name == "Maze");
+            foreach (float yaw in new[] { 0f, 90f, 200f, 315f })
+            {
+                _player.Teleport(_player.transform.position, yaw);
+                yield return null;
+                yield return null;
+                // Up on the map is straight ahead, and right is right.
+                Vector3 ahead = Quaternion.Euler(0f, -yaw, 0f) * (_game.Exit.transform.position - _player.transform.position);
+                Assert.AreEqual(Vector2.zero, player.anchoredPosition);
+                Assert.Less(Quaternion.Angle(Quaternion.identity, player.localRotation), 0.1f);
+                Assert.Less(Vector2.Angle(new Vector2(ahead.x, ahead.z), exit.anchoredPosition), 1f, "looking " + yaw);
+                Assert.Less(Quaternion.Angle(Quaternion.Euler(0f, 0f, yaw), maze.localRotation), 0.5f);
+                foreach (RectTransform mark in marks.Where(m => m.name == "Ninja"))
+                    Assert.IsTrue(Mathf.Abs(mark.anchoredPosition.x) < half && Mathf.Abs(mark.anchoredPosition.y) < half);
+            }
             Kill(_game.Squad.Ninjas[0]);
             yield return null;
             Assert.AreEqual(9, map.GetComponentsInChildren<RectTransform>().Count(m => m.name == "Ninja"));

@@ -54,6 +54,7 @@ namespace NightHawkKiller.World
                     bool free = !taken.Contains(cell * 4 + dir);
                     switch (_look.Style)
                     {
+                        case BuildStyle.Hedge when Stony: Adorn(chunk, face, way, free); break;
                         case BuildStyle.Hedge:
                         case BuildStyle.Jungle: Overgrow(chunk, face, way, free); break;
                         case BuildStyle.Rock: Weather(chunk, face, way, free); break;
@@ -113,7 +114,9 @@ namespace NightHawkKiller.World
             {
                 if (paved) return;
                 float size = Wild ? Between(0.42f, 0.85f) : Between(0.24f, 0.46f);
-                Greenery.Tuft(chunk.Of(_look.Plants), foot + Vector3.up * (height - 0.01f), Between(0f, 90f), size, Wild ? _rng.Next(4) : _rng.Chance(50) ? flowers : Greenery.PlainGrass);
+                int picture = Wild ? _rng.Next(4) : _rng.Chance(50) ? flowers : Greenery.PlainGrass;
+                if (Stony && picture != Greenery.PlainGrass) size *= 1.35f; // Garden flowers are larger than wild ones.
+                Greenery.Tuft(chunk.Of(_look.Plants), foot + Vector3.up * (height - 0.01f), Between(0f, 90f), size, picture);
             }
 
             for (int cell = 0; cell < Maze.Count; cell++)
@@ -135,7 +138,7 @@ namespace NightHawkKiller.World
                         float to = Wall(cell, next) ? Half - bed : Half, from = Wall(cell, before) ? Half - bed - kerb : Half;
                         Vector3 edge = center + way * (Half - bed);
                         Edge(chunk, edge - side * from, edge + side * to, -way);
-                        int flowers = _rng.Chance(55) ? 1 + _rng.Next(3) : Greenery.PlainGrass;
+                        int flowers = _rng.Chance(Stony ? 72 : 55) ? 1 + _rng.Next(3) : Greenery.PlainGrass;
                         for (int i = 0; i < (natural ? 7 : 9); i++)
                             Grow(chunk, center + way * (Half - Between(0.27f, Mathf.Max(0.47f, bed - 0.12f))) + side * ((i + Between(0f, 1f)) / (natural ? 7f : 9f) * 3.5f - 1.75f), flowers);
                     }
@@ -178,7 +181,14 @@ namespace NightHawkKiller.World
 
         private void Plant(Vector3 at, float size)
         {
+            if (Stony && _landmarks.Exists(l => (l - at).sqrMagnitude < 16f)) return;
             Chunk chunk = ChunkAt(at);
+            if (Stony) // Pink ones in blossom, orange ones, and green ones.
+            {
+                int roll = _rng.Next(100), kind = roll < 34 ? 0 : roll < 52 ? 1 : -1;
+                Greenery.Tree(chunk.Of(_look.Foliage), chunk.Of(kind < 0 ? _look.Crown : _look.Blossom[kind]), chunk.Of(_look.Trim), _look.Tree, at, Between(0f, 360f), size * 1.12f, true, Between, kind < 0 ? 0 : 2 + kind);
+                return;
+            }
             if (Wild && _rng.Chance(35)) Greenery.Palm(chunk.Of(_look.Foliage), chunk.Of(_look.Trim), at, Between(5f, 7f), Between);
             else Greenery.Tree(chunk.Of(_look.Foliage), chunk.Of(_look.Crown), chunk.Of(_look.Trim), _look.Tree, at, Between(0f, 360f), size * (Wild ? 1.35f : 1f), !Wild, Between);
         }

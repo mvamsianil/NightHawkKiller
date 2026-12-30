@@ -62,6 +62,7 @@
     <None Include="Assets\NightHawkKiller\Art\Shaders\Toon.shader" />
     <None Include="Assets\NightHawkKiller\Art\Shaders\Sky.shader" />
     <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditorLight.uss" />
+    <None Include="Assets\NightHawkKiller\Art\Shaders\Glow.shader" />
     <None Include="Assets\NightHawkKiller\Art\Fonts\OFL.txt" />
     <None Include="Assets\TutorialInfo\StyleSheets\ReadmeEditorDark.uss" />
     <None Include="Assets\NightHawkKiller\Art\Fonts\BalsamiqSans-OFL.txt" />
